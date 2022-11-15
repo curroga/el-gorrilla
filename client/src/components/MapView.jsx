@@ -1,8 +1,9 @@
 import React from "react";
-import { MapContainer, TileLayer, useMap, Marker, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from "leaflet"
 import 'leaflet/dist/leaflet.css'
 import "../styles/mapa.css"
+
 
 let DefaultIcon = L.icon({
   iconUrl: "/marker-icon.png",
@@ -10,30 +11,27 @@ let DefaultIcon = L.icon({
 })
 L.Marker.prototype.options.icon = DefaultIcon
 
-function MapView() {
-  const positionMapContainer = [51.505, -0.09]
-  const positionMarker = [[51.505, -0.09], [51.506, -0.09]]
+function MapView( {detalles} ) {
+  console.log(detalles)
+  //const positionMapContainer = [37.17913079459059, -5.775956770000562]
+  //const positionMarker = [37.17913079459059, -5.775956770000562]
   return (
-    <div className="container-map">
-      {/* <div className="titulo area">
-        <h3>Mapa</h3>
-      </div> */}
+    <div className="container-map">      
       <div>
-      <MapContainer center={positionMapContainer} zoom={13} scrollWheelZoom={true} className="mapa">
+      <MapContainer center={detalles[0].positionMarker} zoom={15} scrollWheelZoom={true} className="mapa">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Marker position={positionMarker[0]}>
-          <Popup>
-            Aparcamiento: <br /> Libre.
-          </Popup>
-        </Marker>
-        <Marker position={positionMarker[1]}>
-          <Popup>
-            Aparcamiento: <br /> Ocupado.
-          </Popup>
-        </Marker>
+        {detalles.map((eachMarker) => {
+          return (
+           <Marker key={eachMarker._id} position={eachMarker.positionMarker}>
+             <Popup>
+               Aparcamiento: <br /> Libre.
+             </Popup>
+           </Marker>             
+          )
+        })}
       </MapContainer>
       </div>
     </div>
