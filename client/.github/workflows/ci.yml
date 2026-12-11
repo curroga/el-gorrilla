@@ -19,9 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Node 24 ships npm 11. npm 10 (Node 22) crashes resolving this
+      # project's peer dependencies: "Cannot read properties of null
+      # (reading 'edgesOut')" in arborist #loadPeerSet.
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
 
       # package-lock.json is gitignored, so `npm ci` is not possible.
       - name: Install dependencies
