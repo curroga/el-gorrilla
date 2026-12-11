@@ -31,9 +31,9 @@ jobs:
         with:
           node-version: 24
 
-      # package-lock.json is gitignored, so `npm ci` is not possible.
+      # Install the exact versions pinned in package-lock.json.
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run tests
         run: npm run test:run
