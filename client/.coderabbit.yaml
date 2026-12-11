@@ -1,0 +1,43 @@
+# CodeRabbit configuration: https://docs.coderabbit.ai/reference/configuration
+language: es-ES
+tone_instructions: "Directo y técnico. Prioriza bugs, accesibilidad y consumo correcto de la API sobre el estilo."
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!build/**"
+    - "!node_modules/**"
+    - "!package-lock.json"
+  path_instructions:
+    - path: "src/**/*.js"
+      instructions: >-
+        React 18 + Vite + react-router 6 + react-bootstrap (JSX also lives in
+        .js files). Check hook rules, effect dependencies and cleanup, loading
+        and error states for API calls, and that admin-only views are guarded.
+    - path: "src/**/*.jsx"
+      instructions: >-
+        React 18 + Vite + react-router 6 + react-bootstrap (JSX also lives in
+        .js files). Check hook rules, effect dependencies and cleanup, loading
+        and error states for API calls, and that admin-only views are guarded.
+    - path: "src/services/**"
+      instructions: >-
+        Axios services that consume el-gorrilla-server. Check error handling
+        and that request/response shapes match the server API.
+    - path: "src/**/*.test.js"
+      instructions: >-
+        Vitest + Testing Library. Prefer queries by role/label and assert
+        user-visible behavior, not implementation details.
+    - path: "src/**/*.test.jsx"
+      instructions: >-
+        Vitest + Testing Library. Prefer queries by role/label and assert
+        user-visible behavior, not implementation details.
+
+chat:
+  auto_reply: true
