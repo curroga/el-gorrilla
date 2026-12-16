@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { createCarsService } from '../../services/cars.service'
+import { carFormError } from '../../utils/carValidation'
 
 function AddCars(props) {
 
   const [ modeloInput, setModeloInput ] = useState("")
   const [ matriculaInput, setMatriculaInput ] = useState("")
   const [ colorInput, setColorInput ] = useState("")
+  const [ errorMessage, setErrorMessage ] = useState("")
 
   const handleModeloChange = (e) => setModeloInput(e.target.value)
   const handleMatriculaChange = (e) => setMatriculaInput(e.target.value)
@@ -18,6 +20,10 @@ function AddCars(props) {
       matricula: matriculaInput,
       color: colorInput
     }
+    const formError = carFormError(newCar)
+    setErrorMessage(formError)
+    if (formError) return
+
     try {
       await createCarsService(newCar)
 
@@ -25,6 +31,7 @@ function AddCars(props) {
       
     } catch (error) {
       console.log(error)
+      setErrorMessage(error.response?.data?.errorMessage || "No se pudo agregar el vehículo")
     }
   }
 
@@ -69,6 +76,8 @@ function AddCars(props) {
             placeholder="Ej: Rojo, Azul, Negro..."
           />
         </div>
+
+        {errorMessage !== "" ? <p className='error-message'>{errorMessage}</p> : null}
 
         <button className='submit-btn' type='button' onClick={handleSubmit}>
           <span>✓</span>
