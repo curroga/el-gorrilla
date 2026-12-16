@@ -32,12 +32,14 @@ const getCallesFavoritas = () => {
   return service.get("/calle/favoritos")
 }
 
+// POST "/api/calle/favoritos/:calleId" en el servidor
 const updateCallesFavoritasService = (calleId) => {
-  return service.patch(`/calle/favoritos-update/${calleId}`)
+  return service.post(`/calle/favoritos/${calleId}`)
 }
 
+// DELETE "/api/calle/favoritos/:calleId" en el servidor
 const deleteCallesFavoritasService = (calleId) => {
-  return service.patch(`/calle/favoritos-delete/${calleId}`)
+  return service.delete(`/calle/favoritos/${calleId}`)
 }
 
 export {
