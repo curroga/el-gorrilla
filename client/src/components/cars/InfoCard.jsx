@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { carFormError } from "../../utils/carValidation";
 
 function InfoCard({ item, onUpdate, onDelete }) {
   const [isEdit, setIsEdit] = useState(false)
@@ -7,6 +8,7 @@ function InfoCard({ item, onUpdate, onDelete }) {
     const [modeloInput, setModeloInput] = useState(item.modelo)
     const [matriculaInput, setMatriculaInput] = useState(item.matricula)
     const [colorInput, setColorInput] = useState(item.color)
+    const [errorMessage, setErrorMessage] = useState("")
 
     function handleSubmit(e) {
       e.preventDefault();
@@ -23,6 +25,9 @@ function InfoCard({ item, onUpdate, onDelete }) {
     }
 
     const handleClickUpdateCar = () => {
+      const formError = carFormError(newCar)
+      setErrorMessage(formError)
+      if (formError) return
       onUpdate(item._id, newCar)
       setIsEdit(false)
     }
@@ -70,6 +75,8 @@ function InfoCard({ item, onUpdate, onDelete }) {
             />
           </div>
           
+          {errorMessage !== "" ? <p className='error-message'>{errorMessage}</p> : null}
+
           <div className='form-actions'>
             <button type='button' className='save-btn' onClick={handleClickUpdateCar}>
               <span>✔️</span>
