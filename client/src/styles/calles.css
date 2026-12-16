@@ -503,6 +503,23 @@
   box-shadow: 0 8px 25px rgba(239, 68, 68, 0.3);
 }
 
+/* Favourite Button */
+.favorite-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.favorite-error {
+  max-width: 1200px;
+  margin: 1rem auto 0;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 /* Details Content Layout */
 .details-content {
   max-width: 1200px;

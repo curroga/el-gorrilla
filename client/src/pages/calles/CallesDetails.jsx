@@ -3,6 +3,9 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import {
   getCallesDetailsService,
   deleteCallesService,
+  getCallesFavoritas,
+  updateCallesFavoritasService,
+  deleteCallesFavoritasService,
 } from "../../services/calles.service";
 
 import { ClimbingBoxLoader } from "react-spinners";
@@ -15,7 +18,7 @@ import CarListNombre from "../../components/cars/CarListNombre";
 import "../../styles/calles.css";
 
 function CallesDetails() {
-  const { isAdminIn, user } = useContext(AuthContext);
+  const { isAdminIn, isLoggedIn, user } = useContext(AuthContext);
 
   const { calleId } = useParams();
   const navigate = useNavigate();
@@ -23,10 +26,53 @@ function CallesDetails() {
   const [details, setDetails] = useState(null);
   const [isFetching, setIsFetching] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(null);
+  const [isFavoriteUpdating, setIsFavoriteUpdating] = useState(false);
+  const [favoriteError, setFavoriteError] = useState("");
 
   useEffect(() => {
     getData();
   }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      getFavoriteState();
+    }
+  }, [isLoggedIn]);
+
+  const getFavoriteState = async () => {
+    try {
+      const response = await getCallesFavoritas();
+      const favoritas = Array.isArray(response.data) ? response.data : [];
+      setIsFavorite(favoritas.some((calle) => calle?._id === calleId));
+    } catch (error) {
+      setFavoriteError(
+        error.response?.data?.errorMessage ||
+          "No se pudo comprobar si la calle está en favoritos."
+      );
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    setIsFavoriteUpdating(true);
+    setFavoriteError("");
+    try {
+      if (isFavorite) {
+        await deleteCallesFavoritasService(calleId);
+        setIsFavorite(false);
+      } else {
+        await updateCallesFavoritasService(calleId);
+        setIsFavorite(true);
+      }
+    } catch (error) {
+      setFavoriteError(
+        error.response?.data?.errorMessage ||
+          "No se pudo actualizar favoritos. Inténtalo de nuevo."
+      );
+    } finally {
+      setIsFavoriteUpdating(false);
+    }
+  };
 
   const getData = async () => {
     try {
@@ -80,6 +126,18 @@ function CallesDetails() {
               <span className="btn-icon">←</span>
               Volver a Calles
             </Link>
+            {isLoggedIn && isFavorite !== null && (
+              <button
+                type="button"
+                className={`map-toggle-btn favorite-btn${isFavorite ? " active" : ""}`}
+                onClick={handleToggleFavorite}
+                disabled={isFavoriteUpdating}
+                aria-pressed={isFavorite}
+              >
+                <span className="btn-icon">{isFavorite ? "⭐" : "☆"}</span>{" "}
+                {isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+              </button>
+            )}
             {isAdminIn && (
               <>
                 <Link
@@ -101,6 +159,12 @@ function CallesDetails() {
           </div>
         </div>
       </div>
+
+      {favoriteError && (
+        <p className="favorite-error" role="alert">
+          {favoriteError}
+        </p>
+      )}
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (

@@ -17,7 +17,10 @@ vi.mock('react-router-dom', async () => {
 // Mock the services
 vi.mock('../../services/calles.service', () => ({
   getCallesDetailsService: vi.fn(),
-  deleteCallesService: vi.fn()
+  deleteCallesService: vi.fn(),
+  getCallesFavoritas: vi.fn(),
+  updateCallesFavoritasService: vi.fn(),
+  deleteCallesFavoritasService: vi.fn()
 }))
 
 // Mock CarListNombre component
@@ -39,11 +42,139 @@ vi.mock('../../components/maps/MapViewDetails', () => ({
   )
 }))
 
-import { getCallesDetailsService, deleteCallesService } from '../../services/calles.service'
+import {
+  getCallesDetailsService,
+  deleteCallesService,
+  getCallesFavoritas,
+  updateCallesFavoritasService,
+  deleteCallesFavoritasService
+} from '../../services/calles.service'
 
 describe('CallesDetails', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    getCallesFavoritas.mockResolvedValue({ data: [] })
+  })
+
+  describe('favourite button', () => {
+    const addLabel = /Añadir a favoritos/
+    const removeLabel = /Quitar de favoritos/
+
+    it('shows "Añadir a favoritos" when the street is not a favourite', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      getCallesFavoritas.mockResolvedValue({ data: [{ _id: 'otraCalle', name: 'Otra' }] })
+
+      render(<CallesDetails />)
+
+      const button = await screen.findByRole('button', { name: addLabel })
+      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+      expect(button).toBeEnabled()
+      expect(getCallesFavoritas).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
+    })
+
+    it('shows "Quitar de favoritos" when the street is already a favourite', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      getCallesFavoritas.mockResolvedValue({ data: [{ _id: 'calle123', name: 'Calle Test' }] })
+
+      render(<CallesDetails />)
+
+      const button = await screen.findByRole('button', { name: removeLabel })
+      expect(button).toHaveTextContent('⭐ Quitar de favoritos')
+      expect(screen.queryByRole('button', { name: addLabel })).not.toBeInTheDocument()
+    })
+
+    it('does not show the button when the user is not logged in', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+
+      render(<CallesDetails />, {
+        authContext: { isLoggedIn: false, user: null, isAdminIn: false }
+      })
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Calle Test')
+      })
+      expect(screen.queryByRole('button', { name: addLabel })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
+      expect(getCallesFavoritas).not.toHaveBeenCalled()
+    })
+
+    it('adds the street to favourites on click and disables the button while in flight', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      let resolveAdd
+      updateCallesFavoritasService.mockImplementation(
+        () => new Promise((resolve) => { resolveAdd = resolve })
+      )
+
+      render(<CallesDetails />)
+
+      const button = await screen.findByRole('button', { name: addLabel })
+      fireEvent.click(button)
+
+      expect(updateCallesFavoritasService).toHaveBeenCalledTimes(1)
+      expect(updateCallesFavoritasService).toHaveBeenCalledWith('calle123')
+      expect(deleteCallesFavoritasService).not.toHaveBeenCalled()
+      await waitFor(() => expect(button).toBeDisabled())
+      // state only changes after success
+      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+
+      resolveAdd({ data: {} })
+
+      const removeButton = await screen.findByRole('button', { name: removeLabel })
+      expect(removeButton).toHaveTextContent('⭐ Quitar de favoritos')
+      expect(removeButton).toBeEnabled()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('removes the street from favourites on click', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      getCallesFavoritas.mockResolvedValue({ data: [{ _id: 'calle123' }] })
+      deleteCallesFavoritasService.mockResolvedValue({ data: {} })
+
+      render(<CallesDetails />)
+
+      fireEvent.click(await screen.findByRole('button', { name: removeLabel }))
+
+      const addButton = await screen.findByRole('button', { name: addLabel })
+      expect(deleteCallesFavoritasService).toHaveBeenCalledTimes(1)
+      expect(deleteCallesFavoritasService).toHaveBeenCalledWith('calle123')
+      expect(updateCallesFavoritasService).not.toHaveBeenCalled()
+      expect(addButton).toHaveTextContent('☆ Añadir a favoritos')
+      expect(addButton).toBeEnabled()
+    })
+
+    it('keeps the previous state and shows the server message when the request fails', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      updateCallesFavoritasService.mockRejectedValue({
+        response: { data: { errorMessage: 'La calle ya está en favoritos' } }
+      })
+
+      render(<CallesDetails />)
+
+      fireEvent.click(await screen.findByRole('button', { name: addLabel }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('La calle ya está en favoritos')
+      const button = screen.getByRole('button', { name: addLabel })
+      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+      expect(button).toBeEnabled()
+      expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Calle Test')
+    })
+
+    it('shows a generic message when the failure has no server message', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      getCallesFavoritas.mockResolvedValue({ data: [{ _id: 'calle123' }] })
+      deleteCallesFavoritasService.mockRejectedValue(new Error('Network Error'))
+
+      render(<CallesDetails />)
+
+      fireEvent.click(await screen.findByRole('button', { name: removeLabel }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'No se pudo actualizar favoritos. Inténtalo de nuevo.'
+      )
+      expect(screen.getByRole('button', { name: removeLabel })).toBeEnabled()
+    })
   })
 
   it('shows loading spinner while fetching data', () => {
