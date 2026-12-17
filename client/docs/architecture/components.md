@@ -1,0 +1,107 @@
+---
+title: Cliente — componentes (C4 nivel 3)
+owner: curroga
+sources:
+  - src/index.js
+  - src/App.js
+  - src/context/auth.context.js
+  - src/components/**
+  - src/pages/**
+  - src/services/**
+verified: 580de48
+status: current
+---
+
+# Componentes de la SPA (C4 nivel 3)
+
+El cliente es un único contenedor: una SPA React 18 que se compila con Vite (`package.json:scripts.build`) y habla con la API REST de `el-gorrilla-server` por HTTP con Axios (`src/services/config.service.js:service`). El contexto del sistema (niveles 1 y 2) está documentado en el repositorio del servidor: [contexto](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-context.md) y [contenedores](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-containers.md).
+
+## Rutas → páginas → servicios → API
+
+```mermaid
+flowchart TB
+    subgraph spa["SPA React (navegador)"]
+        wrapper["AuthWrapper + AuthContext"]
+        app["App: Routes"]
+        navbar["Navbar"]
+        private["IsPrivate"]
+        home["Home + Login  /"]
+        signup["Signup  /signup"]
+        profile["Profile  /profile"]
+        clist["CallesList  /calles"]
+        cdet["CallesDetails  /calles/:calleId/details"]
+        cedit["CallesEdit  /calles/:calleId/edit"]
+        cars["CarList  /cars"]
+        errs["Error /error y NotFound *"]
+        authsvc["auth.service"]
+        callesvc["calles.service"]
+        carsvc["cars.service"]
+        axios["config.service: instancia Axios"]
+    end
+    storage[("localStorage: authToken")]
+    api["API el-gorrilla-server (externo)"]
+    osm["Teselas OpenStreetMap (externo)"]
+
+    wrapper --> app
+    app --> navbar
+    app --> home
+    app --> signup
+    app --> errs
+    app --> private
+    private --> profile
+    private --> clist
+    private --> cdet
+    private --> cedit
+    private --> cars
+    wrapper --> authsvc
+    home --> authsvc
+    signup --> authsvc
+    profile --> callesvc
+    profile --> carsvc
+    clist --> callesvc
+    cdet --> callesvc
+    cdet --> carsvc
+    cedit --> callesvc
+    cars --> carsvc
+    authsvc --> axios
+    callesvc --> axios
+    carsvc --> axios
+    axios -->|"lee el token"| storage
+    axios -->|"HTTPS JSON, Bearer"| api
+    clist -->|"Leaflet"| osm
+```
+
+| Componente | Responsabilidad | Código |
+|---|---|---|
+| Arranque | Monta `BrowserRouter` → `AuthWrapper` → `App` y carga el CSS de Bootstrap. | `src/index.js` |
+| `AuthWrapper` / `AuthContext` | Valida el token al arrancar con `GET /auth/verify` y expone `isLoggedIn`, `isAdminIn`, `user` y `authenticaUser`. Mientras valida, sustituye toda la app por un spinner. | `src/context/auth.context.js:AuthWrapper` |
+| `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/signup`, `/error` y `*` son públicas; `/profile`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
+| `IsPrivate` | Si `isLoggedIn` no es `true`, redirige a `/` con `<Navigate>`. | `src/components/IsPrivate.jsx:IsPrivate` |
+| `Navbar` | Menú según `isLoggedIn`; el botón «Salir» borra `authToken` y vuelve a llamar a `authenticaUser`. | `src/components/Navbar.jsx:Navbar` |
+| Páginas | Una por ruta; ver cada funcionalidad abajo. | `src/pages/**`, `src/components/cars/CarList.jsx` (la ruta `/cars` monta un componente, no una página) |
+| Servicios | Una función por endpoint; todas usan la misma instancia Axios. | `src/services/auth.service.js`, `src/services/calles.service.js`, `src/services/cars.service.js` |
+| `config.service` | Instancia Axios con `baseURL` = `VITE_SERVER_URL` o `http://localhost:5000/api`; un interceptor de petición añade `authorization: Bearer <authToken>` si hay token en `localStorage`. | `src/services/config.service.js:service` |
+| Mapas | `react-leaflet` sobre teselas `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. | `src/components/maps/*.jsx` |
+
+El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails`, `CallesEdit` y `AddCalles` también cargan teselas (ver [calles](../features/calles/README.md)).
+
+> Inferred: no hay gestor de estado global aparte de `AuthContext`; cada página guarda sus datos en `useState` y los vuelve a pedir a la API al montarse (`useEffect(..., [])` en `CallesList`, `CallesDetails`, `CarList`, `ListaFavoritos`).
+
+## Funcionalidades
+
+| Funcionalidad | Pantallas |
+|---|---|
+| [sesion](../features/sesion/README.md) | Home/Login, Signup, Navbar, IsPrivate, Profile |
+| [calles](../features/calles/README.md) | CallesList (lista y mapa), CallesDetails (favoritos, aparcar), CallesEdit, AddCalles |
+| [coches](../features/coches/README.md) | CarList, AddCars, InfoCard |
+
+## Dependencias externas
+
+- API REST: contrato en [Readme del servidor, Endpoints de la API](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api).
+- Autenticación (JWT, roles): [security/auth.md del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/security/auth.md).
+- Teselas de OpenStreetMap, cargadas directamente desde el navegador (`src/components/maps/MapView.jsx:MapView`).
+
+## Hallazgos
+
+- `CLAUDE.md` describe `REACT_APP_SERVER_URL`, `npm start` «abre Create React App» y `npm run eject`; el código usa Vite y `import.meta.env.VITE_SERVER_URL` (`src/services/config.service.js`) y `package.json` no tiene script `eject`. `CLAUDE.md` está desactualizado.
+- `src/test/utils.jsx:defaultAuthContext` simula campos que `AuthContext` no expone (`isLoading`, `storeToken`, `authenticateUser`, `logOutUser`); el contexto real expone `authenticaUser` (`src/context/auth.context.js:passedContext`).

@@ -1,0 +1,75 @@
+---
+title: Cliente — despliegue y CI
+owner: curroga
+sources:
+  - netlify.toml
+  - public/_redirects
+  - vite.config.js
+  - package.json
+  - .github/workflows/ci.yml
+verified: 580de48
+status: current
+---
+
+# Despliegue y CI
+
+El cliente se publica como sitio estático en Netlify (`netlify.toml`). La CI de GitHub Actions ejecuta tests y build en cada PR y en cada push a `master` (`.github/workflows/ci.yml`). El despliegue del servidor está documentado en su repositorio: [deployment del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/deployment.md).
+
+```mermaid
+flowchart LR
+    dev["Desarrollador"] -->|"push o PR"| gh["GitHub: el-gorrilla-client"]
+    gh -->|"pull_request, push a master"| ci["GitHub Actions: CI test-and-build"]
+    gh -->|"disparador TBD"| netlify["Netlify: npm run build"]
+    netlify -->|"publica build/"| cdn["Sitio estático Netlify"]
+    user["Navegador"] -->|"HTTPS"| cdn
+    user -->|"VITE_SERVER_URL"| api["API el-gorrilla-server"]
+```
+
+## Build en Netlify
+
+| Ajuste | Valor | Fuente |
+|---|---|---|
+| Comando | `npm run build` (→ `vite build`) | `netlify.toml:[build].command`, `package.json:scripts.build` |
+| Directorio publicado | `build` | `netlify.toml:[build].publish`, `vite.config.js:build.outDir` |
+| Versión de Node | `24` | `netlify.toml:[build.environment].NODE_VERSION` |
+| Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` y `public/_redirects` |
+| `VITE_SERVER_URL` en producción | TBD (owner: curroga) | no está en el repositorio |
+
+La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla está duplicada: en `netlify.toml` y en `public/_redirects`.
+
+> Inferred: `public/_redirects` llega a `build/` porque Vite copia `public/` al directorio de salida; con la regla ya en `netlify.toml`, uno de los dos sobra.
+
+> Inferred: `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`), así que hay que definirla en el entorno de build de Netlify; si falta, el bundle de producción apunta a `http://localhost:5000/api` (`src/services/config.service.js`).
+
+| Entorno | URL | Dónde corre | Desplegado por | API |
+|---|---|---|---|---|
+| local | `http://localhost:3000` (`vite.config.js:server.port`) | `npm run dev` | el desarrollador | ver [configuración](../operations/config.md) |
+| producción | TBD (owner: curroga) | Netlify | TBD (owner: curroga) | TBD (owner: curroga) |
+
+## CI (`.github/workflows/ci.yml`)
+
+| Paso | Detalle |
+|---|---|
+| Disparadores | `pull_request` (cualquier rama) y `push` a `master` |
+| Permisos | `contents: read` |
+| Concurrencia | grupo `ci-<ref>` en PRs (cancela la ejecución anterior) y `ci-<sha>` en pushes a `master` |
+| Runner | `ubuntu-latest`, `timeout-minutes: 15` |
+| Checkout | `actions/checkout@v5` con `persist-credentials: false` |
+| Node | `actions/setup-node@v5`, `node-version: 24` (npm 10 de Node 22 falla resolviendo peer dependencies, según el comentario del workflow) |
+| Instalación | `npm ci --no-audit --no-fund` |
+| Tests | `npm run test:run` (`vitest run`) |
+| Build | `npm run build` |
+
+La CI no despliega: solo valida. No hay paso de lint ni de cobertura.
+
+## Hallazgos
+
+- `README.md` («Requirements») dice «Node.js 20 (same version Netlify uses)», pero `netlify.toml` fija `NODE_VERSION = "24"` y la CI usa Node 24.
+- El servidor todavía no está desplegado (decisión S3 de `odd/tasks/architecture-docs.md`), así que un cliente publicado en Netlify no tiene API a la que llamar hasta que exista una URL de producción.
+
+## Open questions
+
+- ¿Cuál es la URL de producción del sitio en Netlify y qué dispara el despliegue (integración Git de Netlify, deploy manual)? (owner: curroga)
+- ¿Qué valor tiene `VITE_SERVER_URL` en el entorno de build de Netlify? (owner: curroga)
+- ¿Hay deploy previews de PR en Netlify? (owner: curroga)
+- ¿Se elimina la regla duplicada de `public/_redirects` o la de `netlify.toml`? (owner: curroga)
