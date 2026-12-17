@@ -42,5 +42,5 @@ No es configuración, pero afecta al comportamiento: el token de sesión se guar
 
 ## Open questions
 
-- ¿Se alinea el valor por defecto de `baseURL` del cliente (5000) con el `PORT` por defecto del servidor (5005)? ¿Cuál de los dos cambia? (owner: curroga)
+- ~~¿Cuál de los dos puertos por defecto cambia, el del cliente (5000) o el del servidor (5005)?~~ Decidido: se queda **5000**; cambia el `PORT` por defecto del servidor ([el-gorrilla-server#21](https://github.com/curroga/el-gorrilla-server/issues/21)). El cliente no cambia.
 - Valor de `VITE_SERVER_URL` en producción. (owner: curroga)
