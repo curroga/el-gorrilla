@@ -7,8 +7,7 @@ import MapWithDrag from '../../components/maps/MapWithDrag'
 
 import { ClimbingBoxLoader } from "react-spinners"
 
-import Button from 'react-bootstrap/Button';
-import Form from 'react-bootstrap/Form';
+import '../../styles/formulario.css'
 
 
 function CallesEdit() {
@@ -86,26 +85,26 @@ function CallesEdit() {
   return (
     <div className='calles-container-body'>
 
-      <Form style={{color: "blue"}}>
-        <h3>Edita la calle</h3>
-        <Form.Group className="mb-3" controlId="formBasicEmail">
-        <Form.Label >Nombre:</Form.Label>
-        <Form.Control value={nameInput} type="text" name='name' onChange={nameChange} />
-        </Form.Group>
+      <form className="formulario">
+        <h3 className="formulario-titulo">Edita la calle</h3>
+        <div className="campo">
+          <label className="campo-etiqueta" htmlFor="calle-nombre">Nombre:</label>
+          <input id="calle-nombre" className="campo-entrada" value={nameInput} type="text" name='name' onChange={nameChange} />
+        </div>
 
-        <Form.Group className="mb-3" controlId="formBasicEmail">
-        <Form.Label >Nº Aparcamientos:</Form.Label>
-        <Form.Control value={numAparcamientosInput} type="number" name='numAparcamientos' onChange={numAparcamientosChange} />
-        </Form.Group>
+        <div className="campo">
+          <label className="campo-etiqueta" htmlFor="calle-num-aparcamientos">Nº Aparcamientos:</label>
+          <input id="calle-num-aparcamientos" className="campo-entrada" value={numAparcamientosInput} type="number" name='numAparcamientos' onChange={numAparcamientosChange} />
+        </div>
 
-        <Form.Group className="mb-3" controlId="formBasicEmail">
-        <Form.Label >Ocupados por coches fuera de la app:</Form.Label>
-        <Form.Control value={ocupadosExternosInput} type="number" min="0" step="1" name='ocupadosExternos' onChange={ocupadosExternosChange} />
-        </Form.Group>
+        <div className="campo">
+          <label className="campo-etiqueta" htmlFor="calle-ocupados-externos">Ocupados por coches fuera de la app:</label>
+          <input id="calle-ocupados-externos" className="campo-entrada" value={ocupadosExternosInput} type="number" min="0" step="1" name='ocupadosExternos' onChange={ocupadosExternosChange} />
+        </div>
 
-        <Button variant="outline-success" onClick={handleUpdate}>Editar Calle</Button>
+        <button type="button" className="boton boton-primario" onClick={handleUpdate}>Editar Calle</button>
 
-      </Form>
+      </form>
       <div>        
         <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates} />  
       </div>

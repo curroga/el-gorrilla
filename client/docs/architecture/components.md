@@ -5,6 +5,7 @@ sources:
   - src/index.js
   - src/App.js
   - src/context/auth.context.js
+  - src/context/theme.context.jsx
   - src/components/**
   - src/pages/**
   - src/services/**
@@ -21,6 +22,7 @@ El cliente es un único contenedor: una SPA React 18 que se compila con Vite (`p
 ```mermaid
 flowchart TB
     subgraph spa["SPA React (navegador)"]
+        theme["ThemeWrapper + useTheme"]
         wrapper["AuthWrapper + AuthContext"]
         app["App: Routes"]
         navbar["Navbar"]
@@ -39,9 +41,12 @@ flowchart TB
         axios["config.service: instancia Axios"]
     end
     storage[("localStorage: authToken")]
+    temaStorage[("localStorage: gorrilla-tema")]
     api["API el-gorrilla-server (externo)"]
     osm["Teselas OpenStreetMap (externo)"]
 
+    theme --> wrapper
+    theme -->|"preferencia de tema"| temaStorage
     wrapper --> app
     app --> navbar
     app --> home
@@ -73,7 +78,8 @@ flowchart TB
 
 | Componente | Responsabilidad | Código |
 |---|---|---|
-| Arranque | Monta `BrowserRouter` → `AuthWrapper` → `App` y carga el CSS de Bootstrap. | `src/index.js` |
+| Arranque | Carga `styles/tokens.css` y `index.css` (base global) y monta `ThemeWrapper` → `BrowserRouter` → `AuthWrapper` → `App`. Antes, un script en línea de `index.html` ya ha puesto `data-theme`. | `src/index.js`, `index.html` |
+| `ThemeWrapper` / `useTheme` | Preferencia de tema `auto`/`light`/`dark` guardada en `localStorage` (`gorrilla-tema`); expone `{preferencia, temaEfectivo, setPreferencia}`, mantiene `data-theme` y `meta theme-color` y sigue al sistema en automático. Ver [estilos y temas](estilos-y-temas.md). | `src/context/theme.context.jsx`, `src/utils/tema.js` |
 | `AuthWrapper` / `AuthContext` | Valida el token al arrancar con `GET /auth/verify` y expone `isLoggedIn`, `isAdminIn`, `user` y `authenticaUser`. Mientras valida, sustituye toda la app por un spinner. | `src/context/auth.context.js:AuthWrapper` |
 | `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/signup`, `/error` y `*` son públicas; `/profile`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
 | `IsPrivate` | Si `isLoggedIn` no es `true`, redirige a `/` con `<Navigate>`. | `src/components/IsPrivate.jsx:IsPrivate` |
@@ -85,7 +91,7 @@ flowchart TB
 
 El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails`, `CallesEdit` y `AddCalles` también cargan teselas (ver [calles](../features/calles/README.md)).
 
-> Inferred: no hay gestor de estado global aparte de `AuthContext`; cada página guarda sus datos en `useState` y los vuelve a pedir a la API al montarse (`useEffect(..., [])` en `CallesList`, `CallesDetails`, `CarList`, `ListaFavoritos`).
+> Inferred: no hay gestor de estado global aparte de `AuthContext` y `ThemeContext` (solo el tema); cada página guarda sus datos en `useState` y los vuelve a pedir a la API al montarse (`useEffect(..., [])` en `CallesList`, `CallesDetails`, `CarList`, `ListaFavoritos`).
 
 ## Funcionalidades
 

@@ -5,8 +5,7 @@ import { getCallesFavoritas } from '../../services/calles.service'
 import { ClimbingBoxLoader } from "react-spinners"
 import { Link } from 'react-router-dom'
 
-import Card from 'react-bootstrap/Card';
-import ListGroup from 'react-bootstrap/ListGroup';
+import '../../styles/favoritos.css'
 
 function ListaFavoritos() {
 
@@ -42,20 +41,20 @@ function ListaFavoritos() {
     )
   }
   return (
-    <Card style={{ width: "18rem" }}>
-      <Card.Header style={{ backgroundColor: "#68ec57", color:"rgb(87, 87, 240)", fontWeight: "bold"}}>Lista de Calles favoritas</Card.Header>
-      <ListGroup variant="flush">
+    <section className="favoritos" aria-labelledby="favoritos-titulo">
+      <h3 id="favoritos-titulo" className="favoritos-titulo">Lista de Calles favoritas</h3>
+      <ul className="favoritos-lista">
       {listaFavorita.map((eachCalle) => {
         return (
-          <ListGroup.Item key={eachCalle._id} style={{ backgroundColor:"white"}}>
-          <Link style={{ textDecoration: "none", color:"rgb(87, 87, 240)"}}  to={`/calles/${eachCalle._id}/details`} >
+          <li key={eachCalle._id} className="favoritos-item">
+          <Link className="favoritos-enlace" to={`/calles/${eachCalle._id}/details`} >
             {eachCalle.name}
           </Link>
-          </ListGroup.Item>
+          </li>
         )
       })}
-      </ListGroup>
-    </Card>
+      </ul>
+    </section>
   )
 }
 
