@@ -42,5 +42,6 @@
 
 .favoritos-enlace:hover {
   background: var(--color-superficie-hundida);
-  color: var(--color-enlace);
+  /* El enlace terracota sobre la superficie hundida clara queda en 4.17:1 */
+  color: var(--color-texto);
 }

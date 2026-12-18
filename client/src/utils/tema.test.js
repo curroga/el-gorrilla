@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { resolverTema, normalizarPreferencia, CLAVE_TEMA, COLOR_BARRA } from './tema'
+import { resolverTema, normalizarPreferencia, consultaSistema, CLAVE_TEMA, COLOR_BARRA } from './tema'
 import { mockSistemaOscuro } from '../test/matchMedia'
 
 describe('resolverTema', () => {
@@ -47,14 +47,8 @@ describe('script en línea de index.html', () => {
     expect(html.indexOf('<script>')).toBeLessThan(html.indexOf('src="/src/index.js"'))
   })
 
-  const casos = [
-    [null, false],
-    [null, true],
-    ['auto', true],
-    ['light', true],
-    ['dark', false],
-    ['sepia', true]
-  ]
+  // Matriz completa: guardada (light/dark/auto/basura/ausente) × sistema oscuro/claro
+  const casos = ['light', 'dark', 'auto', 'sepia', null].flatMap((g) => [[g, true], [g, false]])
   it.each(casos)('preferencia %s con sistema oscuro=%s', (guardada, oscuro) => {
     if (guardada !== null) localStorage.setItem(CLAVE_TEMA, guardada)
     mockSistemaOscuro(oscuro)
@@ -76,5 +70,29 @@ describe('script en línea de index.html', () => {
     }
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(meta.getAttribute('content')).toBe(COLOR_BARRA.light)
+  })
+
+  it('con localStorage que lanza sigue al sistema oscuro', () => {
+    mockSistemaOscuro(true)
+    const getItem = vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
+    try {
+      ejecutar()
+    } finally {
+      getItem.mockRestore()
+    }
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(meta.getAttribute('content')).toBe(COLOR_BARRA.dark)
+  })
+})
+
+describe('consultaSistema', () => {
+  it('devuelve null si matchMedia lanza, como el script en línea', () => {
+    const original = window.matchMedia
+    window.matchMedia = () => { throw new Error('roto') }
+    try {
+      expect(consultaSistema()).toBeNull()
+    } finally {
+      window.matchMedia = original
+    }
   })
 })

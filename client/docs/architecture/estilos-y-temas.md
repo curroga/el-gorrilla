@@ -56,5 +56,8 @@ El script en línea duplica a propósito `resolverTema` + `aplicarTema` (tiene q
 
 ## Pendiente
 
+- **Pantallas antiguas siempre en claro (transición).** `.App` en `src/App.css` fuerza `color-scheme: light` y colores claros, porque las hojas antiguas usan colores fijos pensados para fondo claro y en oscuro su texto desaparecía. Se quita cuando T7–T10 rediseñen las pantallas con los tokens.
+- `src/styles/tokens.contrast.test.js` comprueba el contraste AA de los pares de texto leyendo `tokens.css`; cualquier token nuevo de texto debe añadirse a sus pares.
+
 - Las hojas antiguas (`profile.css`, `calles.css`, `cars.css`, `navbar.css`, `Home.css`, `addCalles.css`, `App.css`) todavía usan colores directos y `profile.css` carga fuentes de Google; se sustituyen al rediseñar cada pantalla.
 - El mapa (teselas y marcadores) aún no sigue el tema.

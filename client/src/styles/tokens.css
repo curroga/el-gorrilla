@@ -111,5 +111,6 @@
   --estado-libre: #6fcf97;
   --estado-pocas: #f0c060;
   --estado-completo: #f08a80;
-  --estado-sin-datos: var(--paleta-tinta-apagada);
+  /* Más claro que tinta-apagada: sobre tarjeta oscura daba 4.35:1 */
+  --estado-sin-datos: #a0a0b2;
 }

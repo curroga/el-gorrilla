@@ -36,9 +36,13 @@ export function guardarPreferencia(preferencia) {
 }
 
 export function consultaSistema() {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(CONSULTA_OSCURO)
-    : null
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
+  try {
+    return window.matchMedia(CONSULTA_OSCURO)
+  } catch {
+    // Igual que el script en línea de index.html: si falla, se trata como sistema claro.
+    return null
+  }
 }
 
 export function aplicarTema(tema, doc = document) {
