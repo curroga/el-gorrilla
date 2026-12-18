@@ -1,0 +1,9 @@
+{
+  "title": "Móvil primero",
+  "brief": "Recorrido móvil de El Gorrilla según docs/propuesta-producto.md: mapa público, hoja de calles con frases de probabilidad, ficha, pregunta tras aparcar y cuenta al actuar; en tono cálido y oscuro",
+  "artboards": [
+    { "file": "01-calido.html", "title": "Cálido", "tradeoff": "Cercano y de barrio (crema, serif y azulejo), legible a pleno sol en la calle; el mapa claro compite más con las hojas y los avisos", "width": 2200, "height": 1000 },
+    { "file": "02-oscuro.html", "title": "Oscuro", "tradeoff": "Los marcadores y frases de estado destacan mucho sobre tinta y cansa menos de noche; menos cálido y peor legible a pleno sol", "width": 2200, "height": 1000 },
+    { "file": "03-apariencia.html", "title": "Apariencia (tema)", "tradeoff": "Automático por defecto evita decidir y acompaña al móvil; elegir a mano exige una pantalla más en Perfil y un acceso extra en el menú de la portada para quien no tiene cuenta", "width": 1760, "height": 1000 }
+  ]
+}

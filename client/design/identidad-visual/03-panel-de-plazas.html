@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Panel de plazas</title>
+<style>
+:root{
+  --profile-accent:#e07b53;--profile-accent-warm:#d4956a;--profile-cream:#faf8f5;--profile-cream-dark:#f0ebe4;
+  --profile-ink:#1a1a2e;--profile-ink-light:#4a4a5e;--profile-ink-muted:#8b8b9e;--profile-surface:#ffffff;--profile-border:#e8e4df;
+  --accent-strong:#b5532f;--status-free:#2f7d4f;--status-low:#8a5a00;--status-full:#b42318;
+  --status-free-on-dark:#6fcf97;--status-low-on-dark:#f0c060;--status-full-on-dark:#f08a80;
+  --font-display:Georgia,"Times New Roman",serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --shadow-sm:0 2px 8px rgba(26,26,46,.06);--shadow-md:0 8px 24px rgba(26,26,46,.08);--shadow-lg:0 16px 48px rgba(26,26,46,.12);
+  --radius-sm:8px;--radius-md:16px;--radius-lg:24px;--radius-xl:32px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font-body);color:var(--profile-ink);background:var(--profile-cream);-webkit-font-smoothing:antialiased}
+.screen{min-height:900px;position:relative;overflow:hidden}
+.screen-tag{position:absolute;top:0;right:0;z-index:50;font:600 11px var(--font-body);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;background:var(--profile-ink);color:var(--profile-cream);border-bottom-left-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,a{font:inherit}
+:focus-visible{outline:3px solid var(--profile-ink);outline-offset:2px}
+.map-svg{display:block;width:100%;height:100%;font-family:var(--font-body)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+body{background:var(--profile-ink);color:var(--profile-cream)}
+.login{display:grid;grid-template-columns:1.2fr 1fr;height:900px}
+.hero{padding:64px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid rgba(250,248,245,.12)}
+.brand{display:flex;align-items:center;gap:12px;font:700 20px var(--font-display)}
+.bigp{display:flex;align-items:center;gap:40px}
+.bigp .sign{width:220px;height:220px;border-radius:var(--radius-xl);background:var(--profile-accent);color:var(--profile-ink);display:grid;place-items:center;font:700 180px/1 var(--font-display)}
+.bigp p{font:700 52px/1.1 var(--font-display);margin:0;max-width:440px}
+.ticker{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(250,248,245,.12);border-radius:var(--radius-md);overflow:hidden}
+.ticker div{background:var(--profile-ink);padding:18px 20px}
+.ticker strong{display:block;font:700 36px var(--font-display)}
+.ticker span{font-size:14px;color:var(--profile-cream-dark)}
+.login-form{display:flex;align-items:center;justify-content:center;padding:48px;background:#20203a}
+.login-form form{width:100%;max-width:380px}
+.login-form h1{font:700 34px var(--font-display);margin:0 0 28px}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:8px;color:var(--profile-cream-dark)}
+.field input{width:100%;padding:14px;border:1.5px solid rgba(250,248,245,.22);border-radius:var(--radius-sm);background:var(--profile-ink);color:var(--profile-cream);font-size:16px}
+.field input:focus{outline:none;border-color:var(--profile-accent)}
+:focus-visible{outline-color:var(--profile-accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px;border-radius:var(--radius-sm);font-weight:700;font-size:15px;cursor:pointer;border:1.5px solid transparent;text-decoration:none}
+.btn-primary{background:var(--profile-accent);color:var(--profile-ink)}
+.btn-primary:hover{background:var(--profile-accent-warm)}
+.btn-ghost{background:transparent;color:var(--profile-cream);border-color:rgba(250,248,245,.3)}
+.btn-block{width:100%}
+.alt{margin-top:22px;color:var(--profile-cream-dark);font-size:15px;text-align:center}
+.alt a{color:var(--profile-accent);font-weight:600}
+/* app */
+.side{position:absolute;inset:0 auto 0 0;width:232px;border-right:1px solid rgba(250,248,245,.12);padding:24px 16px;display:flex;flex-direction:column;gap:28px}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.side a{display:block;padding:11px 14px;border-radius:var(--radius-sm);color:var(--profile-cream-dark);text-decoration:none;font-weight:600}
+.side a[aria-current]{background:rgba(224,123,83,.16);color:var(--profile-accent)}
+.side .user{margin-top:auto;display:flex;align-items:center;gap:10px;font-size:14px;padding:0 6px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--profile-accent);color:var(--profile-ink);display:grid;place-items:center;font-weight:700}
+.main{margin-left:232px;padding:36px 44px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.head h1{font:700 44px var(--font-display);margin:0}
+.head p{margin:6px 0 0;color:var(--profile-cream-dark)}
+.stats{display:flex;gap:12px}
+.stat{border:1px solid rgba(250,248,245,.14);border-radius:var(--radius-md);padding:12px 18px;min-width:130px}
+.stat strong{display:block;font:700 30px var(--font-display)}
+.stat span{font-size:13px;color:var(--profile-cream-dark)}
+.tools{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.search{position:relative;flex:1;max-width:420px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--profile-cream-dark)}
+.search input{width:100%;padding:12px 12px 12px 40px;border:1.5px solid rgba(250,248,245,.22);border-radius:var(--radius-sm);background:#20203a;color:var(--profile-cream);font-size:15px}
+.search input::placeholder{color:var(--profile-ink-muted)}
+.seg{display:flex;border:1.5px solid rgba(250,248,245,.22);border-radius:var(--radius-sm);overflow:hidden}
+.seg button{padding:10px 14px;background:none;border:0;color:var(--profile-cream-dark);font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--profile-cream);color:var(--profile-ink)}
+.tools .right{margin-left:auto;display:flex;gap:10px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--profile-cream-dark);padding:10px 16px;border-bottom:1px solid rgba(250,248,245,.14)}
+th.num,td.num{text-align:right}
+td{padding:14px 16px;border-bottom:1px solid rgba(250,248,245,.08);font-size:16px}
+tbody tr:hover{background:rgba(250,248,245,.04)}
+td.name a{color:var(--profile-cream);font-weight:600;text-decoration:none}
+td.name a:hover{text-decoration:underline}
+td.free strong{font:700 30px var(--font-display);font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.f{color:var(--status-free-on-dark)}.l{color:var(--status-low-on-dark)}.x{color:var(--status-full-on-dark)}
+.meter{display:flex;gap:3px}
+.meter i{width:6px;height:18px;border-radius:2px;background:rgba(250,248,245,.14)}
+.meter i.on{background:var(--profile-cream-dark)}
+td .go{color:var(--profile-accent);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.sort{display:inline-flex;align-items:center;gap:4px;color:var(--profile-cream)}
+@media (max-width:900px){.login{grid-template-columns:1fr}.hero{display:none}.side{display:none}.main{margin:0;padding:20px}}
+
+</style>
+</head>
+<body>
+
+<section class="screen" aria-label="Pantalla de acceso">
+<span class="screen-tag">Acceso</span>
+<div class="login">
+  <div class="hero">
+    <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e07b53"/><path d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z" fill="#1a1a2e"/></svg> El Gorrilla</div>
+    <div class="bigp"><div class="sign" aria-hidden="true">P</div><p>¿Hay sitio en tu calle? Míralo antes de salir.</p></div>
+    <div class="ticker" aria-label="Ahora mismo"><div><strong>47</strong><span>plazas libres</span></div><div><strong>6 de 8</strong><span>calles con sitio</span></div><div><strong>2</strong><span>calles completas</span></div></div>
+  </div>
+  <main class="login-form"><form>
+    <h1>Entrar</h1>
+    <div class="field"><label for="u3">Usuario</label><input id="u3" autocomplete="username"></div>
+    <div class="field"><label for="p3">Contraseña</label><input id="p3" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+    <p class="alt">¿Nuevo por aquí? <a href="#">Crea tu cuenta</a></p>
+  </form></main>
+</div>
+</section>
+
+<section class="screen" aria-label="Lista de calles">
+<span class="screen-tag">Calles</span>
+<aside class="side">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e07b53"/><path d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z" fill="#1a1a2e"/></svg> El Gorrilla</div>
+  <nav aria-label="Principal"><ul><li><a href="#">Perfil</a></li><li><a href="#" aria-current="page">Calles</a></li><li><a href="#">Mis vehículos</a></li></ul></nav>
+  <div class="user"><span class="avatar" aria-hidden="true">C</span>curro<button class="btn btn-ghost" style="margin-left:auto;padding:8px" aria-label="Salir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button></div>
+</aside>
+<main class="main">
+  <div class="head">
+    <div><h1>Calles</h1><p>Plazas en tiempo real · actualizado hace 1 min</p></div>
+    <div class="stats"><div class="stat"><strong>47</strong><span>libres de 190</span></div><div class="stat"><strong>6</strong><span>calles con sitio</span></div></div>
+  </div>
+  <div class="tools">
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="q3" class="sr-only">Buscar calle por nombre</label><input id="q3" placeholder="Buscar calle por nombre"></div>
+    <div class="seg" role="group" aria-label="Filtrar"><button aria-pressed="true">Todas</button><button aria-pressed="false">Con sitio</button><button aria-pressed="false">Completas</button></div>
+    <div class="right"><button class="btn btn-ghost">Ver en mapa</button><button class="btn btn-primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Añadir calle</button></div>
+  </div>
+  <table>
+    <caption class="sr-only">8 calles ordenadas por plazas libres</caption>
+    <thead><tr><th>Calle</th><th>Estado</th><th>Ocupación</th><th class="num"><span class="sort">Libres ↓</span></th><th class="num">Total</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+    <tbody>
+    <tr><td class="name"><a href="#">Calle Torneo</a></td><td><span class="st f"><span aria-hidden="true">●</span>Disponible</span></td><td><span class="meter" aria-label="63% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></td><td class="num free"><strong>15</strong></td><td class="num">40</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Pagés del Corro</a></td><td><span class="st f"><span aria-hidden="true">●</span>Disponible</span></td><td><span class="meter" aria-label="45% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></td><td class="num free"><strong>11</strong></td><td class="num">20</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Avenida Menéndez Pelayo</a></td><td><span class="st f"><span aria-hidden="true">●</span>Disponible</span></td><td><span class="meter" aria-label="72% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td class="num free"><strong>9</strong></td><td class="num">32</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Feria</a></td><td><span class="st f"><span aria-hidden="true">●</span>Disponible</span></td><td><span class="meter" aria-label="71% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td class="num free"><strong>7</strong></td><td class="num">24</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Recaredo</a></td><td><span class="st l"><span aria-hidden="true">▲</span>Pocas plazas</span></td><td><span class="meter" aria-label="81% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span></td><td class="num free"><strong>3</strong></td><td class="num">16</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Betis</a></td><td><span class="st l"><span aria-hidden="true">▲</span>Pocas plazas</span></td><td><span class="meter" aria-label="89% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span></td><td class="num free"><strong>2</strong></td><td class="num">18</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Arjona</a></td><td><span class="st x"><span aria-hidden="true">○</span>Completo</span></td><td><span class="meter" aria-label="100% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td class="num free"><strong>0</strong></td><td class="num">12</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr><tr><td class="name"><a href="#">Calle Luis Montoto</a></td><td><span class="st x"><span aria-hidden="true">○</span>Completo</span></td><td><span class="meter" aria-label="100% ocupada"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td class="num free"><strong>0</strong></td><td class="num">28</td><td class="num"><a class="go" href="#">Ver <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td></tr>
+    </tbody>
+  </table>
+</main>
+</section>
+</body>
+</html>
