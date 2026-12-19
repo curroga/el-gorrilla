@@ -64,7 +64,7 @@ Las respuestas de éxito y el resto del contrato están en [Readme.md, "Endpoint
 |---|---|---|---|
 | Sale con código 1 y `No se puede crear el índice único: hay usuarios duplicados (mismo username o email)...` | Base de datos con usuarios repetidos | [Runbook](runbooks/usuarios-duplicados.md) | `db/index.js` (error `11000`), `server.js` |
 | Sale con código 1 tras `Error connecting to mongo:` | No se puede conectar a `MONGODB_URI` o crear los índices | Comprobar MongoDB ([local-setup.md](local-setup.md)) | `db/index.js`, `server.js` |
-| ``RangeError: express-jwt: `secret` is a required option`` | Falta `TOKEN_SECRET` | [config.md](config.md) | `middlewares/auth.middlewares.js` |
+| `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.` | `TOKEN_SECRET` falta o está vacía | [config.md](config.md) | `server.js` |
 
 ## Open questions
 

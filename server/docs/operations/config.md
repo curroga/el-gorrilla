@@ -25,13 +25,26 @@ La API se configura solo con variables de entorno; no hay *feature flags*. Los s
 | `npm run clean:phantom-cars` | `node --env-file-if-exists=env/.env scripts/clean-phantom-cars.js` | Opcional: usa los valores por defecto |
 | `npm test`, `npm run test:run` | Ninguno: `tests/setup.mjs` fija `MONGODB_URI` (MongoDB en memoria) y `TOKEN_SECRET` | — |
 
-`env/.env` no está en git (`.gitignore` excluye `.env`) y el repositorio no incluye un `.env.example`.
+Si falta `env/.env`, Node detiene `npm start` y `npm run dev` antes de ejecutar `server.js`. Si Node carga el archivo pero `TOKEN_SECRET` no está definida o está vacía, el servidor sale con código 1 antes de cargar la aplicación o conectarse a MongoDB: `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.`
+
+## Ejemplo sin secretos
+
+La plantilla se muestra aquí en lugar de incluir un archivo de entorno en el repositorio:
+
+```text
+MONGODB_URI=
+TOKEN_SECRET=
+PORT=5005
+ORIGIN=http://localhost:3000
+```
+
+Configura `TOKEN_SECRET` de forma privada antes de arrancar: dejarla vacía no sirve. Si `MONGODB_URI` queda vacía, se usa la conexión local por defecto.
 
 ## Variables
 
 | Variable | Por defecto | Efecto | Necesaria en | ¿Secreta? | Se lee en |
 |---|---|---|---|---|---|
-| `TOKEN_SECRET` | — (ninguno) | Secreto HS256 con que se firman y verifican los JWT. **Sin ella la API no arranca**: `express-jwt` lanza ``RangeError: express-jwt: `secret` is a required option`` al cargar `middlewares/auth.middlewares.js`. Cambiarla invalida todos los tokens emitidos. | Todos los entornos | Sí | `middlewares/auth.middlewares.js:isAuthenticated`, `routes/auth.routes.js` (`POST /login`) |
+| `TOKEN_SECRET` | — (ninguno) | Secreto HS256 con que se firman y verifican los JWT. La API no arranca si falta o está vacía. Cambiarla invalida todos los tokens emitidos. | Todos los entornos | Sí | `server.js`, `middlewares/auth.middlewares.js:isAuthenticated`, `routes/auth.routes.js` (`POST /login`) |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/el-gorrilla-server?directConnection=true` (la réplica local de `docker-compose.yml`) | Base de datos. Tiene que ser una réplica (*replica set*) porque la API usa transacciones ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). | Fuera de local | Sí, si incluye usuario y contraseña | `db/uri.js` (lo usan `db/index.js` y `scripts/clean-phantom-cars.js`) |
 | `PORT` | `5005` | Puerto HTTP de la API. | Opcional | No | `server.js` |
 | `ORIGIN` | `http://localhost:3000` | Único origen aceptado por CORS (la URL del cliente). Coincide con el puerto de Vite del cliente (`server.port: 3000` en [`vite.config.js`](../../../client/vite.config.js)). | Fuera de local | No | `config/index.js` (`FRONTEND_URL`) |
@@ -53,5 +66,4 @@ Quién cambia cada variable en cada entorno: TBD (owner: curroga); solo existe e
 ## Open questions
 
 - ~~¿Qué puerto por defecto debe quedar, 5000 o 5005?~~ Resuelto: queda **5005**; el cliente cambió su valor por defecto (fase 1, pulido S5). Sustituye la decisión anterior de quedarse con el 5000 ([#21](https://github.com/curroga/el-gorrilla-server/issues/21)).
-- ¿Se añade un `env/.env.example` con las variables (sin valores secretos)? (owner: curroga)
 - ¿Dónde se guardarán `TOKEN_SECRET` y `MONGODB_URI` en producción? (owner: curroga)

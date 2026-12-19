@@ -1,3 +1,9 @@
+if (!process.env.TOKEN_SECRET) {
+  console.error("No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.");
+  process.exitCode = 1;
+  return;
+}
+
 const app = require("./app");
 const dbReady = require("./db");
 

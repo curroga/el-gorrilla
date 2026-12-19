@@ -43,9 +43,9 @@ docker compose ps        # espera a que mongodb aparezca como "healthy"
 npm run dev
 ```
 
-Las variables y sus valores por defecto están en [config.md](config.md). La primera vez, el healthcheck de Docker inicia la réplica (`rs.initiate()` en `docker-compose.yml`).
+El [ejemplo sin secretos y los valores por defecto](config.md#ejemplo-sin-secretos) están en `config.md`. La primera vez, el healthcheck de Docker inicia la réplica (`rs.initiate()` en `docker-compose.yml`).
 
-Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run dev` en su carpeta (Vite en el puerto 3000, el origen que la API acepta por defecto) y antes resuelve la diferencia de puertos: el cliente llama por defecto a `http://localhost:5000/api` y la API escucha en `5005`, así que arranca el cliente con `VITE_SERVER_URL=http://localhost:5005/api` o pon `PORT=5000` en `env/.env` (detalle en [Problemas habituales](#problemas-habituales) y [config.md](config.md)).
+Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run dev` en su carpeta. Vite usa el puerto 3000, el origen que acepta la API por defecto. El cliente ya apunta a `http://localhost:5005/api`.
 
 ## Comprobar que funciona
 
@@ -58,9 +58,9 @@ Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run de
 
 | Síntoma | Solución |
 |---|---|
-| El cliente no llega a la API (error de red a `localhost:5000`) | **Hallazgo:** el cliente usa por defecto `http://localhost:5000/api` ([`src/services/config.service.js`](../../../client/src/services/config.service.js)) y la API escucha en `5005` (`server.js`). Pon `PORT=5000` en `env/.env` o `VITE_SERVER_URL=http://localhost:5005/api` en el cliente ([config.md](config.md)). |
-| La API no arranca con ``RangeError: express-jwt: `secret` is a required option`` | Falta `TOKEN_SECRET` en `env/.env` ([config.md](config.md)). |
-| `npm run dev` falla porque no encuentra `env/.env` | Crea el archivo: `start` y `dev` usan `--env-file`, que lo exige (`package.json`). |
+| El cliente no llega a la API | Si cambias `PORT`, ajusta `VITE_SERVER_URL` en el cliente al mismo puerto y conserva el sufijo `/api` ([config.md](config.md)). |
+| `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.` | Define `TOKEN_SECRET`: falta o está vacía ([config.md](config.md)). |
+| Node indica que no encuentra `env/.env` con `npm start` o `npm run dev` | Ambos scripts requieren el archivo (`--env-file`). Si falta, Node se detiene antes de ejecutar el servidor. Consulta el [ejemplo de configuración](config.md#ejemplo-sin-secretos). |
 | Error de CORS en el navegador | El cliente no se sirve desde `ORIGIN` (por defecto `http://localhost:3000`, `config/index.js`). |
 | La API sale con código 1 y `No se puede crear el índice único: hay usuarios duplicados` | Base de datos antigua con usuarios repetidos: [runbook](runbooks/usuarios-duplicados.md). |
 | Aparcar o borrar un coche devuelve 500 y la consola habla de transacciones o *replica set* | MongoDB no es una réplica. Usa el `docker-compose.yml` del repositorio o una URI de réplica ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). |
