@@ -21,9 +21,9 @@ Gestión de los vehículos del usuario: listar, añadir, editar y borrar. Aparca
 
 | Ruta / lugar | Pantalla | Llamadas a la API | Código |
 |---|---|---|---|
-| `/cars` (privada) | «Mis Vehículos»: contadores, tarjetas, estado vacío | `GET /car`, `PATCH /car/:carId`, `DELETE /car/:carId` | `src/components/cars/CarList.jsx` |
+| `/cars` (privada) | «Mis coches»: total, tarjetas y estado vacío | `GET /car`, `PATCH /car/:carId`, `DELETE /car/:carId` | `src/components/cars/CarList.jsx` |
 | pestaña en `/profile` | El mismo `CarList` | igual | `src/pages/Profile.jsx` |
-| modal en `CarList` | «Agregar Nuevo Vehículo» | `POST /car` | `src/components/cars/AddCars.jsx` |
+| diálogo en `CarList` | «Agregar Nuevo Vehículo»; se cierra con «Cerrar» o Escape | `POST /car` | `src/components/cars/AddCars.jsx` |
 | tarjeta | Vista y edición en línea de un coche | — (delegan en `CarList`) | `src/components/cars/InfoCard.jsx` |
 
 `src/services/cars.service.js` también exporta `getCarsDetailsService` (`GET /car/:carId`), que ningún componente usa. Contrato: [Readme del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api).
@@ -71,11 +71,8 @@ flowchart TB
 
 [Flujos](flows.md) · [Errores en la UI](../../operations/errors.md)
 
-## Hallazgos
+## Comportamiento del formulario
 
-- `InfoCard.handleClickUpdateCar` cierra el formulario (`setIsEdit(false)`) sin esperar a `onUpdate`; si el `PATCH` falla, `CarList.handleUpdate` navega a `/error`.
-- El modal de `AddCars` no se cierra ni se vacía tras crear el coche (`AddCars.handleSubmit`, `CarList`).
-- Las tarjetas muestran siempre «Estado: Activo» y el contador «Activos» es igual al total (`InfoCard.jsx`, `CarList.jsx`); no hay un campo de estado detrás.
-- `InfoCard` define `FormEdit` dentro del propio componente; cada render de `InfoCard` crea un componente nuevo.
-
-  > Inferred: si `InfoCard` se vuelve a renderizar mientras se edita, se pierde lo escrito.
+- Al guardar una edición se vuelve a la tarjeta; si falla el `PATCH`, la aplicación abre `/error`.
+- Después de registrar un coche, la lista se actualiza y el diálogo conserva lo escrito hasta que se cierra.
+- Las tarjetas muestran modelo, matrícula y color. El total cuenta registros; no indica cuántos coches están aparcados.

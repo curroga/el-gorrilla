@@ -27,7 +27,7 @@ Cómo definirla: en un fichero `.env` en la raíz (lo indica `README.md`, y `.gi
 
 ## Estado del navegador
 
-No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `src/components/Navbar.jsx:handleLogout`. La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/adr/).
+No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `src/components/shell/AppShell.jsx:handleLogout`. La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/adr/).
 
 ## Hallazgos: valores por defecto entre cliente y servidor
 

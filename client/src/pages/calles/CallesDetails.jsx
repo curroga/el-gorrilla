@@ -8,7 +8,8 @@ import {
   deleteCallesFavoritasService,
 } from "../../services/calles.service";
 
-import { ClimbingBoxLoader } from "react-spinners";
+import { IconoAlerta, IconoCalles } from "../../components/iconos";
+import DialogoCalle from "../../components/calles/DialogoCalle";
 
 import { AuthContext } from "../../context/auth.context";
 
@@ -85,14 +86,8 @@ function CallesDetails() {
     }
   };
 
-  if (isFetching === true) {
-    return (
-      <div className="App">
-        <div className="spinner">
-          <ClimbingBoxLoader size={25} color={"#36d7b7"} />
-        </div>
-      </div>
-    );
+  if (isFetching) {
+    return <div className="calles-pagina"><p role="status">Cargando calle…</p></div>;
   }
 
   const handleDelete = async () => {
@@ -105,190 +100,90 @@ function CallesDetails() {
     }
   };
 
-  const plazasLibres =
-    (details.numAparcamientos || 0) -
-    (details.coches?.length || 0) -
-    (details.numOcupados || 0) +
-    (details.numLibres || 0);
+  const cerrarBorrado = () => setShowDeleteConfirm(false);
 
   return (
-    <div className="calles-container">
-      {/* Header */}
-      <div className="calles-header">
-        <div className="header-content">
-          <div className="title-section">
-            <h1 className="page-title">📍 {details.name}</h1>
-            <p className="page-subtitle">Detalles y gestión de aparcamiento</p>
-          </div>
-
-          <div className="header-actions">
-            <Link to="/calles" className="map-toggle-btn">
-              <span className="btn-icon">←</span>
-              Volver a Calles
-            </Link>
-            {isLoggedIn && isFavorite !== null && (
-              <button
-                type="button"
-                className={`map-toggle-btn favorite-btn${isFavorite ? " active" : ""}`}
-                onClick={handleToggleFavorite}
-                disabled={isFavoriteUpdating}
-                aria-pressed={isFavorite}
-              >
-                <span className="btn-icon">{isFavorite ? "⭐" : "☆"}</span>{" "}
-                {isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+    <div className="calles-pagina">
+      <header className="calles-cabecera">
+        <h1><IconoCalles tamano={24} /> {details.name}</h1>
+        <p>Detalles y gestión de aparcamiento</p>
+        <div className="calles-acciones">
+          <Link to="/calles" className="calles-boton">Volver a Calles</Link>
+          {isLoggedIn && isFavorite !== null && (
+            <button
+              type="button"
+              className="calles-boton"
+              onClick={handleToggleFavorite}
+              disabled={isFavoriteUpdating}
+              aria-pressed={isFavorite}
+            >
+              {isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+            </button>
+          )}
+          {isAdminIn && (
+            <>
+              <Link to={`/calles/${details._id}/edit`} className="calles-boton principal">Editar</Link>
+              <button type="button" className="calles-boton peligro" onClick={() => setShowDeleteConfirm(true)}>
+                Eliminar
               </button>
-            )}
-            {isAdminIn && (
-              <>
-                <Link
-                  to={`/calles/${details._id}/edit`}
-                  className="add-street-btn"
-                >
-                  <span className="btn-icon">✏️</span>
-                  Editar
-                </Link>
-                <button
-                  className="delete-btn"
-                  onClick={() => setShowDeleteConfirm(true)}
-                >
-                  <span className="btn-icon">🗑️</span>
-                  Eliminar
-                </button>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
-      </div>
+      </header>
 
-      {favoriteError && (
-        <p className="favorite-error" role="alert">
-          {favoriteError}
-        </p>
-      )}
+      {favoriteError && <p className="calles-aviso" role="alert">{favoriteError}</p>}
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div className="add-calles-modal">
-          <div className="modal-content delete-modal">
-            <div className="delete-modal-content">
-              <div className="delete-icon">⚠️</div>
-              <h3>¿Eliminar esta calle?</h3>
-              <p>
-                Esta acción no se puede deshacer. Se eliminará "{details.name}"
-                permanentemente.
-              </p>
-              <div className="delete-modal-actions">
-                <button
-                  className="cancel-btn"
-                  onClick={() => setShowDeleteConfirm(false)}
-                >
-                  Cancelar
-                </button>
-                <button className="confirm-delete-btn" onClick={handleDelete}>
-                  Sí, eliminar
-                </button>
-              </div>
+      {isAdminIn && showDeleteConfirm && (
+        <DialogoCalle tituloId="calles-titulo-borrado" onClose={cerrarBorrado}>
+          <div className="calles-formulario">
+            <h2 id="calles-titulo-borrado"><IconoAlerta tamano={22} /> ¿Eliminar esta calle?</h2>
+            <p>Esta acción no se puede deshacer. Se eliminará "{details.name}" permanentemente.</p>
+            <div className="calles-acciones">
+              <button type="button" className="calles-boton" onClick={cerrarBorrado}>Cancelar</button>
+              <button type="button" className="calles-boton peligro" onClick={handleDelete}>Sí, eliminar</button>
             </div>
           </div>
-        </div>
+        </DialogoCalle>
       )}
 
-      {/* Main Content */}
-      <div className="details-content">
-        {/* Left Column - Stats & Cars */}
-        <div className="details-sidebar">
-          {/* Stats Card */}
-          <div className="details-card stats-card">
-            <div className="details-card-header">
-              <h3>📊 Estadísticas</h3>
-              <div
-                className={`availability-badge ${plazasLibres > 0 ? "available" : "full"}`}
-              >
-                {plazasLibres > 0 ? "Disponible" : "Completo"}
+      <div className="calles-columnas">
+        <div className="calles-detalle">
+          <section className="calles-tarjeta">
+            <h2>Datos de la calle</h2>
+            <dl className="calles-datos">
+              <div>
+                <dt>Capacidad de la calle</dt>
+                <dd>{details.numAparcamientos ?? 0} plazas</dd>
               </div>
-            </div>
-
-            <div className="stats-grid">
-              <div className="stat-item">
-                <div className="stat-icon-large">🚗</div>
-                <div className="stat-info">
-                  <span className="stat-number">
-                    {details.numAparcamientos || 0}
-                  </span>
-                  <span className="stat-label">Total plazas</span>
-                </div>
-              </div>
-
-              <div className="stat-item">
-                <div className="stat-icon-large">✅</div>
-                <div className="stat-info">
-                  <span className="stat-number available-number">
-                    {plazasLibres}
-                  </span>
-                  <span className="stat-label">Libres</span>
-                </div>
-              </div>
-
-              <div className="stat-item">
-                <div className="stat-icon-large">🚙</div>
-                <div className="stat-info">
-                  <span className="stat-number">
-                    {details.coches?.length || 0}
-                  </span>
-                  <span className="stat-label">Ocupadas</span>
-                </div>
-              </div>
-
               {isAdminIn && (
-                <div className="stat-item">
-                  <div className="stat-icon-large">🔧</div>
-                  <div className="stat-info">
-                    <span className="stat-number">{details.numOcupados || 0}</span>
-                    <span className="stat-label">Ajuste admin</span>
-                  </div>
+                <div>
+                  <dt>Ajuste admin: coches fuera de la app</dt>
+                  <dd>{details.ocupadosExternos ?? 0}</dd>
                 </div>
               )}
-            </div>
-
-            {/* Parked Cars List */}
+            </dl>
             {details.coches?.length > 0 && (
-              <div className="parked-cars-section">
-                <h4>🚘 Coches aparcados</h4>
-                <div className="parked-cars-list">
-                  {details.coches.map((eachCar) => (
-                    <div key={eachCar._id} className="parked-car-item">
-                      <span className="car-icon">🚗</span>
-                      <span className="car-name">{eachCar.modelo}</span>
-                      {eachCar.owner === user._id && (
-                        <span className="my-car-badge">Tu coche</span>
-                      )}
-                    </div>
+              <>
+                <h3>Coches aparcados</h3>
+                <ul className="calles-lista">
+                  {details.coches.map((car) => (
+                    <li key={car._id} className="calles-coche">
+                      {car.modelo}
+                      {car.owner === user?._id && <span className="count-badge">Tu coche</span>}
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </>
             )}
-          </div>
+          </section>
 
-          {/* My Cars Card */}
-          <CarListNombre
-            calleId={calleId}
-            actualizar={getData}
-            cochesAparcados={details.coches}
-          />
+          <CarListNombre calleId={calleId} actualizar={getData} cochesAparcados={details.coches} />
         </div>
 
-        {/* Right Column - Map */}
-        <div className="details-main">
-          <div className="map-container details-map">
-            <div className="map-header">
-              <h3>🗺️ Ubicación</h3>
-              <p>Ubicación exacta de {details.name}</p>
-            </div>
-            <div className="map-wrapper">
-              <MapViewDetails detalles={details} />
-            </div>
-          </div>
-        </div>
+        <section className="calles-tarjeta">
+          <h2>Ubicación</h2>
+          <MapViewDetails detalles={details} />
+        </section>
       </div>
     </div>
   );

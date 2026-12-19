@@ -1,4 +1,10 @@
+import axios from 'axios';
 import service from './config.service';
+
+// La capa pública usa la misma API, sin el interceptor que añade la sesión.
+const getCallesPublicasService = (signal) => {
+  return axios.get("/calle/publico", { baseURL: service.defaults.baseURL, signal })
+}
 
 const getAllCallesService = () => {
   return service.get("/calle")
@@ -24,8 +30,13 @@ const updateCallesService = (calleId, callesUpdate) => {
 const updateCochesEnCallesService = (calleId, cocheId) => {
   return service.post(`/calle/${calleId}/coches/${cocheId}`)
 }
-const deleteCochesEnCallesService = (calleId, cocheId) => {
-  return service.delete(`/calle/${calleId}/coches/${cocheId}`)
+const deleteCochesEnCallesService = (calleId, cocheId, { soloPropietario = false } = {}) => {
+  const query = soloPropietario ? '?soloPropietario=1' : ''
+  return service.delete(`/calle/${calleId}/coches/${cocheId}${query}`)
+}
+
+const registrarEventoVecinalService = (calleId, evento) => {
+  return service.post(`/calle/${calleId}/eventos`, evento)
 }
 
 const getCallesFavoritas = () => {
@@ -43,6 +54,7 @@ const deleteCallesFavoritasService = (calleId) => {
 }
 
 export {
+  getCallesPublicasService,
   getAllCallesService,
   createCallesService,
   getCallesDetailsService,
@@ -50,6 +62,7 @@ export {
   updateCallesService,
   updateCochesEnCallesService,
   deleteCochesEnCallesService,
+  registrarEventoVecinalService,
   getCallesFavoritas,
   updateCallesFavoritasService,
   deleteCallesFavoritasService

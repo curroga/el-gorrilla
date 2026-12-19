@@ -1,0 +1,23 @@
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--altura-barra-superior) - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
+}
+
+.portada-aviso {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-2) var(--espacio-3) var(--espacio-4);
+  background: var(--color-superficie-hundida);
+  color: var(--color-texto);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.portada-aviso p {
+  margin: var(--espacio-1) 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}

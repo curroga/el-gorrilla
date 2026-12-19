@@ -1,37 +1,48 @@
 import { render } from '@testing-library/react'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../context/auth.context'
+import { ThemeWrapper } from '../context/theme.context'
 import { mockUser } from './mocks/handlers'
 
-// Default auth context values for testing
-const defaultAuthContext = {
-  isLoggedIn: true,
-  isLoading: false,
-  user: mockUser,
-  isAdminIn: true,
-  storeToken: vi.fn(),
-  authenticateUser: vi.fn(),
-  logOutUser: vi.fn()
+// Mismos campos que expone el AuthContext real (src/context/auth.context.js:passedContext)
+export function crearAuthContext(valores = {}) {
+  return {
+    isLoggedIn: true,
+    user: mockUser,
+    isAdminIn: true,
+    authenticaUser: vi.fn(),
+    ...valores
+  }
 }
 
-// Custom render that wraps components with necessary providers
+export const authAnonimo = () =>
+  crearAuthContext({ isLoggedIn: false, user: null, isAdminIn: false })
+
+// Custom render that wraps components with necessary providers.
+// `initialEntries` (p. ej. [{ pathname: '/login', state: {...} }]) usa MemoryRouter
+// para poder pasar estado de navegación; si no, BrowserRouter en `route`.
 export function renderWithProviders(
   ui,
   {
-    authContext = defaultAuthContext,
+    authContext = crearAuthContext(),
     route = '/',
+    initialEntries,
     ...renderOptions
   } = {}
 ) {
-  window.history.pushState({}, 'Test page', route)
+  if (!initialEntries) window.history.pushState({}, 'Test page', route)
 
   function Wrapper({ children }) {
+    const Router = initialEntries ? MemoryRouter : BrowserRouter
+    const routerProps = initialEntries ? { initialEntries } : {}
     return (
-      <AuthContext.Provider value={authContext}>
-        <BrowserRouter>
-          {children}
-        </BrowserRouter>
-      </AuthContext.Provider>
+      <ThemeWrapper>
+        <AuthContext.Provider value={authContext}>
+          <Router {...routerProps}>
+            {children}
+          </Router>
+        </AuthContext.Provider>
+      </ThemeWrapper>
     )
   }
 

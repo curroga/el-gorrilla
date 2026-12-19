@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 485
+    },
+    "01-calido.html": {
+      "x": 1487,
+      "y": 502
+    },
+    "02-oscuro.html": {
+      "x": 3800,
+      "y": 485
+    },
+    "03-apariencia.html": {
+      "x": 6123,
+      "y": 444
+    }
+  }
+}

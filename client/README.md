@@ -1,10 +1,11 @@
 # El Gorrilla — Client
 
-React frontend for El Gorrilla, a parking spot finder: browse streets on a map,
-see free and occupied spots, register your cars and park them.
+Cliente de El Gorrilla para consultar calles, registrar coches y aparcar. La portada
+`/` es el mapa público de la Macarena. No hace falta una cuenta para consultar las
+calles; sí para registrar un aparcamiento. La ruta privada `/calles` sigue disponible.
 
-Built with **React 18 + Vite**, React Router 6, React Bootstrap, Leaflet
-(`react-leaflet`) and Axios. Tests run on **Vitest** + Testing Library.
+Usa **React 18 + Vite**, React Router 6, CSS con temas claro y oscuro, Leaflet
+(`react-leaflet`) y Axios. Pruebas con **Vitest** y Testing Library.
 
 ## Requirements
 
@@ -39,14 +40,22 @@ VITE_SERVER_URL=https://your-api.example.com/api
 
 ```
 src/
-├── components/   UI pieces: maps/, cars/, calles/, Navbar, Login, IsPrivate
-├── pages/        Routed screens: Home, Signup, Profile, calles/, errores/
-├── context/      auth.context.js — session state
+├── components/   shell/, maps/, cars/, calles/, Login, IsPrivate
+├── pages/        Pantallas: Mapa, Signup, Profile, calles/, errores/
+├── context/      Sesión y tema
 ├── services/     Axios clients for the API (auth, calles, cars)
 └── test/         Vitest setup, mocks and render helpers
 ```
 
-Routes under `/profile`, `/calles` and `/cars` require login (`IsPrivate`).
+La barra inferior enlaza a **Mapa**, **Mis coches** (`/cars`) y **Perfil** (`/profile`).
+Sin sesión, las rutas privadas llevan a `/login`. Al entrar o crear una cuenta
+(`/signup`) se recupera el destino solicitado o, por defecto, `/`.
+
+En **Perfil › Apariencia** (`/profile/apariencia`) puedes elegir **Automático**,
+**Claro** u **Oscuro**. Sin cuenta, usa **Menú › Tema**. La elección se guarda
+solo en este dispositivo.
+
+[Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Perfil](docs/features/perfil/README.md) · [Mis coches](docs/features/coches/README.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
 ## Deployment
 

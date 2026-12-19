@@ -51,16 +51,16 @@ stateDiagram-v2
     Paso1 --> Paso1: Continuar con datos invalidos
     Paso1 --> Paso2: Continuar con nombre y plazas mayor que 0
     Paso2 --> Paso1: Anterior
-    Paso2 --> Enviando: Crear Calle
+    Paso2 --> Enviando: Crear calle
     Enviando --> Paso1: POST ok, formulario reiniciado
     Enviando --> Paso2: POST falla
 ```
 
 | Desde | Hacia | Disparador | Guarda | Código |
 |---|---|---|---|---|
-| Paso1 | Paso2 | «Continuar» | `nameInput.trim()` no vacío y `numAparcamientosInput > 0` | `nextStep` |
+| Paso1 | Paso2 | «Continuar» | `nameInput.trim()` no vacío y `numAparcamientosInput > 0` | `handleSubmit` |
 | Paso2 | Paso1 | «Anterior» | — | `prevStep` |
-| Paso2 | Enviando | envío del formulario | misma guarda que `nextStep`; si falla, `alert` y sigue en Paso2 | `handleSubmit` |
+| Paso2 | Enviando | envío del formulario | misma guarda que en el paso 1; si falla, `alert` y sigue en Paso2 | `handleSubmit` |
 | Enviando | Paso1 | `POST /calle` 2xx | — | `handleSubmit` (reinicia campos, `setCurrentStep(1)`) |
 | Enviando | Paso2 | error | — | `handleSubmit` (`alert`, `isSubmitting = false`) |
 

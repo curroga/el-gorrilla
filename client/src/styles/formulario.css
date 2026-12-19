@@ -1,0 +1,148 @@
+/* Formularios y botones básicos sobre los tokens (sustituyen a Form/Button de react-bootstrap). */
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  width: min(100%, 24rem);
+  padding: var(--espacio-6);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-md);
+}
+
+.formulario-titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  color: var(--color-texto);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.campo-etiqueta {
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.campo-entrada {
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-2) var(--espacio-3);
+  background: var(--color-campo-fondo);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-sm);
+}
+
+.campo-entrada::placeholder {
+  color: var(--color-placeholder);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-2) var(--espacio-5);
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transicion-rapida), color var(--transicion-rapida);
+}
+
+.boton-primario {
+  background: var(--color-accion);
+  color: var(--color-accion-texto);
+}
+
+.boton-primario:hover {
+  background: var(--color-accion-hover);
+}
+
+.boton-primario:disabled {
+  background: var(--color-accion);
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.boton-secundario {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde-fuerte);
+}
+
+.boton-secundario:hover {
+  background: var(--color-superficie-hundida);
+}
+
+.boton-texto {
+  background: none;
+  color: var(--color-enlace);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.boton-ancho {
+  width: 100%;
+}
+
+/* Entrar y Crear cuenta (/login, /signup): siguen el tema */
+.pagina-sesion {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--espacio-6) var(--espacio-4) var(--espacio-8);
+}
+
+.formulario-intro {
+  margin: calc(-1 * var(--espacio-2)) 0 0;
+  color: var(--color-texto-secundario);
+}
+
+.campo-ayuda {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+/* Error: icono + borde + texto, no solo color */
+.formulario-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: var(--espacio-3);
+  border: 1px solid var(--estado-completo);
+  border-left-width: 4px;
+  border-radius: var(--radio-sm);
+  background: var(--color-tarjeta);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.formulario-error svg {
+  flex: none;
+  color: var(--estado-completo);
+}
+
+.formulario-pie {
+  margin: 0;
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.formulario-pie a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
+  color: var(--color-enlace);
+  font-weight: 700;
+}

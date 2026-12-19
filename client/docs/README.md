@@ -12,9 +12,11 @@ status: current
 
 # El Gorrilla Client — documentación
 
-SPA en React 18 + Vite (React Router 6, React Bootstrap, Leaflet, Axios) para buscar aparcamiento: ver calles en un mapa con sus plazas libres y ocupadas, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [el-gorrilla-server](https://github.com/curroga/el-gorrilla-server) y se publica como sitio estático en Netlify (`netlify.toml`).
+SPA en React 18 + Vite (React Router 6, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver calles en un mapa con sus plazas libres y ocupadas, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [el-gorrilla-server](https://github.com/curroga/el-gorrilla-server) y se publica como sitio estático en Netlify (`netlify.toml`).
 
 La documentación del sistema completo (contexto, contenedores, decisiones, seguridad y la API) vive en el repositorio del servidor; aquí solo está lo propio del cliente.
+
+La **propuesta de producto** (visión, modelo de avisos y niveles de disponibilidad, roles y fases) está en [producto/propuesta.md](producto/propuesta.md), y los diseños que la acompañan en [`design/`](../design/) (`design/movil-primero/` es la dirección elegida).
 
 ## Empieza aquí
 
@@ -33,6 +35,7 @@ npm run test:run
 | Documento | Qué contiene |
 |---|---|
 | [architecture/components.md](architecture/components.md) | C4 nivel 3 de la SPA: rutas, páginas, `AuthContext`/`IsPrivate`, servicios y API. |
+| [architecture/estilos-y-temas.md](architecture/estilos-y-temas.md) | Tokens semánticos (`src/styles/tokens.css`), tema claro/oscuro/automático, script sin destello y `useTheme`. |
 | [architecture/deployment.md](architecture/deployment.md) | Build y redirecciones en Netlify, Node 24 y el workflow de CI. |
 | [operations/local-setup.md](operations/local-setup.md) | Requisitos, pasos para arrancarlo en local, verificación y problemas frecuentes. |
 | [operations/config.md](operations/config.md) | `VITE_SERVER_URL` y su valor por defecto, ajustes de Vite y el desajuste de puertos con el servidor. |

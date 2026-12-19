@@ -1,0 +1,58 @@
+const HISTORICO = new Map([
+  ['normalmente', { orden: 3, estado: 'libre', frase: 'Normalmente hay sitio a esta hora' }],
+  ['a_veces', { orden: 4, estado: 'pocas', frase: 'A veces hay sitio' }],
+  ['dificil', { orden: 5, estado: 'dificil', frase: 'Suele estar difícil' }]
+])
+
+const SIN_DATOS = {
+  orden: 7, estado: 'sin-datos', frase: 'Sin datos todavía · ¿nos ayudas?', fuente: 'Nadie ha avisado todavía'
+}
+
+function resumenHistorico(dato) {
+  const categoria = HISTORICO.get(dato?.categoria)
+  return categoria && Number.isInteger(dato.llegadas) && dato.llegadas >= 3
+    ? { ...categoria, fuente: `Histórico de esta franja · basado en ${dato.llegadas} llegadas`,
+        ficha: `${categoria.frase} · basado en ${dato.llegadas} llegadas` }
+    : null
+}
+
+function senalPublica(dato) {
+  if (dato?.nivel === '2' && dato.tipo === 'historico') return resumenHistorico(dato) ?? SIN_DATOS
+  if (!Number.isInteger(dato?.minutos) || dato.minutos < 0) return SIN_DATOS
+
+  const hace = `hace ${dato.minutos} min`
+  if (dato.nivel === '1' && dato.tipo === 'hueco_avisado') {
+    return { orden: 0, estado: 'libre', frase: `Hueco avisado ${hace}`, fuente: `Avisado por un vecino · ${dato.minutos} min` }
+  }
+  if (dato.nivel === '1b' && dato.tipo === 'huecos_vistos') {
+    const fuente = 'Respuesta de un vecino al aparcar'
+    if (dato.valor === 'varios') {
+      return { orden: 1, estado: 'pocas', frase: `Un vecino vio varios huecos ${hace}`, fuente }
+    }
+    if (dato.valor === 'pocos') {
+      return { orden: 2, estado: 'pocas', frase: `Un vecino vio 1-2 huecos ${hace}`, fuente }
+    }
+    if (dato.valor === 'ninguno') {
+      return { orden: 6, estado: 'dificil', frase: `Hace ${dato.minutos} min no había sitio`, fuente }
+    }
+  }
+  return SIN_DATOS
+}
+
+function posicionValida(posicion) {
+  return Array.isArray(posicion) && posicion.length === 2 && posicion.every(Number.isFinite)
+    && Math.abs(posicion[0]) <= 90 && Math.abs(posicion[1]) <= 180
+}
+
+export function callesParaElMapa(datos) {
+  return datos.flatMap((calle) => {
+    if (typeof calle?._id !== 'string' || typeof calle.name !== 'string') return []
+    return [{
+      id: calle._id,
+      nombre: calle.name,
+      posicion: posicionValida(calle.positionMarker) ? calle.positionMarker : null,
+      senal: senalPublica(calle.disponibilidad),
+      historico: resumenHistorico(calle.historico)
+    }]
+  }).sort((a, b) => a.senal.orden - b.senal.orden || a.nombre.localeCompare(b.nombre, 'es'))
+}

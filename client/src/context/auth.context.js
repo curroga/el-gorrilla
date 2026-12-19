@@ -15,31 +15,29 @@ function AuthWrapper(props){
     authenticaUser()
   }, []) // comoponente que envuelve a App
 
-  const authenticaUser = async () => { // ejecutar para validar el token del usuario y acutalizar los estados
+  const salirDeSesion = () => {
+    setIsloggedIn(false)
+    setIsadminIn(false)
+    setUser(null)
+    setIsFetching(false)
+  }
 
-    setIsFetching(true) // cambiar esto a true mientras se vuelve a validar el token (evita bug)
-
+  const authenticaUser = async () => {
     try {
-
-      const response = await verifyService() // esta info viene del payload del BE (req.payload)
-      console.log(response)
-
-      // una vez que tenemos validado el Token en FE
-      setIsloggedIn(true)
-      if(response.data.role === "admin"){
-        setIsadminIn(true)
+      if (!localStorage.getItem("authToken")) {
+        salirDeSesion()
+        return
       }
-      setUser(response.data)
-      setIsFetching(false)
-      
-    } catch (error) {
-      console.log(error)
-      setIsloggedIn(false)
-      setIsadminIn(false)
-      setUser(null)
-      setIsFetching(false)
-    }
 
+      setIsFetching(true)
+      const { data } = await verifyService()
+      setIsloggedIn(true)
+      setIsadminIn(data.role === "admin")
+      setUser(data)
+      setIsFetching(false)
+    } catch {
+      salirDeSesion()
+    }
   }
 
   const passedContext = {
