@@ -33,13 +33,14 @@ sequenceDiagram
         U->>L: Ver Mapa
         L->>OSM: teselas
         L-->>U: marcadores con nombre y capacidad
-    else error
-        API-->>L: error
-        L-->>U: spinner indefinido
+    else 401 de la sesión actual
+        L-->>U: cerrar sesión y volver a Entrar conservando la ruta
+    else otro error
+        L-->>U: No se han podido cargar las calles. Reintentar
     end
 ```
 
-Código: `src/pages/calles/CallesList.jsx:getData`, `filterCalles`, `handleClickMapa`.
+Código: `src/pages/calles/CallesList.jsx` y `src/hooks/useCargaLista.js`.
 
 ## Aparcar y retirar un coche
 

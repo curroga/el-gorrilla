@@ -52,7 +52,7 @@ flowchart TB
 
 | Componente | Responsabilidad | Código |
 |---|---|---|
-| `CarList` | Carga `GET /car`; borra y edita llamando al servicio y actualiza la lista local sin volver a pedirla; tras crear, vuelve a pedirla (`actualizarLista = getData`). | `src/components/cars/CarList.jsx:getData`, `handleDelete`, `handleUpdate` |
+| `CarList` | Carga `GET /car`; borra y edita llamando al servicio y actualiza la lista local sin volver a pedirla; tras crear, vuelve a pedirla. Si falla la carga, muestra el error y permite reintentar sin recargar la página; un 401 de la sesión vigente abre «Entrar». | `src/hooks/useCargaLista.js`, `src/components/cars/CarList.jsx:handleDelete`, `handleUpdate` |
 | `AddCars` | Formulario `{ modelo, matricula, color }`; valida con `carFormError` antes de enviar; muestra `errorMessage` del servidor o «No se pudo agregar el vehículo». | `src/components/cars/AddCars.jsx:handleSubmit` |
 | `InfoCard` | Alterna vista y formulario (`isEdit`); valida con `carFormError` y llama a `onUpdate(item._id, newCar)`. | `src/components/cars/InfoCard.jsx` |
 | `carFormError` | Devuelve «El modelo es obligatorio» o «La matrícula es obligatoria» si faltan o están en blanco; si no, cadena vacía. | `src/utils/carValidation.js:carFormError` |

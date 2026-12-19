@@ -12,7 +12,7 @@ status: current
 
 # Flujos de coches
 
-Sin reintentos ni timeout configurado (`src/services/config.service.js`). La validación y la propiedad del coche las hace el servidor: [coches en el servidor](../../../../server/docs/features/coches/README.md).
+Sin reintentos automáticos ni timeout configurado (`src/services/config.service.js`). Si falla `GET /car`, «Reintentar» vuelve a pedir la lista sin recargar la página. Un 401 de la sesión vigente cierra sesión y abre «Entrar»; [el destino se conserva](../sesion/flows.md#salir). La validación y la propiedad del coche las hace el servidor: [coches en el servidor](../../../../server/docs/features/coches/README.md).
 
 ## Añadir un coche
 

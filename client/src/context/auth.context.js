@@ -4,6 +4,11 @@ import { ClimbingBoxLoader } from "react-spinners"
 
 const AuthContext = createContext()
 
+export function cerrarSesion(authenticaUser) {
+  localStorage.removeItem('authToken')
+  authenticaUser()
+}
+
 function AuthWrapper(props){
   // todos los estados y funciones globales
   const [isLoggedIn, setIsloggedIn] = useState(false) // verdadero o falso si el usuario esta logeado

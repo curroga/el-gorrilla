@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { AuthContext } from '../../context/auth.context'
+import { AuthContext, cerrarSesion } from '../../context/auth.context'
 import { esRutaDeSesion, estadoDeVuelta, rutaActual, rutaDeVuelta } from '../../utils/volverA'
 import ControlTema from './ControlTema'
 import {
@@ -66,8 +66,7 @@ function AppShell({ children }) {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('authToken')
-    authenticaUser()
+    cerrarSesion(authenticaUser)
     setMenuAbierto(false)
     navigate('/')
   }
