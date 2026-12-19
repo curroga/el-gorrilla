@@ -1,0 +1,109 @@
+
+# REST Client Environment Variables
+# Save this as .env or http-client.env.json for better security and reusability
+@baseUrl = http://localhost:3000/api
+@username = 
+@email = 
+@password = 
+@token = 
+
+### =================== AUTH ROUTES ===================
+# @name signup
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+###
+# @name verify
+GET {{baseUrl}}/auth/verify
+Authorization: Bearer {{token}}
+
+### =================== STREETS ROUTES ===================
+# @name getAllStreets
+GET {{baseUrl}}/calle
+Authorization: Bearer {{token}}
+
+###
+# @name getPublicMap
+# Mapa público (sin token): _id, name, positionMarker, disponibilidad e historico de cada calle
+GET {{baseUrl}}/calle/publico
+
+###
+# @name getStreetById
+@streetId = some-street-id
+GET {{baseUrl}}/calle/{{streetId}}
+Authorization: Bearer {{token}}
+
+###
+# @name createStreet
+POST {{baseUrl}}/calle
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Calle Falsa 123",
+  "numAparcamientos": 10,
+  "positionMarker": [-3.703790, 40.416775]
+}
+
+###
+# @name reportHuecosVistos
+# Aviso de un vecino: huecos_vistos con valor ninguno | pocos | varios
+POST {{baseUrl}}/calle/{{streetId}}/eventos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "tipo": "huecos_vistos",
+  "valor": "pocos"
+}
+
+###
+# @name reportHabiaSitio
+# También "no_habia_sitio". aparcado y hueco_libre se rechazan (400).
+# Repetir el mismo tipo en la misma calle antes de 10 min responde 429
+POST {{baseUrl}}/calle/{{streetId}}/eventos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "tipo": "habia_sitio"
+}
+
+### =================== CARS ROUTES ===================
+# @name getAllCars
+GET {{baseUrl}}/car
+Authorization: Bearer {{token}}
+
+###
+# @name getCarById
+@carId = SOME_CAR_ID
+GET {{baseUrl}}/car/{{carId}}
+Authorization: Bearer {{token}}
+
+###
+# @name createCar
+POST {{baseUrl}}/car
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "modelo": "Mercedes-Benz Clase A",
+  "matricula": "91234ABC",
+  "color": "Negro"
+}
