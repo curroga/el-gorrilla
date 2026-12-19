@@ -1,9 +1,15 @@
-name: CI
+name: Client CI
 
 on:
   pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
   push:
     branches: [master]
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
 
 permissions:
   contents: read
@@ -11,8 +17,12 @@ permissions:
 # PRs share one group per PR, so a new push cancels the superseded run.
 # Pushes to master get one group per commit, so every commit keeps its result.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: client-ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: client
 
 jobs:
   test-and-build:
