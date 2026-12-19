@@ -4,7 +4,7 @@ import { AuthContext } from '../context/auth.context'
 import { getCallesPublicasService } from '../services/calles.service'
 import { callesParaElMapa } from '../utils/disponibilidad'
 import { rutaActual } from '../utils/volverA'
-import { minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
+import { avisoDelDato, minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
 import AvisosAparcados from '../components/mapa-publico/AvisosAparcados'
 import MapaCalles from '../components/mapa-publico/MapaCalles'
 import HojaCalles from '../components/mapa-publico/HojaCalles'
@@ -19,7 +19,9 @@ function Mapa() {
   const usuarioId = isLoggedIn ? user?._id : undefined
   const location = useLocation()
   const navigate = useNavigate()
-  const [{ calles, minutos, recibidaEn }, setLectura] = useState({ calles: [], minutos: new Map(), recibidaEn: 0 })
+  const [{ calles, minutos, avisos, recibidaEn }, setLectura] = useState({
+    calles: [], minutos: new Map(), avisos: new Map(), recibidaEn: 0
+  })
   const [cochesMovidos, setCochesMovidos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [consulta, setConsulta] = useState(0)
@@ -46,7 +48,8 @@ function Mapa() {
       const recibidaEn = Date.now()
       const lista = callesParaElMapa(data)
       const minutos = new Map(data.map((dato) => [dato?._id, minutosDelAviso(dato?.disponibilidad)]))
-      setLectura({ calles: lista, minutos, recibidaEn })
+      const avisos = new Map(data.map((dato) => [dato?._id, avisoDelDato(dato?.disponibilidad, recibidaEn)]))
+      setLectura({ calles: lista, minutos, avisos, recibidaEn })
       setEstado('listo')
     }).catch(() => {
       if (!peticion.signal.aborted) setEstado('error')
@@ -100,7 +103,8 @@ function Mapa() {
             strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </aside>}
-      {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos} alSalir={refrescar} />}
+      {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos}
+        consulta={consulta} alSalir={refrescar} />}
       <MapaCalles calles={calles} alElegir={elegirCalle} />
       {estado === 'cargando' && <p className="mapa-mensaje" role="status">Cargando calles…</p>}
       {estado === 'error' && <div className="mapa-mensaje">
@@ -115,6 +119,7 @@ function Mapa() {
       {calle ? (
         <FichaCalle key={`${calle.id}:${usuarioId ?? (isLoggedIn ? 'sesion' : 'invitado')}`} calle={calle} autenticado={isLoggedIn}
           usuarioId={usuarioId} reanudar={reanudar} minutosAviso={minutos.get(calle.id) ?? null}
+          aviso={avisos.get(calle.id) ?? null}
           recibidaEn={recibidaEn} alVolver={volver} alAparcar={aparcar} refrescar={refrescar} />
       ) : calles.length > 0 && (
         <HojaCalles calles={calles} abierta={abierta} alternar={() => setAbierta((valor) => !valor)}

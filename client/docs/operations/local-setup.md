@@ -26,11 +26,11 @@ Objetivo: de un clon limpio a la SPA funcionando contra la API local en menos de
 # 1. Instala las versiones exactas de package-lock.json (igual que la CI)
 npm ci
 
-# 2. Arranca el servidor de desarrollo apuntando al puerto por defecto del servidor (5005)
-VITE_SERVER_URL=http://localhost:5005/api npm run dev
+# 2. Arranca el servidor de desarrollo (llama a la API en http://localhost:5005/api)
+npm run dev
 ```
 
-El paso 2 define `VITE_SERVER_URL` porque el valor por defecto del cliente (`http://localhost:5000/api`, `src/services/config.service.js`) no coincide con el `PORT` por defecto del servidor (`5005`, `server/server.js`). Si prefieres no escribirla cada vez, ponla en un fichero `.env` en la raíz (ignorado por `.gitignore`). Detalle en [configuración](config.md).
+El paso 2 no necesita `VITE_SERVER_URL`: el valor por defecto del cliente (`http://localhost:5005/api`, `src/services/config.service.js`) coincide con el `PORT` por defecto del servidor (`5005`, `server/server.js`). Si tu servidor escucha en otro puerto, define `VITE_SERVER_URL` en el entorno o en un fichero `.env` en la raíz (ignorado por `.gitignore`). Detalle en [configuración](config.md).
 
 ## Comprobar que funciona
 
@@ -43,7 +43,7 @@ El paso 2 define `VITE_SERVER_URL` porque el valor por defecto del cliente (`htt
 
 | Síntoma | Solución |
 |---|---|
-| Tras el login aparece la página «Error», o la app se queda en el spinner, y la consola muestra `Network Error` contra `localhost:5000` | El cliente usa el `baseURL` por defecto. Arranca con `VITE_SERVER_URL=http://localhost:5005/api` (o el puerto que use tu servidor) y reinicia `npm run dev`. |
+| Tras el login aparece la página «Error», o la app se queda en el spinner, y la consola muestra `Network Error` contra `localhost:5005` | La API no está arrancada o escucha en otro puerto. Arranca el servidor, o define `VITE_SERVER_URL=http://localhost:<puerto>/api` con el puerto que use y reinicia `npm run dev`. |
 | La consola muestra un error de CORS | Vite arrancó en un puerto distinto de 3000 (el 3000 estaba ocupado) y el servidor solo acepta `ORIGIN` (`http://localhost:3000` por defecto). Libera el puerto 3000 o ajusta `ORIGIN` en el servidor. |
 | `npm ci` falla con `Cannot read properties of null (reading 'edgesOut')` | Estás usando npm 10 (Node 22). Usa Node 24. |
 | Las rutas privadas te devuelven a `/` | No hay sesión válida: `GET /auth/verify` falló (`src/context/auth.context.js:authenticaUser`). Vuelve a iniciar sesión. |

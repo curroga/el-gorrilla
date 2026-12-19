@@ -39,7 +39,7 @@ La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/
 
 > Inferred: `public/_redirects` llega a `build/` porque Vite copia `public/` al directorio de salida; con la regla ya en `netlify.toml`, uno de los dos sobra.
 
-> Inferred: `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`), así que hay que definirla en el entorno de build de Netlify; si falta, el bundle de producción apunta a `http://localhost:5000/api` (`src/services/config.service.js`).
+> Inferred: `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`), así que hay que definirla en el entorno de build de Netlify; si falta, el bundle de producción apunta a `http://localhost:5005/api` (`src/services/config.service.js`).
 
 | Entorno | URL | Dónde corre | Desplegado por | API |
 |---|---|---|---|---|

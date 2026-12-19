@@ -468,3 +468,129 @@ it.each([['2', habitual('normalmente', 12).disponibilidad], ['3', sinSenal.dispo
     expect(postPrivado).not.toHaveBeenCalled()
   }
 )
+
+it.each([
+  ['otro tipo', feria.disponibilidad, vistos('pocos', 1)],
+  ['un momento estimado a más de 2 min', feria.disponibilidad, { ...feria.disponibilidad, minutos: 5 }],
+  ['otro valor', vistos('pocos', 0), vistos('varios', 0)]
+])('S2: tras responder ¿Fuiste?, un refresco con %s permite responder de nuevo', async (_, inicial, siguiente) => {
+  publico.mockResolvedValueOnce({ data: [{ ...feria, disponibilidad: inicial }] })
+    .mockResolvedValue({ data: [{ ...feria, disponibilidad: siguiente }] })
+  montar(true)
+  await abrirFeria()
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
+  const aviso = within(await screen.findByRole('region', { name: '¿Fuiste?' }))
+  expect(await aviso.findByRole('button', { name: 'No había sitio' })).toBeVisible()
+  expect(aviso.queryByText('Respuesta registrada.')).not.toBeInTheDocument()
+  fireEvent.click(aviso.getByRole('button', { name: 'No había sitio' }))
+  expect(await screen.findByText('Respuesta registrada.')).toBeVisible()
+  expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }], [eventosUrl, { tipo: 'no_habia_sitio' }]])
+})
+
+it('S2: tras responder ¿Fuiste?, un refresco con la misma señal mantiene el agradecimiento', async () => {
+  publico.mockResolvedValue({ data: [feria] })
+  montar(true)
+  await abrirFeria()
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
+  await act(async () => {})
+  expect(screen.getByText('Respuesta registrada.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /había sitio/i })).not.toBeInTheDocument()
+  expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }]])
+})
+
+function visibilidad(estado) {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(estado)
+  fireEvent(document, new Event('visibilitychange'))
+}
+
+it('S3: si falla la lectura de coches, el aviso de salida se reintenta al volver a la pestaña', async () => {
+  datosPropios([coche], [{ _id: 'feria', coches: [coche._id] }])
+  getPrivado.mockRejectedValueOnce(new Error('sin conexión'))
+  montar(true)
+  await waitFor(() => expect(getPrivado.mock.calls).toEqual([['/car']]))
+  await act(async () => {})
+  visibilidad('hidden')
+  expect(getPrivado.mock.calls).toEqual([['/car']])
+  visibilidad('visible')
+  expect(await screen.findByRole('region', { name: '¿Te vas de Calle Feria?' })).toBeVisible()
+  expect(getPrivado.mock.calls).toEqual([['/car'], ['/car'], ['/calle']])
+  visibilidad('visible')
+  await act(async () => {})
+  expect(getPrivado.mock.calls).toEqual([['/car'], ['/car'], ['/calle']])
+  expect(deletePrivado).not.toHaveBeenCalled()
+})
+
+it('S3: si falla la lectura de calles, no avisa con una sola lectura y reintenta ambas tras refrescar el mapa', async () => {
+  datosPropios([coche], [{ _id: 'feria', coches: [coche._id] }])
+  getPrivado.mockResolvedValueOnce({ data: [coche] }).mockRejectedValueOnce(new Error('sin conexión'))
+  montar(true)
+  await abrirFeria()
+  await waitFor(() => expect(getPrivado.mock.calls).toEqual([['/car'], ['/calle']]))
+  expect(screen.queryByRole('region', { name: '¿Te vas de Calle Feria?' })).not.toBeInTheDocument()
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  expect(await screen.findByRole('region', { name: '¿Te vas de Calle Feria?' })).toBeVisible()
+  expect(getPrivado.mock.calls).toEqual([['/car'], ['/calle'], ['/car'], ['/calle']])
+  expect(publico).toHaveBeenCalledTimes(2)
+  expect(deletePrivado).not.toHaveBeenCalled()
+})
+
+it('S3: al desmontar deja de escuchar la visibilidad', async () => {
+  getPrivado.mockRejectedValue(new Error('sin conexión'))
+  const vista = montar(true)
+  await waitFor(() => expect(getPrivado).toHaveBeenCalledOnce())
+  await act(async () => {})
+  vista.unmount()
+  visibilidad('visible')
+  await act(async () => {})
+  expect(getPrivado).toHaveBeenCalledOnce()
+})
+
+it('S6: con un si del servidor la cuota diaria sigue impidiendo una segunda pregunta el mismo día', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(lunes)
+  datosPropios([coche])
+  publico.mockResolvedValue({ data: [sinSenal] })
+  postPrivado.mockResolvedValue({ headers: { 'x-preguntar-huecos': 'si' } })
+  montar(true)
+  await abrirFeria()
+  await confirmarAparcamiento()
+  expect(screen.getByText(preguntaHuecos)).toBeVisible()
+  fireEvent.click(within(screen.getByRole('region', { name: preguntaHuecos })).getByRole('button', { name: 'Ahora no' }))
+  await confirmarAparcamiento()
+  expect(screen.queryByText(preguntaHuecos)).not.toBeInTheDocument()
+  expect(postPrivado.mock.calls).toEqual([[parkUrl], [parkUrl]])
+})
+
+it.each(['SI', 'maybe'])('S6: una cabecera desconocida (%s) usa la estimación local', async (valor) => {
+  const reloj = vi.spyOn(Date, 'now').mockReturnValue(lunes)
+  const redondeado = { ...feria, disponibilidad: { ...feria.disponibilidad, minutos: 9 } }
+  datosPropios([coche])
+  publico.mockResolvedValueOnce({ data: [redondeado] }).mockResolvedValue({ data: [feria] })
+  postPrivado.mockResolvedValueOnce({ headers: { 'x-preguntar-huecos': valor } })
+  montar(true)
+  await abrirFeria()
+  reloj.mockReturnValue(lunes + 2_000)
+  await confirmarAparcamiento()
+  expect(screen.queryByText(preguntaHuecos)).not.toBeInTheDocument()
+  expect(postPrivado.mock.calls).toEqual([[parkUrl]])
+})
+
+it.each([[4, minuto], [9, 6 * minuto]])(
+  'S2: el mismo aviso que envejece de 3 a %i min mantiene el agradecimiento de ¿Fuiste?', async (minutos, transcurrido) => {
+    const reloj = vi.spyOn(Date, 'now').mockReturnValue(lunes)
+    publico.mockResolvedValueOnce({ data: [{ ...feria, disponibilidad: { ...feria.disponibilidad, minutos: 3 } }] })
+      .mockImplementation(async () => {
+        reloj.mockReturnValue(lunes + transcurrido)
+        return { data: [{ ...feria, disponibilidad: { ...feria.disponibilidad, minutos } }] }
+      })
+    montar(true)
+    await abrirFeria()
+    fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+    await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(`Avisado por un vecino · ${minutos} min`)).toBeVisible()
+    expect(screen.getByText('Respuesta registrada.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /había sitio/i })).not.toBeInTheDocument()
+    expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }]])
+  }
+)

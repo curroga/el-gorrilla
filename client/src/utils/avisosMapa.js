@@ -12,6 +12,17 @@ export function minutosDelAviso(dato) {
   return reciente && Number.isInteger(dato.minutos) && dato.minutos >= 0 ? dato.minutos : null
 }
 
+// Identifica un aviso reciente por su clase y su momento estimado (la API da minutos redondeados).
+export function avisoDelDato(dato, recibidaEn) {
+  const minutos = minutosDelAviso(dato)
+  if (minutos === null) return null
+  return { clase: `${dato.nivel}:${dato.tipo}:${dato.valor ?? ''}`, momento: recibidaEn - minutos * MINUTO }
+}
+
+export function mismoAviso(a, b) {
+  return Boolean(a && b) && a.clase === b.clase && Math.abs(a.momento - b.momento) <= 2 * MINUTO
+}
+
 export function reservarPreguntaHuecos(usuarioId, minutos, recibidaEn, aparcadoEn) {
   if (!usuarioId) return false
   // La API redondea hacia abajo; se usa la edad conocida más el tiempo desde que se recibió.

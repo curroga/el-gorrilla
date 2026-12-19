@@ -19,7 +19,8 @@ npm install
 ```
 
 The API base URL comes from `VITE_SERVER_URL`. When unset it defaults to
-`http://localhost:5000/api`. To point elsewhere, create a `.env` file:
+`http://localhost:5005/api`, the server's default port, so a local server
+works without any setting. To point elsewhere, create a `.env` file:
 
 ```bash
 VITE_SERVER_URL=https://your-api.example.com/api

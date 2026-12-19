@@ -92,7 +92,7 @@ flowchart TB
 | `ProfileApariencia` | Selector de tema con tarjetas de vista previa. Usa el mismo `ThemeWrapper` que el menú de la cabecera. | `src/pages/ProfileApariencia.jsx`, `src/components/profile/VistaTema.jsx` |
 | Páginas | Una por ruta; ver cada funcionalidad abajo. | `src/pages/**`, `src/components/cars/CarList.jsx` (la ruta `/cars` monta un componente, no una página) |
 | Servicios | Una función por endpoint; todas usan la misma instancia Axios. | `src/services/auth.service.js`, `src/services/calles.service.js`, `src/services/cars.service.js` |
-| `config.service` | Instancia Axios con `baseURL` = `VITE_SERVER_URL` o `http://localhost:5000/api`; un interceptor de petición añade `authorization: Bearer <authToken>` si hay token en `localStorage`. | `src/services/config.service.js:service` |
+| `config.service` | Instancia Axios con `baseURL` = `VITE_SERVER_URL` o `http://localhost:5005/api`; un interceptor de petición añade `authorization: Bearer <authToken>` si hay token en `localStorage`. | `src/services/config.service.js:service` |
 | Mapas | `react-leaflet` sobre teselas `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. | `src/components/maps/*.jsx` |
 
 El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails`, `CallesEdit` y `AddCalles` también cargan teselas (ver [calles](../features/calles/README.md)).

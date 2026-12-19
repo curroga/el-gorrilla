@@ -1,14 +1,18 @@
 import { useId, useState } from 'react'
 import { registrarEventoVecinalService } from '../../services/calles.service'
+import { mismoAviso } from '../../utils/avisosMapa'
 
 export default function PreguntaVecinal({
-  calleId, pregunta, opciones, exito, visible = true, pendiente, alPedirCuenta, alCerrar, alEnviar
+  calleId, pregunta, opciones, exito, visible = true, senal, pendiente, alPedirCuenta, alCerrar, alEnviar
 }) {
   const id = useId()
   const [elegida, setElegida] = useState(() => visible ? opciones.find(({ evento }) => evento.tipo === pendiente) : undefined)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  const [enviado, setEnviado] = useState(false)
+  // Se recuerda a qué aviso se respondió: si llega otro aviso reciente, se puede responder de nuevo.
+  const [respondida, setRespondida] = useState(null)
+  const enviado = respondida !== null
+    && (!visible || respondida.senal === senal || mismoAviso(respondida.senal, senal))
   if (!visible && !enviando && !enviado) return null
 
   const responder = async ({ evento }) => {
@@ -28,7 +32,8 @@ export default function PreguntaVecinal({
       setEnviando(false)
       return
     }
-    setEnviado(true)
+    setRespondida({ senal })
+    setElegida(undefined)
     setEnviando(false)
     alEnviar?.()
   }
