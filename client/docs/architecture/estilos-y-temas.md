@@ -7,6 +7,9 @@ sources:
   - src/utils/tema.js
   - src/context/theme.context.jsx
   - index.html
+  - src/components/shell/ControlTema.jsx
+  - src/components/PantallaAntigua.jsx
+  - src/App.css
 status: current
 ---
 
@@ -43,7 +46,7 @@ Los tokens de color tienen valores en `:root, [data-theme="light"]` (cálido) y 
 | `ThemeWrapper` / `useTheme()` | Envuelve la app y expone `{ preferencia, temaEfectivo, setPreferencia }`. Mantiene `data-theme` y `meta theme-color` sincronizados y, en automático, sigue los cambios del sistema. | `src/context/theme.context.jsx` |
 | Barra del navegador | `meta theme-color` toma el fondo del tema: `#faf8f5` (claro) o `#1a1a2e` (oscuro). | `src/utils/tema.js:COLOR_BARRA` |
 
-El selector de tema (Perfil › Apariencia y menú de la portada, `design/movil-primero/03-apariencia.html`) llega en una tarea posterior; de momento el tema se elige solo con `setPreferencia`.
+En **Menú › Tema**, con o sin sesión, `ControlTema` ofrece **Auto · Claro · Oscuro**. Los botones de opción llaman a `setPreferencia`; la selección se distingue también por la marca, el borde y el peso del texto. Véanse los diseños [claro](../../design/movil-primero/01-calido.html), [oscuro](../../design/movil-primero/02-oscuro.html) y [Apariencia](../../design/movil-primero/03-apariencia.html). Perfil › Apariencia queda para T10.
 
 El script en línea duplica a propósito `resolverTema` + `aplicarTema` (tiene que ejecutarse antes que cualquier módulo). `src/utils/tema.test.js` lee `index.html`, ejecuta el script con distintas preferencias y sistemas simulados y comprueba que da lo mismo que `resolverTema`: si cambias uno, cambia el otro.
 
@@ -54,10 +57,12 @@ El script en línea duplica a propósito `resolverTema` + `aplicarTema` (tiene q
 - `src/test/matchMedia.js`: simula `prefers-color-scheme` con cambios.
 - `src/test/setup.js` pone un `localStorage` en memoria cuando el runtime no ofrece uno usable (Node 25+ tapa el de jsdom con un `localStorage` global vacío si no se arranca con `--localstorage-file`).
 
-## Pendiente
-
-- **Pantallas antiguas siempre en claro (transición).** `.App` en `src/App.css` fuerza `color-scheme: light` y colores claros, porque las hojas antiguas usan colores fijos pensados para fondo claro y en oscuro su texto desaparecía. Se quita cuando T7–T10 rediseñen las pantallas con los tokens.
+- `src/App.test.jsx` comprueba qué rutas usan `PantallaAntigua` y que `.App` no fuerza el tema claro.
 - `src/styles/tokens.contrast.test.js` comprueba el contraste AA de los pares de texto leyendo `tokens.css`; cualquier token nuevo de texto debe añadirse a sus pares.
+
+## Transición de las pantallas antiguas
+
+`AppShell`, la portada, Entrar y Crear cuenta siguen el tema elegido. En las [rutas privadas y de error](components.md), `PantallaAntigua` envuelve solo la página: `.pantalla-antigua` recibe los tokens claros y `color-scheme: light` en `tokens.css`; `App.css` aplica el fondo y el texto. Así siguen siendo legibles los estilos fijos sin cambiar las barras ni la preferencia del dispositivo.
 
 - Las hojas antiguas (`profile.css`, `calles.css`, `cars.css`, `navbar.css`, `Home.css`, `addCalles.css`, `App.css`) todavía usan colores directos y `profile.css` carga fuentes de Google; se sustituyen al rediseñar cada pantalla.
 - El mapa (teselas y marcadores) aún no sigue el tema.

@@ -9,7 +9,7 @@ sources:
   - src/components/**
   - src/pages/**
   - src/services/**
-verified: 580de48
+  - src/utils/volverA.js
 status: current
 ---
 
@@ -25,9 +25,10 @@ flowchart TB
         theme["ThemeWrapper + useTheme"]
         wrapper["AuthWrapper + AuthContext"]
         app["App: Routes"]
-        navbar["Navbar"]
+        shell["AppShell + ControlTema"]
         private["IsPrivate"]
-        home["Home + Login  /"]
+        home["Mapa  / (portada provisional)"]
+        login["Login  /login"]
         signup["Signup  /signup"]
         profile["Profile  /profile"]
         clist["CallesList  /calles"]
@@ -48,18 +49,19 @@ flowchart TB
     theme --> wrapper
     theme -->|"preferencia de tema"| temaStorage
     wrapper --> app
-    app --> navbar
-    app --> home
-    app --> signup
-    app --> errs
-    app --> private
+    app --> shell
+    shell --> home
+    shell --> login
+    shell --> signup
+    shell --> errs
+    shell --> private
     private --> profile
     private --> clist
     private --> cdet
     private --> cedit
     private --> cars
     wrapper --> authsvc
-    home --> authsvc
+    login --> authsvc
     signup --> authsvc
     profile --> callesvc
     profile --> carsvc
@@ -81,9 +83,10 @@ flowchart TB
 | Arranque | Carga `styles/tokens.css` y `index.css` (base global) y monta `ThemeWrapper` → `BrowserRouter` → `AuthWrapper` → `App`. Antes, un script en línea de `index.html` ya ha puesto `data-theme`. | `src/index.js`, `index.html` |
 | `ThemeWrapper` / `useTheme` | Preferencia de tema `auto`/`light`/`dark` guardada en `localStorage` (`gorrilla-tema`); expone `{preferencia, temaEfectivo, setPreferencia}`, mantiene `data-theme` y `meta theme-color` y sigue al sistema en automático. Ver [estilos y temas](estilos-y-temas.md). | `src/context/theme.context.jsx`, `src/utils/tema.js` |
 | `AuthWrapper` / `AuthContext` | Valida el token al arrancar con `GET /auth/verify` y expone `isLoggedIn`, `isAdminIn`, `user` y `authenticaUser`. Mientras valida, sustituye toda la app por un spinner. | `src/context/auth.context.js:AuthWrapper` |
-| `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/signup`, `/error` y `*` son públicas; `/profile`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
-| `IsPrivate` | Si `isLoggedIn` no es `true`, redirige a `/` con `<Navigate>`. | `src/components/IsPrivate.jsx:IsPrivate` |
-| `Navbar` | Menú según `isLoggedIn`; el botón «Salir» borra `authToken` y vuelve a llamar a `authenticaUser`. | `src/components/Navbar.jsx:Navbar` |
+| `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/login`, `/signup`, `/error` y `*` son públicas; `/profile`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
+| `IsPrivate` | Si `isLoggedIn` no es `true`, sustituye la ruta por `/login` y guarda el destino en `location.state.volverA`. Ver [flujos de sesión](../features/sesion/flows.md). | `src/components/IsPrivate.jsx:IsPrivate` |
+| `AppShell` | Rodea las rutas con cabecera, menú de cuenta y tema, enlace «Saltar al contenido» y pestañas Mapa · Mis coches · Perfil. | `src/components/shell/AppShell.jsx`, `src/components/shell/ControlTema.jsx` |
+| `PantallaAntigua` | Mantiene en claro el contenido de las rutas privadas y de `/error` y `*`, sin afectar a las barras. | `src/components/PantallaAntigua.jsx`, `src/App.css` |
 | Páginas | Una por ruta; ver cada funcionalidad abajo. | `src/pages/**`, `src/components/cars/CarList.jsx` (la ruta `/cars` monta un componente, no una página) |
 | Servicios | Una función por endpoint; todas usan la misma instancia Axios. | `src/services/auth.service.js`, `src/services/calles.service.js`, `src/services/cars.service.js` |
 | `config.service` | Instancia Axios con `baseURL` = `VITE_SERVER_URL` o `http://localhost:5000/api`; un interceptor de petición añade `authorization: Bearer <authToken>` si hay token en `localStorage`. | `src/services/config.service.js:service` |
@@ -97,7 +100,7 @@ El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails
 
 | Funcionalidad | Pantallas |
 |---|---|
-| [sesion](../features/sesion/README.md) | Home/Login, Signup, Navbar, IsPrivate, Profile |
+| [sesion](../features/sesion/README.md) | AppShell, Login, Signup, IsPrivate, CuentaNecesaria (pendiente de integrar), Profile |
 | [calles](../features/calles/README.md) | CallesList (lista y mapa), CallesDetails (favoritos, aparcar), CallesEdit, AddCalles |
 | [coches](../features/coches/README.md) | CarList, AddCars, InfoCard |
 

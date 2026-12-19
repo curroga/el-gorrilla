@@ -1,0 +1,156 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { screen, within, fireEvent } from '@testing-library/react'
+import { render, crearAuthContext, authAnonimo } from '../../test/utils'
+import { mockSistemaOscuro } from '../../test/matchMedia'
+import { CLAVE_TEMA } from '../../utils/tema'
+import AppShell from './AppShell'
+
+const montar = (opciones) => render(<AppShell><p>contenido</p></AppShell>, opciones)
+const botonMenu = () => screen.getByRole('button', { name: 'Menú' })
+const abrirMenu = () => fireEvent.click(botonMenu())
+const panel = () => document.getElementById(botonMenu().getAttribute('aria-controls'))
+
+describe('AppShell (S2, S13)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+    mockSistemaOscuro(false)
+  })
+
+  describe('barra de pestañas', () => {
+    it('tiene Mapa, Mis coches y Perfil con sus rutas', () => {
+      montar({ authContext: authAnonimo() })
+      const nav = screen.getByRole('navigation', { name: 'Principal' })
+      const enlaces = within(nav).getAllByRole('link')
+      expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/', '/cars', '/profile'])
+      expect(within(nav).getByRole('link', { name: /^Mapa/ })).toHaveAttribute('href', '/')
+      expect(within(nav).getByRole('link', { name: /^Mis coches/ })).toHaveAttribute('href', '/cars')
+      expect(within(nav).getByRole('link', { name: /^Perfil/ })).toHaveAttribute('href', '/profile')
+    })
+
+    it('marca la pestaña activa con aria-current y solo esa', () => {
+      montar({ route: '/cars' })
+      const nav = screen.getByRole('navigation', { name: 'Principal' })
+      expect(within(nav).getByRole('link', { name: /^Mis coches/ })).toHaveAttribute('aria-current', 'page')
+      expect(within(nav).getByRole('link', { name: /^Mapa/ })).not.toHaveAttribute('aria-current')
+      expect(within(nav).getByRole('link', { name: /^Perfil/ })).not.toHaveAttribute('aria-current')
+    })
+
+    it('en / la activa es Mapa', () => {
+      montar({ route: '/' })
+      const nav = screen.getByRole('navigation', { name: 'Principal' })
+      expect(within(nav).getByRole('link', { name: /^Mapa/ })).toHaveAttribute('aria-current', 'page')
+    })
+
+    it('sin sesión avisa a lectores de pantalla de que Mis coches y Perfil piden cuenta', () => {
+      montar({ authContext: authAnonimo() })
+      const nav = screen.getByRole('navigation', { name: 'Principal' })
+      expect(within(nav).getByRole('link', { name: 'Mis coches (necesita cuenta)' })).toBeInTheDocument()
+      expect(within(nav).getByRole('link', { name: 'Perfil (necesita cuenta)' })).toBeInTheDocument()
+    })
+  })
+
+  describe('barra superior y menú de visitante', () => {
+    it('muestra la marca y un enlace Entrar a /login', () => {
+      montar({ authContext: authAnonimo() })
+      const cabecera = screen.getByRole('banner')
+      expect(within(cabecera).getByRole('link', { name: 'El Gorrilla' })).toHaveAttribute('href', '/')
+      expect(within(cabecera).getAllByRole('link', { name: 'Entrar' })[0]).toHaveAttribute('href', '/login')
+    })
+
+    it('el botón de menú abre y cierra el panel con aria-expanded y aria-controls', () => {
+      montar({ authContext: authAnonimo() })
+      expect(botonMenu()).toHaveAttribute('aria-expanded', 'false')
+      expect(panel()).not.toBeVisible()
+      abrirMenu()
+      expect(botonMenu()).toHaveAttribute('aria-expanded', 'true')
+      expect(panel()).toBeVisible()
+      abrirMenu()
+      expect(botonMenu()).toHaveAttribute('aria-expanded', 'false')
+      expect(panel()).not.toBeVisible()
+    })
+
+    it('el panel tiene Entrar, Crear cuenta y el control de Tema', () => {
+      montar({ authContext: authAnonimo() })
+      abrirMenu()
+      const menu = within(panel())
+      expect(menu.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+      expect(menu.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/signup')
+      const grupo = menu.getByRole('group', { name: 'Tema' })
+      const radios = within(grupo).getAllByRole('radio')
+      expect(radios.map((r) => r.closest('label').textContent.trim())).toEqual(['Auto', 'Claro', 'Oscuro'])
+      expect(within(grupo).getByRole('radio', { name: 'Auto' })).toBeChecked()
+      expect(menu.getByText('Se guarda en este dispositivo.')).toBeInTheDocument()
+      expect(menu.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
+    })
+
+    it('elegir Oscuro o Claro cambia data-theme y lo guarda', () => {
+      montar({ authContext: authAnonimo() })
+      abrirMenu()
+      fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }))
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(localStorage.getItem(CLAVE_TEMA)).toBe('dark')
+      expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeChecked()
+      expect(screen.getByRole('radio', { name: 'Auto' })).not.toBeChecked()
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Claro' }))
+      expect(document.documentElement.dataset.theme).toBe('light')
+      expect(localStorage.getItem(CLAVE_TEMA)).toBe('light')
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Auto' }))
+      expect(localStorage.getItem(CLAVE_TEMA)).toBe('auto')
+      expect(document.documentElement.dataset.theme).toBe('light')
+    })
+
+    it('Escape cierra el menú y devuelve el foco al botón', () => {
+      montar({ authContext: authAnonimo() })
+      abrirMenu()
+      fireEvent.keyDown(panel(), { key: 'Escape' })
+      expect(botonMenu()).toHaveAttribute('aria-expanded', 'false')
+      expect(botonMenu()).toHaveFocus()
+    })
+
+    it('elegir un enlace del menú lo cierra', () => {
+      montar({ authContext: authAnonimo() })
+      abrirMenu()
+      fireEvent.click(within(panel()).getByRole('link', { name: 'Crear cuenta' }))
+      expect(botonMenu()).toHaveAttribute('aria-expanded', 'false')
+      expect(window.location.pathname).toBe('/signup')
+    })
+  })
+
+  describe('con sesión', () => {
+    it('no muestra Entrar arriba y el menú tiene el usuario y Salir', () => {
+      montar({ authContext: crearAuthContext({ isAdminIn: false }) })
+      expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+      abrirMenu()
+      const menu = within(panel())
+      expect(menu.getByText('testuser')).toBeInTheDocument()
+      expect(menu.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+      expect(menu.queryByRole('link', { name: 'Crear cuenta' })).not.toBeInTheDocument()
+      expect(menu.getByRole('link', { name: 'Mapa de calles' })).toHaveAttribute('href', '/calles')
+      expect(menu.queryByRole('link', { name: 'Gestionar calles' })).not.toBeInTheDocument()
+    })
+
+    it('un admin tiene Gestionar calles hacia /calles', () => {
+      montar({ authContext: crearAuthContext({ isAdminIn: true }) })
+      abrirMenu()
+      expect(within(panel()).getByRole('link', { name: 'Gestionar calles' })).toHaveAttribute('href', '/calles')
+    })
+
+    it('Salir borra el token, revalida la sesión y vuelve al mapa', () => {
+      localStorage.setItem('authToken', 'token-de-prueba')
+      const { authContext } = montar({ authContext: crearAuthContext(), route: '/profile' })
+      abrirMenu()
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Salir' }))
+      expect(localStorage.getItem('authToken')).toBeNull()
+      expect(authContext.authenticaUser).toHaveBeenCalledTimes(1)
+      expect(window.location.pathname).toBe('/')
+    })
+  })
+
+  it('pinta el contenido dentro de main', () => {
+    montar({ authContext: authAnonimo() })
+    expect(within(screen.getByRole('main')).getByText('contenido')).toBeInTheDocument()
+  })
+})

@@ -5,11 +5,12 @@ sources:
   - src/context/auth.context.js
   - src/components/IsPrivate.jsx
   - src/components/Login.jsx
-  - src/components/Navbar.jsx
+  - src/components/shell/AppShell.jsx
+  - src/components/CuentaNecesaria.jsx
+  - src/utils/volverA.js
   - src/pages/Signup.jsx
   - src/services/auth.service.js
   - src/services/config.service.js
-verified: 580de48
 status: current
 ---
 
@@ -47,86 +48,37 @@ sequenceDiagram
     alt isLoggedIn
         P-->>U: página solicitada
     else sin sesión
-        P-->>U: Navigate a /
+        P-->>U: Sustituye la ruta por /login con volverA
     end
 ```
 
 Código: `src/context/auth.context.js:authenticaUser`, `src/components/IsPrivate.jsx`, `src/services/config.service.js` (interceptor). No hay reintentos ni timeout configurado en la instancia Axios.
 
-## Login
+## Cómo se conserva el destino
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant L as Login
-    participant W as AuthWrapper
-    participant LS as localStorage
-    participant API
-    U->>L: envía usuario y contraseña
-    L->>API: POST /auth/login
-    alt 200
-        API-->>L: authToken
-        L->>LS: setItem authToken
-        L->>W: authenticaUser() sin await
-        L->>L: navigate /profile
-        W->>W: isFetching = true, spinner
-        W->>API: GET /auth/verify
-        API-->>W: 200 payload
-        W->>W: isLoggedIn = true, isFetching = false
-        W-->>U: Profile
-    else 400 o 401
-        API-->>L: errorMessage
-        L-->>U: muestra errorMessage
-    else otro estado o error de red
-        L-->>U: navigate /error
-    end
-```
+- **Ruta privada:** `IsPrivate` guarda en `location.state.volverA` la ruta solicitada, incluidos consulta y fragmento. Por ejemplo, al pulsar «Mis coches» sin sesión se pasa por `/login` y se vuelve a `/cars`. No se abre un diálogo.
+- **Cabecera y menú:** «Entrar» y «Crear cuenta» toman como destino la ruta actual desde fuera de los formularios. Desde `/login` o `/signup`, conservan el destino de vuelta y la acción pendiente, igual que los enlaces al pie de los formularios.
+- **Acción en una calle:** `CuentaNecesaria` muestra «Para avisar de que aparcas necesitas una cuenta». «Crear cuenta» abre `/signup` y «Ya tengo cuenta» abre `/login`. La hoja envía `volverA` (por defecto, la ruta actual) y, si se proporciona, `accionPendiente`. «Ahora no», Escape o tocar el fondo cierran la hoja sin navegar. Tab y Mayús+Tab mantienen el foco dentro; al cerrar vuelve al elemento anterior si sigue presente.
 
-Código: `src/components/Login.jsx:handleLogin`.
+`src/utils/volverA.js` usa `/` si el destino no es texto, no empieza por una sola barra, contiene una barra inversa o resuelve a `/login` o `/signup`. La comprobación incluye variantes equivalentes como `/LOGIN` y `/signup/`, aunque lleven consulta o fragmento. Tras entrar, `destinoTrasEntrar` devuelve la ruta y solo la acción como estado, o `null` si no la hay.
 
-> Inferred: llamar a `authenticaUser()` sin `await` y navegar a `/profile` funciona porque `AuthWrapper` sustituye la app por el spinner mientras `isFetching` es `true`, así que `IsPrivate` no evalúa `/profile` hasta que la verificación termina.
+Ejemplo de las pruebas: `{ volverA: '/calles/abc/details', accionPendiente: 'aparcar' }` lleva a `/calles/abc/details` con `{ accionPendiente: 'aparcar' }`. **El retorno no aparca el coche.** T7 prepara el diálogo y el transporte del estado; falta conectar la ficha del mapa público y reanudar allí la acción (T8).
 
-## Logout
+## Entrar y crear cuenta
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant N as Navbar
-    participant W as AuthWrapper
-    participant LS as localStorage
-    participant API
-    U->>N: pulsa Salir
-    N->>LS: removeItem authToken
-    N->>W: authenticaUser()
-    W->>API: GET /auth/verify sin token
-    API-->>W: error
-    W->>W: isLoggedIn = false, user = null
-    W-->>U: la ruta privada actual redirige a /
-```
+1. En `/signup`, `Signup` envía `{ username, email, password }` a `POST /auth/signup`. Si se crea la cuenta, intenta entrar automáticamente. En `/login` se empieza directamente por el paso siguiente.
+2. Ambos formularios envían `{ username, password }` a `POST /auth/login`. Al recibir el token, lo guardan en `localStorage` como `authToken`, llaman a `authenticaUser()` sin esperar su resultado y sustituyen el formulario en el historial por el destino de vuelta.
+3. Durante la verificación se muestra el indicador de carga. Si falla, el contexto queda sin sesión y las rutas privadas vuelven a exigirla.
 
-Código: `src/components/Navbar.jsx:handleLogout`. El logout no llama a ningún endpoint de cierre de sesión: el token sigue siendo válido en el servidor hasta que caduque.
+| Fallo | Resultado |
+|---|---|
+| Registro: 400 o 409 | Alerta con `errorMessage` o «No hemos podido crear la cuenta.» |
+| Entrada manual: 400 o 401 | Alerta con `errorMessage` o «No hemos podido entrar. Revisa el usuario y la contraseña.» |
+| Otro error de registro o entrada manual | Navegación a `/error`. |
+| Falla la entrada automática tras el alta | Se sustituye el registro por `/login` conservando el estado de vuelta. No se repite el alta. |
 
-## Registro
+Código: `src/components/Login.jsx:handleLogin` y `src/pages/Signup.jsx:handleSignup`.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Visitante
-    participant S as Signup
-    participant API
-    U->>S: envía usuario, email y contraseña
-    S->>API: POST /auth/signup
-    alt 2xx
-        API-->>S: ok
-        S-->>U: navigate /login, ruta inexistente, NotFound
-    else 400
-        API-->>S: errorMessage
-        S-->>U: muestra errorMessage
-    else 409 u otro error
-        S-->>U: navigate /error
-    end
-```
+## Salir
 
-Código: `src/pages/Signup.jsx:handleSignup`. Ver hallazgos en el [README](README.md) y en [errores](../../operations/errors.md).
+`src/components/shell/AppShell.jsx:handleLogout` borra `authToken`, llama a `authenticaUser()` sin token, cierra el menú y navega a `/`. No llama a un endpoint de revocación: el token sigue siendo válido en el servidor hasta que caduque.

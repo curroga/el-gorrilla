@@ -54,9 +54,11 @@
   --transicion-rapida: 0.2s ease;
 }
 
-/* Tema claro (cálido) — por defecto */
+/* Tema claro (cálido) — por defecto.
+   .pantalla-antigua: pantallas aún sin rediseñar, siempre en claro (ver src/App.css). */
 :root,
-[data-theme='light'] {
+[data-theme='light'],
+.pantalla-antigua {
   color-scheme: light;
 
   --color-fondo: var(--paleta-crema);
