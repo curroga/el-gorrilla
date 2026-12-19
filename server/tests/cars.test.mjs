@@ -81,13 +81,26 @@ describe("GET /api/car/:carId", () => {
 });
 
 describe("unknown car on PATCH and DELETE", () => {
-  it("PATCH answers 404 and creates nothing", async () => {
+  it.each([
+    ["valid data", carBody],
+    ["invalid data", { ...carBody, matricula: "" }],
+  ])("PATCH answers 404 and creates nothing for an unknown id with %s", async (_case, body) => {
     const { auth } = await loginAs();
     const id = new mongoose.Types.ObjectId();
-    const res = await api().patch(`/api/car/${id}`).set("Authorization", auth).send(carBody);
+    const res = await api().patch(`/api/car/${id}`).set("Authorization", auth).send(body);
     expect(res.status).toBe(404);
     expect(res.body).toBe("Coche no encontrado");
-    expect(await Cars.countDocuments()).toBe(0);
+    const cars = await api().get("/api/car").set("Authorization", auth).expect(200);
+    expect(cars.body).toEqual([]);
+  });
+
+  it("PATCH answers 404 and creates nothing for a malformed id", async () => {
+    const { auth } = await loginAs();
+    const res = await api().patch("/api/car/not-an-id").set("Authorization", auth).send({ matricula: "" });
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ errorMessage: "Recurso no encontrado" });
+    const cars = await api().get("/api/car").set("Authorization", auth).expect(200);
+    expect(cars.body).toEqual([]);
   });
 
   it("DELETE answers 404 and keeps the user's cars", async () => {
@@ -102,14 +115,18 @@ describe("unknown car on PATCH and DELETE", () => {
 });
 
 describe("PATCH /api/car/:carId", () => {
-  it("updates the car", async () => {
+  it("updates only the allowed fields and keeps the owner", async () => {
     const { user, auth } = await loginAs();
+    const { user: other } = await loginAs({ username: "luis" });
     const car = await Cars.create({ ...carBody, owner: user._id });
-    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ ...carBody, color: "azul" });
+    const path = `/api/car/${car._id}`;
+    const updated = { modelo: "Polo", matricula: "9999ZZZ", color: "azul" };
+    const res = await api().patch(path).set("Authorization", auth).send({ ...updated, owner: other._id });
 
     expect(res.status).toBe(200);
     expect(res.body).toBe("Coche actualizado");
-    expect((await Cars.findById(car._id)).color).toBe("azul");
+    const read = await api().get(path).set("Authorization", auth).expect(200);
+    expect(read.body).toMatchObject({ ...updated, owner: user._id.toString() });
   });
 });
 
@@ -193,14 +210,21 @@ describe("ownership on /api/car/:carId", () => {
     expect(read.body).toBe("Coche no encontrado");
   });
 
-  it("does not let another user edit a car they do not own", async () => {
-    const { user: owner } = await loginAs({ username: "ana" });
+  it.each([
+    ["valid data", { color: "negro" }],
+    ["invalid data", { modelo: "Polo", color: { a: 1 } }],
+  ])("does not let another user edit a car they do not own with %s", async (_case, body) => {
+    const { user: owner, auth: ownerAuth } = await loginAs({ username: "ana" });
     const { auth: intruder } = await loginAs({ username: "luis" });
     const car = await Cars.create({ ...carBody, owner: owner._id });
+    const path = `/api/car/${car._id}`;
+    const before = await api().get(path).set("Authorization", ownerAuth).expect(200);
 
-    const edit = await api().patch(`/api/car/${car._id}`).set("Authorization", intruder).send({ color: "negro" });
+    const edit = await api().patch(path).set("Authorization", intruder).send(body);
     expect(edit.status).toBe(404);
-    expect((await Cars.findById(car._id)).color).toBe("rojo");
+    expect(edit.body).toBe("Coche no encontrado");
+    const after = await api().get(path).set("Authorization", ownerAuth).expect(200);
+    expect(after.body).toEqual(before.body);
   });
 
   it("does not let another user delete a car they do not own", async () => {

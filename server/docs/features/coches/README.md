@@ -61,7 +61,7 @@ flowchart TB
 | Listar | Filtro `{ owner: req.payload._id }` | `GET /` |
 | Crear | `owner` lo pone el servidor desde el token; el body no puede cambiarlo | `POST /` |
 | Ver | `findById` y después `owner.toString() !== req.payload._id` → `404` | `GET /:carId` |
-| Editar | Igual que ver, y luego `findByIdAndUpdate` con `runValidators` | `PATCH /:carId` |
+| Editar | `findOneAndUpdate` con filtro `{ _id: carId, owner: req.payload._id }` y `runValidators` | `PATCH /:carId` |
 | Borrar | Filtro `{ _id: carId, owner: req.payload._id }` dentro de la transacción | `DELETE /:carId` |
 
 No hay excepción para el admin en estas rutas: un admin tampoco ve ni borra coches ajenos por `/api/car`. Solo puede liberar coches ajenos de una calle (ver [aparcamiento](../aparcamiento/README.md)).
@@ -79,9 +79,8 @@ No hay excepción para el admin en estas rutas: un admin tampoco ve ni borra coc
 
 ## Hallazgos
 
-- `F-COCHES-1`: `owner` no es obligatorio en el esquema (`models/Cars.models.js`). Un coche guardado sin `owner` (fuera de la API) haría fallar `owner.toString()` en `GET /:carId` y `PATCH /:carId` con un `500` en vez de `404`.
+- `F-COCHES-1`: `owner` no es obligatorio en el esquema (`models/Cars.models.js`). Un coche guardado sin `owner` (fuera de la API) haría fallar `owner.toString()` en `GET /:carId` con un `500` en vez de `404`.
   > Inferred: por la API todos los coches se crean con `owner`, así que solo afecta a datos creados a mano.
-- `F-COCHES-2`: `PATCH /:carId` comprueba el dueño con `findById` y escribe con un segundo `findByIdAndUpdate` sin transacción. Si el coche se borra entre las dos operaciones, la respuesta es `200 "Coche actualizado"` sin que exista el coche.
 - `F-COCHES-3`: `matricula` no tiene formato ni unicidad: dos usuarios (o el mismo) pueden registrar la misma matrícula.
 - `F-COCHES-4`: los coches de cualquier usuario se ven en `GET /api/calle` por el `populate` (ver `F-CALLES-4` en [calles](../calles/README.md#hallazgos)), aunque `/api/car` los oculta a quien no es su dueño.
 

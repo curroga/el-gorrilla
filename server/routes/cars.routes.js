@@ -83,15 +83,21 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
     color
   }
 
-  //1. solo el dueño puede editar el coche
-  const car = await Cars.findById(carId)
-  if (!car || car.owner.toString() !== req.payload._id) {
+  const filter = { _id: carId, owner: req.payload._id }
+  let car
+  try {
+    car = await Cars.findOneAndUpdate(filter, carUpdate, { runValidators: true })
+  } catch (error) {
+    // Mongoose valida antes de enviar la escritura. Solo si rechaza el body
+    // localmente, comprobar la propiedad para mantener el 404 antes del 400.
+    const invalidUpdate = error instanceof mongoose.Error.ValidationError ||
+      (error instanceof mongoose.Error.CastError && Object.hasOwn(carUpdate, error.path))
+    if (!invalidUpdate || await Cars.exists(filter)) throw error
+  }
+  if (!car) {
     res.status(404).json("Coche no encontrado")
     return;
   }
-  // runValidators: los mismos requisitos del modelo que al crear (400 si no
-  // se cumplen). Los campos que no llegan (undefined) no se tocan.
-  await Cars.findByIdAndUpdate(carId, carUpdate, { runValidators: true })
 
   res.status(200).json("Coche actualizado")
 })
