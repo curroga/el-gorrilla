@@ -33,7 +33,7 @@ function Login() {
       navigate(to, { replace: true, state });
     } catch (error) {
       setEnviando(false);
-      if (error.response && (error.response.status === 400 || error.response.status === 401)) {
+      if ([400, 401, 429].includes(error.response?.status)) {
         setErrorMessage(error.response.data?.errorMessage || "No hemos podido entrar. Revisa el usuario y la contraseña.");
       } else {
         navigate("/error");

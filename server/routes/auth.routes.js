@@ -3,6 +3,7 @@ const User = require("../models/User.model.js");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
+const { limitLogin, rejectInvalidCredentials } = require("../middlewares/loginThrottle.js");
 
 //POST "/api/auth/signup" => registrar a un usuario
 router.post("/signup", async (req, res, next) => {
@@ -71,7 +72,7 @@ router.post("/signup", async (req, res, next) => {
 })
 
 //POST "/api/auth/login" => validar credenciales del usuario
-router.post("/login", async (req, res, next) => {  
+router.post("/login", limitLogin, async (req, res) => {
 
   const { username, password } = req.body
 
@@ -89,14 +90,8 @@ router.post("/login", async (req, res, next) => {
 
   // buscar al usuario por su username
   const foundUser = await User.findOne({ username: username })
-  if(foundUser === null) {
-    res.status(401).json({errorMessage: "Credenciales no validas"})
-    return;
-  }
-  const isPasswordValid = await bcrypt.compare(password, foundUser.password);
-  if(isPasswordValid === false) {
-    res.status(401).json({errorMessage: "Credenciales no validas"}) // Mismo mensaje para no dar pistas
-    return;
+  if (foundUser === null || !(await bcrypt.compare(password, foundUser.password))) {
+    return rejectInvalidCredentials(req, res); // Mismo mensaje para no dar pistas
   }
 
   // 2. crear el TOKEN (algo parecido a la sesion) y enviarlo al cliente
