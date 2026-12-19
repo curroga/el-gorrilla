@@ -159,6 +159,20 @@ describe("GET /api/auth/verify", () => {
     });
   });
 
+  it("returns the current role on the next request with the same token", async () => {
+    const { user, auth } = await loginAs({ role: "admin" });
+    const verify = () => api().get("/api/auth/verify").set("Authorization", auth);
+    const before = await verify();
+    expect(before.status).toBe(200);
+    expect(before.body.role).toBe("admin");
+
+    await User.updateOne({ _id: user._id }, { role: "user" });
+
+    const after = await verify();
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual({ ...before.body, role: "user" });
+  });
+
   it.each([
     ["no token", undefined],
     ["a non-Bearer token", "Basic abc"],

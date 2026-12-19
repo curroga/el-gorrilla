@@ -39,7 +39,7 @@ stateDiagram-v2
 | NoAparcado | Aparcado | `POST /api/calle/:calleId/coches/:cocheId` | Coche con `owner = req.payload._id`; calle existe (sin comprobar plazas, [ADR 0004](../../adr/0004-avisos-como-eventos.md)). Escribe `aparcado` | `routes/calle.routes.js:POST /:calleId/coches/:cocheId` (`findOneAndUpdate` de `Cars` y de `Calles`, `Eventos.create`) |
 | Aparcado (calle A) | Aparcado (calle B) | La misma ruta con otra calle | Igual que aparcar en B (escribe `aparcado` en B); después `updateMany` con `$pull` en las demás calles, en la misma transacción | mismo handler |
 | Aparcado | Aparcado (sin cambios) | La misma ruta con la calle actual | El coche ya estaba en la calle de antes del `$addToSet`: sin evento | mismo handler |
-| Aparcado | NoAparcado | `DELETE /api/calle/:calleId/coches/:cocheId` | Id válido; dueño o `role` admin en el token; calle existe. Escribe `hueco_libre` solo si es el dueño | `routes/calle.routes.js:DELETE /:calleId/coches/:cocheId` |
+| Aparcado | NoAparcado | `DELETE /api/calle/:calleId/coches/:cocheId` | Id válido; dueño o cuenta con rol vigente `admin`; calle existe. Escribe `hueco_libre` solo si es el dueño | `routes/calle.routes.js:DELETE /:calleId/coches/:cocheId` |
 | Aparcado | NoAparcado | Admin borra la calle | `isAdmin` | `routes/calle.routes.js:DELETE /:calleId` |
 | NoAparcado / Aparcado | fin | `DELETE /api/car/:carId` | Dueño; transacción que borra el coche y hace `$pull` en todas las calles | `routes/cars.routes.js:DELETE /:carId` |
 

@@ -76,6 +76,8 @@ sequenceDiagram
 
 ## Favoritos
 
+El flujo siguiente empieza después de autenticar la petición. Si la cuenta ya no existe, `isAuthenticated` responde `401` con `{ errorMessage: "Token no valido o no hay token" }` antes de llegar al handler, aunque el JWT siga vigente.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -87,12 +89,8 @@ sequenceDiagram
     R-->>U: 200 {message: "Calle añadida a favoritos"}
     U->>R: GET /favoritos
     R->>DB: User.findById(payload._id)
-    alt usuario borrado (token aún válido)
-        R-->>U: 500 genérico
-    else
-        R->>DB: Calles.find(_id in favoritos)
-        R-->>U: 200 lista de calles
-    end
+    R->>DB: Calles.find(_id in favoritos)
+    R-->>U: 200 lista de calles
     U->>R: DELETE /favoritos/:calleId
     R->>DB: User.findByIdAndUpdate($pull favoritos)
     R-->>U: 200 {message: "Calle eliminada de favoritos"}

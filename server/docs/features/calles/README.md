@@ -92,7 +92,7 @@ La cuenta solo se muestra: aparcar ya no la comprueba ([ADR 0004](../../adr/0004
 - `F-CALLES-3`: el admin puede dejar `numAparcamientos` por debajo de `numOcupados` (o subir `ocupadosExternos`) sin aviso, y desde el [ADR 0004](../../adr/0004-avisos-como-eventos.md) también aparcar en una calle llena. El JSON mostrará `numOcupados > numAparcamientos` y `numLibres = 0`. Ver [estados](states.md).
 - `F-CALLES-4`: `GET /` y `GET /:calleId` hacen `populate("coches")` y devuelven los coches de **todos** los usuarios (`modelo`, `matricula`, `color`, `owner`), mientras que `GET /api/car/:carId` solo enseña un coche a su dueño (`routes/cars.routes.js`). Revisar si es intencionado.
 - `F-CALLES-5`: `POST /` no acepta `ocupadosExternos`: solo se puede fijar después con `PATCH`.
-- `F-CALLES-6`: `GET /favoritos` hace `populate("favoritos")` y luego vuelve a consultar las calles con `$in`; el `populate` no se usa. Con un usuario borrado y un token aún válido responde `500` (test fijado "GET favoritos with a valid token for a deleted user answers the generic 500").
+- `F-CALLES-6`: `GET /favoritos` hace `populate("favoritos")` y luego vuelve a consultar las calles con `$in`; el `populate` no se usa.
 - `F-CALLES-7`: borrar una calle con coches aparcados los deja sin calle sin avisar a sus dueños. Sus eventos se quedan en `eventos` apuntando a una calle que ya no existe; el mapa público (`GET /api/calle/publico`) solo lee eventos de calles que existen, así que los ignora.
 
 ## Open questions

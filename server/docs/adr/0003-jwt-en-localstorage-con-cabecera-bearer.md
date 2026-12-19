@@ -16,6 +16,8 @@ status: current
 - **Deciders:** curroga
 - **Affects:** [auth](../features/auth/README.md) y todas las rutas protegidas ([calles](../features/calles/README.md), [coches](../features/coches/README.md), [aparcamiento](../features/aparcamiento/README.md)); contenedores SPA y API
 
+> **Comportamiento vigente:** el texto de abajo conserva la decisión original. Ahora la API verifica el JWT y consulta la cuenta en cada petición protegida: una cuenta borrada recibe `401` y un permiso retirado deja de funcionar en la siguiente petición, aunque el token siga vigente. Véase [Autenticación y autorización](../security/auth.md).
+
 ## Context
 
 - La API es REST y sin estado: no guarda sesiones (`package.json` no incluye ningún almacén de sesiones).

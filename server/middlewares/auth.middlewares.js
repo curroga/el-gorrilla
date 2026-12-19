@@ -1,6 +1,7 @@
-const { expressjwt: jwt } = require("express-jwt")
+const { expressjwt: jwt, UnauthorizedError } = require("express-jwt")
+const User = require("../models/User.model.js")
 
-const isAuthenticated = jwt({
+const validateToken = jwt({
   secret: process.env.TOKEN_SECRET,
   algorithms: ["HS256"],
   requestProperty: "payload",
@@ -18,6 +19,16 @@ const isAuthenticated = jwt({
     return token
   }
 })
+
+const isAuthenticated = [validateToken, async (req, res, next) => {
+  const user = await User.findById(req.payload._id).select("role")
+  if (!user) {
+    throw new UnauthorizedError("revoked_token", { message: "La cuenta ya no existe" })
+  }
+
+  req.payload.role = user.role
+  next()
+}]
 
 const isAdmin = (req, res, next) => {
   if(req.payload.role !== "admin"){

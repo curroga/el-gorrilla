@@ -31,13 +31,19 @@ sequenceDiagram
         SPA->>SPA: localStorage.setItem("authToken")
         SPA->>API: GET /api/auth/verify + Authorization: Bearer
         API->>API: isAuthenticated: firma HS256 y caducidad
-        API-->>SPA: 200 payload (rol incluido)
+        API->>DB: consultar cuenta por _id y leer role
+        API-->>SPA: 200 payload con el rol vigente
     end
     SPA->>API: petición protegida + Authorization: Bearer
     alt token ausente, mal formado, caducado o con otra firma
         API-->>SPA: 401 Token no valido o no hay token
-    else ruta de admin y role distinto de admin
-        API-->>SPA: 403 No eres Admin
+    else token válido
+        API->>DB: consultar cuenta por _id y leer role
+        alt cuenta borrada
+            API-->>SPA: 401 Token no valido o no hay token
+        else ruta de admin y rol vigente distinto de admin
+            API-->>SPA: 403 No eres Admin
+        end
     end
 ```
 
@@ -59,11 +65,11 @@ Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET 
 
 | Propiedad | Valor | Dónde |
 |---|---|---|
-| Algoritmo | HS256 (firma y verificación) | `routes/auth.routes.js`, `middlewares/auth.middlewares.js:isAuthenticated` (`algorithms: ["HS256"]`) |
+| Algoritmo | HS256 (firma y verificación) | `routes/auth.routes.js`, `middlewares/auth.middlewares.js:validateToken` (`algorithms: ["HS256"]`) |
 | Secreto | `TOKEN_SECRET` ([config.md](../operations/config.md)) | ídem |
-| Caducidad | 3 h; sin renovación ni revocación | `routes/auth.routes.js` (`expiresIn: "3h"`) |
+| Caducidad | 3 h; sin renovación ni revocación al cerrar sesión | `routes/auth.routes.js` (`expiresIn: "3h"`) |
 | Payload | `_id`, `username`, `email`, `role` | `routes/auth.routes.js` |
-| Transporte | Solo cabecera `Authorization: Bearer <token>`; otro esquema o ninguna cabecera cuenta como "sin token" | `middlewares/auth.middlewares.js:isAuthenticated.getToken` |
+| Transporte | Solo cabecera `Authorization: Bearer <token>`; otro esquema o ninguna cabecera cuenta como "sin token" | `middlewares/auth.middlewares.js:validateToken` (opción `getToken`) |
 
 ## Roles × permisos
 
@@ -84,7 +90,7 @@ Dos roles (`models/User.model.js:userSchema.role`, enum `user` | `admin`). "Prop
 | Liberar un coche propio | — | ✓ | ✓ | `routes/calle.routes.js` (`DELETE /:calleId/coches/:cocheId`): `Cars.exists({ _id, owner })` |
 | Liberar un coche ajeno o un id de coche que ya no existe | — | — | ✓ | Ídem: rama `req.payload.role !== "admin"` |
 
-El rol se lee del token (`req.payload.role`), no de la base de datos: un `role` enviado en el cuerpo o la query se ignora (probado en `tests/calle.test.mjs`, "ignores a role sent in the query or body and rejects a token signed with another secret").
+Tras validar el JWT, `isAuthenticated` consulta la cuenta en cada petición protegida. Si ya no existe, devuelve el mismo `401` que para un JWT no válido. Si existe, copia su rol vigente a `req.payload.role` antes de autorizar; un permiso retirado deja de funcionar en la siguiente petición, aunque el JWT no haya caducado. Un `role` enviado en el cuerpo o la query se ignora. Las rutas públicas no hacen esta comprobación.
 
 ## Secretos
 
