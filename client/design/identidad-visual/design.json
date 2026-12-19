@@ -1,0 +1,9 @@
+{
+  "title": "Identidad visual de El Gorrilla",
+  "brief": "Tres direcciones visuales para el login y la lista de calles, sin Bootstrap, partiendo del terracota y crema del perfil y retirando el gradiente morado",
+  "artboards": [
+    { "file": "01-calle-sevillana.html", "title": "Calle sevillana", "tradeoff": "Cálido y con personalidad (azulejo, serif); lista y mapa siempre visibles a la vez. Más espacio por calle, menos densidad", "width": 1440, "height": 1800 },
+    { "file": "02-mapa-primero.html", "title": "Mapa primero", "tradeoff": "El mapa es la pantalla y la lista flota encima: ideal para orientarse por zonas; peor con muchas calles y más complejo de implementar en móvil", "width": 1440, "height": 1800 },
+    { "file": "03-panel-de-plazas.html", "title": "Panel de plazas", "tradeoff": "Oscuro, denso y utilitario: compara plazas libres de un vistazo en una tabla; menos cálido y el mapa queda en segundo plano", "width": 1440, "height": 1800 }
+  ]
+}

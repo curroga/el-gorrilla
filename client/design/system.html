@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Gorrilla — Design system</title>
+<style>
+:root{
+  --profile-primary:#667eea;--profile-primary-dark:#5a67d8;--profile-secondary:#764ba2;
+  --profile-accent:#e07b53;--profile-accent-warm:#d4956a;--profile-cream:#faf8f5;--profile-cream-dark:#f0ebe4;
+  --profile-ink:#1a1a2e;--profile-ink-light:#4a4a5e;--profile-ink-muted:#8b8b9e;--profile-surface:#ffffff;--profile-border:#e8e4df;
+  --accent-strong:#b5532f;--status-free:#2f7d4f;--status-low:#8a5a00;--status-full:#b42318;
+  --font-display:Georgia,serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --shadow-sm:0 2px 8px rgba(26,26,46,.06);--shadow-md:0 8px 24px rgba(26,26,46,.08);--shadow-lg:0 16px 48px rgba(26,26,46,.12);--shadow-glow:0 0 40px rgba(102,126,234,.15);
+  --radius-sm:8px;--radius-md:16px;--radius-lg:24px;--radius-xl:32px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--profile-cream);color:var(--profile-ink);font-family:var(--font-body);width:1440px}
+main{padding:56px 64px}
+h1{font-family:var(--font-display);font-size:44px;margin:0 0 8px}
+h2{font-family:var(--font-display);font-size:26px;margin:48px 0 16px}
+p.lead{color:var(--profile-ink-light);margin:0}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.sw{background:var(--profile-surface);border:1px solid var(--profile-border);border-radius:var(--radius-md);overflow:hidden}
+.sw div{height:84px}
+.sw p{margin:0;padding:10px 12px;font-size:13px;line-height:1.4}
+.sw code{font-size:12px;color:var(--profile-ink-light)}
+.tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--status-full)}
+.type p{margin:8px 0}
+.row{display:flex;gap:24px;align-items:flex-end}
+.box{width:140px;height:100px;background:var(--profile-surface);border:1px solid var(--profile-border);display:flex;align-items:flex-end;padding:10px;font-size:13px}
+.btn{font:600 15px var(--font-body);padding:12px 20px;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer}
+.btn-primary{background:var(--accent-strong);color:#fff}
+.btn-secondary{background:var(--profile-surface);color:var(--profile-ink);border-color:var(--profile-border)}
+.btn:focus-visible{outline:3px solid var(--profile-ink);outline-offset:2px}
+.ring{width:64px;height:64px;border-radius:50%;border:3px dashed var(--profile-accent);animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>El Gorrilla — sistema de diseño</h1>
+<p class="lead">Tokens de <code>el-gorrilla-client/src/styles/profile.css</code>, más las adiciones propuestas para el rediseño.</p>
+
+<h2>Colores del proyecto</h2>
+<div class="grid">
+  <div class="sw"><div style="background:var(--profile-primary)"></div><p><span class="tag">Se retira</span><br>primary<br><code>#667eea</code></p></div>
+  <div class="sw"><div style="background:var(--profile-primary-dark)"></div><p><span class="tag">Se retira</span><br>primary-dark<br><code>#5a67d8</code></p></div>
+  <div class="sw"><div style="background:var(--profile-secondary)"></div><p><span class="tag">Se retira</span><br>secondary<br><code>#764ba2</code></p></div>
+  <div class="sw"><div style="background:var(--profile-accent)"></div><p>accent<br><code>#e07b53</code></p></div>
+  <div class="sw"><div style="background:var(--profile-accent-warm)"></div><p>accent-warm<br><code>#d4956a</code></p></div>
+  <div class="sw"><div style="background:var(--profile-cream)"></div><p>cream<br><code>#faf8f5</code></p></div>
+  <div class="sw"><div style="background:var(--profile-cream-dark)"></div><p>cream-dark<br><code>#f0ebe4</code></p></div>
+  <div class="sw"><div style="background:var(--profile-ink)"></div><p>ink<br><code>#1a1a2e</code></p></div>
+  <div class="sw"><div style="background:var(--profile-ink-light)"></div><p>ink-light<br><code>#4a4a5e</code></p></div>
+  <div class="sw"><div style="background:var(--profile-ink-muted)"></div><p>ink-muted<br><code>#8b8b9e</code></p></div>
+  <div class="sw"><div style="background:var(--profile-surface)"></div><p>surface<br><code>#ffffff</code></p></div>
+  <div class="sw"><div style="background:var(--profile-border)"></div><p>border<br><code>#e8e4df</code></p></div>
+</div>
+
+<h2>Adiciones propuestas</h2>
+<div class="grid">
+  <div class="sw"><div style="background:var(--accent-strong)"></div><p>accent-strong<br><code>#b5532f</code></p></div>
+  <div class="sw"><div style="background:var(--status-free)"></div><p>status-free<br><code>#2f7d4f</code></p></div>
+  <div class="sw"><div style="background:var(--status-low)"></div><p>status-low<br><code>#8a5a00</code></p></div>
+  <div class="sw"><div style="background:var(--status-full)"></div><p>status-full<br><code>#b42318</code></p></div>
+  <div class="sw"><div style="background:#6fcf97"></div><p>free-on-dark<br><code>#6fcf97</code></p></div>
+  <div class="sw"><div style="background:#f08a80"></div><p>full-on-dark<br><code>#f08a80</code></p></div>
+</div>
+
+<h2>Tipografía</h2>
+<div class="type">
+  <p style="font-family:var(--font-display);font-size:48px;font-weight:700">Calle Feria · 12 plazas libres</p>
+  <p style="font-family:var(--font-display);font-size:28px;font-weight:700">Display — Playfair Display (fallback Georgia)</p>
+  <p style="font-size:17px">Body — DM Sans (fallback system sans). Aparca, avisa y encuentra sitio en tu barrio.</p>
+  <p style="font-size:13px;color:var(--profile-ink-light)">Texto secundario en ink-light</p>
+</div>
+
+<h2>Radios y sombras</h2>
+<div class="row">
+  <div class="box" style="border-radius:var(--radius-sm)">sm 8px</div>
+  <div class="box" style="border-radius:var(--radius-md)">md 16px</div>
+  <div class="box" style="border-radius:var(--radius-lg)">lg 24px</div>
+  <div class="box" style="border-radius:var(--radius-xl)">xl 32px</div>
+  <div class="box" style="border-radius:var(--radius-md);box-shadow:var(--shadow-sm);border:0">shadow-sm</div>
+  <div class="box" style="border-radius:var(--radius-md);box-shadow:var(--shadow-md);border:0">shadow-md</div>
+  <div class="box" style="border-radius:var(--radius-md);box-shadow:var(--shadow-lg);border:0">shadow-lg</div>
+</div>
+
+<h2>Movimiento y componentes</h2>
+<div class="row" style="align-items:center">
+  <div class="ring" aria-hidden="true"></div>
+  <button class="btn btn-primary">Entrar</button>
+  <button class="btn btn-secondary">Crear cuenta</button>
+  <span style="color:var(--profile-ink-light);font-size:14px">Transiciones 0.2–0.25s ease · panel-enter 0.4s · ring-rotate 8s linear</span>
+</div>
+</main>
+</body>
+</html>

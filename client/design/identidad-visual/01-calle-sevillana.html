@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Calle sevillana</title>
+<style>
+:root{
+  --profile-accent:#e07b53;--profile-accent-warm:#d4956a;--profile-cream:#faf8f5;--profile-cream-dark:#f0ebe4;
+  --profile-ink:#1a1a2e;--profile-ink-light:#4a4a5e;--profile-ink-muted:#8b8b9e;--profile-surface:#ffffff;--profile-border:#e8e4df;
+  --accent-strong:#b5532f;--status-free:#2f7d4f;--status-low:#8a5a00;--status-full:#b42318;
+  --status-free-on-dark:#6fcf97;--status-low-on-dark:#f0c060;--status-full-on-dark:#f08a80;
+  --font-display:Georgia,"Times New Roman",serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --shadow-sm:0 2px 8px rgba(26,26,46,.06);--shadow-md:0 8px 24px rgba(26,26,46,.08);--shadow-lg:0 16px 48px rgba(26,26,46,.12);
+  --radius-sm:8px;--radius-md:16px;--radius-lg:24px;--radius-xl:32px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font-body);color:var(--profile-ink);background:var(--profile-cream);-webkit-font-smoothing:antialiased}
+.screen{min-height:900px;position:relative;overflow:hidden}
+.screen-tag{position:absolute;top:0;right:0;z-index:50;font:600 11px var(--font-body);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;background:var(--profile-ink);color:var(--profile-cream);border-bottom-left-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input,a{font:inherit}
+:focus-visible{outline:3px solid var(--profile-ink);outline-offset:2px}
+.map-svg{display:block;width:100%;height:100%;font-family:var(--font-body)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.login{display:grid;grid-template-columns:1fr 1fr;height:900px}
+.login-art{background:var(--profile-ink);color:var(--profile-cream);padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.login-art .pattern{position:absolute;inset:0;opacity:.14}
+.login-art > *{position:relative}
+.brand{display:flex;align-items:center;gap:12px;font:700 20px var(--font-display)}
+.login-art h1{font:700 64px/1.05 var(--font-display);margin:0 0 20px;max-width:520px}
+.login-art h1 em{color:var(--profile-accent);font-style:italic}
+.login-art p{font-size:18px;line-height:1.6;color:var(--profile-cream-dark);max-width:460px;margin:0}
+.login-art .proof{display:flex;gap:40px;font-size:14px;color:var(--profile-accent-warm)}
+.login-art .proof strong{display:block;font:700 32px var(--font-display);color:var(--profile-cream)}
+.login-form{display:flex;align-items:center;justify-content:center;padding:48px}
+.login-form form{width:100%;max-width:400px}
+.login-form h2{font:700 36px var(--font-display);margin:0 0 8px}
+.login-form .sub{color:var(--profile-ink-light);margin:0 0 32px}
+.field{margin-bottom:20px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:8px}
+.field input{width:100%;padding:14px 16px;border:1.5px solid var(--profile-border);border-radius:var(--radius-sm);background:var(--profile-surface);font-size:16px;color:var(--profile-ink)}
+.field input:focus{outline:none;border-color:var(--accent-strong);box-shadow:0 0 0 3px rgba(181,83,47,.2)}
+.field.error input{border-color:var(--status-full)}
+.field .msg{display:flex;gap:6px;color:var(--status-full);font-size:14px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;border-radius:var(--radius-sm);font-weight:600;font-size:16px;cursor:pointer;border:1.5px solid transparent;text-decoration:none;transition:background .2s ease}
+.btn-primary{background:var(--accent-strong);color:#fff;width:100%}
+.btn-primary:hover{background:#9a4526}
+.btn-ghost{background:transparent;color:var(--profile-ink);border-color:var(--profile-border)}
+.btn-ghost:hover{background:var(--profile-cream-dark)}
+.alt{margin-top:24px;text-align:center;color:var(--profile-ink-light);font-size:15px}
+.alt a{color:var(--accent-strong);font-weight:600}
+/* app */
+.nav{display:flex;align-items:center;gap:40px;height:68px;padding:0 40px;background:var(--profile-surface);border-bottom:1px solid var(--profile-border)}
+.nav nav{flex:1}.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.nav a.link{display:block;padding:10px 16px;border-radius:var(--radius-sm);color:var(--profile-ink-light);text-decoration:none;font-weight:600;font-size:15px}
+.nav a.link[aria-current]{color:var(--profile-ink);background:var(--profile-cream-dark);box-shadow:inset 0 -2px 0 var(--accent-strong)}
+.user{display:flex;align-items:center;gap:12px;font-size:15px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--profile-accent);color:var(--profile-ink);display:grid;place-items:center;font-weight:700}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--profile-ink-light);cursor:pointer;padding:8px;border-radius:var(--radius-sm)}
+.app{display:grid;grid-template-columns:520px 1fr;height:832px}
+.list{padding:32px 32px 0 40px;display:flex;flex-direction:column;border-right:1px solid var(--profile-border);background:var(--profile-cream)}
+.list-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.list-head h1{font:700 40px var(--font-display);margin:0}
+.list-head p{margin:4px 0 0;color:var(--profile-ink-light);font-size:15px}
+.btn-sm{padding:10px 14px;font-size:15px;width:auto}
+.search{position:relative;margin-bottom:12px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--profile-ink-light)}
+.search input{width:100%;padding:13px 14px 13px 42px;border:1.5px solid var(--profile-border);border-radius:var(--radius-sm);font-size:15px;background:var(--profile-surface)}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--profile-ink-light);margin:4px 0 8px}
+.rows{list-style:none;margin:0 -12px;padding:0;overflow:auto;flex:1}
+.rows a{display:grid;grid-template-columns:1fr auto 18px;gap:16px;align-items:center;padding:14px 12px;border-radius:var(--radius-sm);color:inherit;text-decoration:none;border-bottom:1px solid var(--profile-border)}
+.rows a:hover,.rows a[aria-current]{background:var(--profile-surface);box-shadow:var(--shadow-sm);border-color:transparent}
+.rows .name{font-weight:600;font-size:16px}
+.rows .status{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:4px}
+.rows .bar{height:4px;border-radius:2px;background:var(--profile-cream-dark);margin-top:8px;overflow:hidden;max-width:220px}
+.rows .bar span{display:block;height:100%;background:var(--profile-ink-light)}
+.rows .count{text-align:right}
+.rows .count strong{font:700 26px var(--font-display)}
+.rows .count small{display:block;font-size:12px;color:var(--profile-ink-light)}
+.rows svg{color:var(--profile-ink-muted)}
+.s-free{color:var(--status-free)}.s-low{color:var(--status-low)}.s-full{color:var(--status-full)}
+.mapwrap{position:relative}
+.legend{position:absolute;left:24px;bottom:24px;background:var(--profile-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-md);padding:14px 18px;display:flex;gap:18px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.popup{position:absolute;left:360px;top:24px;width:280px;background:var(--profile-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);padding:18px 20px}
+.popup h3{font:700 22px var(--font-display);margin:0 0 4px}
+.popup p{margin:0 0 14px;font-size:14px;color:var(--profile-ink-light)}
+.popup .btn{width:100%;padding:11px}
+@media (max-width:900px){.login{grid-template-columns:1fr}.login-art{display:none}.app{grid-template-columns:1fr}.mapwrap{height:360px}}
+
+</style>
+</head>
+<body>
+
+<section class="screen" aria-label="Pantalla de acceso">
+<span class="screen-tag">Acceso</span>
+<div class="login">
+  <div class="login-art">
+    <svg class="pattern" width="100%" height="100%" aria-hidden="true"><defs><pattern id="az" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M32 4 60 32 32 60 4 32Z" fill="none" stroke="#e07b53" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="none" stroke="#d4956a" stroke-width="2"/><circle cx="0" cy="0" r="6" fill="#e07b53"/><circle cx="64" cy="0" r="6" fill="#e07b53"/><circle cx="0" cy="64" r="6" fill="#e07b53"/><circle cx="64" cy="64" r="6" fill="#e07b53"/></pattern></defs><rect width="100%" height="100%" fill="url(#az)"/></svg>
+    <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e07b53"/><path d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z" fill="#1a1a2e"/></svg> El Gorrilla</div>
+    <div>
+      <h1>Aparca en tu barrio <em>sin dar vueltas.</em></h1>
+      <p>Mira cuántas plazas quedan libres en cada calle antes de salir de casa y avisa cuando dejas la tuya.</p>
+    </div>
+    <div class="proof"><div><strong>8</strong>calles vigiladas</div><div><strong>47</strong>plazas libres ahora</div></div>
+  </div>
+  <main class="login-form">
+    <form>
+      <h2>Hola de nuevo</h2>
+      <p class="sub">Entra con tu usuario para ver las calles.</p>
+      <div class="field"><label for="u1">Usuario</label><input id="u1" autocomplete="username" value="curro"></div>
+      <div class="field error"><label for="p1">Contraseña</label><input id="p1" type="password" autocomplete="current-password" value="12345678" aria-describedby="e1" aria-invalid="true">
+        <p class="msg" id="e1" role="alert"><span aria-hidden="true">!</span> Usuario o contraseña incorrectos.</p></div>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+      <p class="alt">¿Todavía no tienes cuenta? <a href="#">Regístrate</a></p>
+    </form>
+  </main>
+</div>
+</section>
+
+<section class="screen" aria-label="Lista de calles">
+<span class="screen-tag">Calles</span>
+<header class="nav">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#b5532f"/><path d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z" fill="#faf8f5"/></svg> El Gorrilla</div>
+  <nav aria-label="Principal"><ul><li><a class="link" href="#">Perfil</a></li><li><a class="link" href="#" aria-current="page">Calles</a></li><li><a class="link" href="#">Mis vehículos</a></li></ul></nav>
+  <div class="user"><span class="avatar" aria-hidden="true">C</span>curro <button class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg> Salir</button></div>
+</header>
+<div class="app">
+  <main class="list">
+    <div class="list-head"><div><h1>Calles</h1><p>47 plazas libres en 8 calles</p></div><button class="btn btn-primary btn-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Añadir calle</button></div>
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="q1" class="sr-only">Buscar calle por nombre</label><input id="q1" placeholder="Buscar calle por nombre"></div>
+    <div class="meta"><span>8 calles</span><span>Ordenadas por plazas libres</span></div>
+    <ul class="rows">
+      <li><a href="#" >
+        <div><div class="name">Calle Torneo</div><div class="status s-free"><span aria-hidden="true">●</span>Disponible</div>
+        <div class="bar" aria-hidden="true"><span style="width:63%"></span></div></div>
+        <div class="count"><strong>15</strong><small>de 40 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Calle Pagés del Corro</div><div class="status s-free"><span aria-hidden="true">●</span>Disponible</div>
+        <div class="bar" aria-hidden="true"><span style="width:45%"></span></div></div>
+        <div class="count"><strong>11</strong><small>de 20 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Avenida Menéndez Pelayo</div><div class="status s-free"><span aria-hidden="true">●</span>Disponible</div>
+        <div class="bar" aria-hidden="true"><span style="width:72%"></span></div></div>
+        <div class="count"><strong>9</strong><small>de 32 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" aria-current="true">
+        <div><div class="name">Calle Feria</div><div class="status s-free"><span aria-hidden="true">●</span>Disponible</div>
+        <div class="bar" aria-hidden="true"><span style="width:71%"></span></div></div>
+        <div class="count"><strong>7</strong><small>de 24 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Calle Recaredo</div><div class="status s-low"><span aria-hidden="true">▲</span>Pocas plazas</div>
+        <div class="bar" aria-hidden="true"><span style="width:81%"></span></div></div>
+        <div class="count"><strong>3</strong><small>de 16 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Calle Betis</div><div class="status s-low"><span aria-hidden="true">▲</span>Pocas plazas</div>
+        <div class="bar" aria-hidden="true"><span style="width:89%"></span></div></div>
+        <div class="count"><strong>2</strong><small>de 18 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Calle Arjona</div><div class="status s-full"><span aria-hidden="true">○</span>Completo</div>
+        <div class="bar" aria-hidden="true"><span style="width:100%"></span></div></div>
+        <div class="count"><strong>0</strong><small>de 12 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li><li><a href="#" >
+        <div><div class="name">Calle Luis Montoto</div><div class="status s-full"><span aria-hidden="true">○</span>Completo</div>
+        <div class="bar" aria-hidden="true"><span style="width:100%"></span></div></div>
+        <div class="count"><strong>0</strong><small>de 28 libres</small></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+    </ul>
+  </main>
+  <div class="mapwrap">
+    <svg class="map-svg" viewBox="0 0 800 600" role="img" aria-label="Mapa de Sevilla con las calles y sus plazas libres" preserveAspectRatio="xMidYMid slice">
+  <rect width="800" height="600" fill="#f0ebe4"/>
+  <g fill="#e8e4df"><rect x="40" y="40" width="110" height="90" rx="6"/><rect x="360" y="40" width="140" height="100" rx="6"/><rect x="520" y="60" width="120" height="120" rx="6"/><rect x="660" y="40" width="110" height="160" rx="6"/><rect x="360" y="280" width="120" height="80" rx="6"/><rect x="600" y="200" width="150" height="70" rx="6"/><rect x="420" y="450" width="130" height="110" rx="6"/><rect x="590" y="450" width="170" height="110" rx="6"/><rect x="60" y="250" width="90" height="110" rx="6"/><rect x="700" y="330" width="80" height="90" rx="6"/></g>
+  <path d="M150 0 C 230 150, 190 300, 300 400 S 380 560, 350 600" stroke="#d4956a" stroke-width="46" fill="none"/>
+  <text x="168" y="300" fill="#4a4a5e" font-size="13" font-style="italic" transform="rotate(62 168 300)">Guadalquivir</text>
+  <g stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round">
+    <path d="M240 20 L 250 600"/><path d="M0 200 L 800 220"/><path d="M330 100 L 700 310 L 800 320"/><path d="M430 0 L 430 600"/>
+    <path d="M200 470 L 600 400 L 800 380"/><path d="M520 120 L 520 600"/><path d="M300 330 L 800 260"/>
+  </g>
+  <g transform="translate(430 180)">
+    <circle r="30" fill="none" stroke="#2f7d4f" stroke-width="3" opacity=".5"/>
+    <circle r="22" fill="#2f7d4f" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="15" font-weight="700" fill="#ffffff" font-family="inherit">7</text>
+  </g><g transform="translate(300 420)">
+    
+    <circle r="18" fill="#8a5a00" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">2</text>
+  </g><g transform="translate(240 200)">
+    
+    <circle r="18" fill="#2f7d4f" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">15</text>
+  </g><g transform="translate(282 318)">
+    
+    <circle r="18" fill="#b42318" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">0</text>
+  </g><g transform="translate(560 390)">
+    
+    <circle r="18" fill="#2f7d4f" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">9</text>
+  </g><g transform="translate(520 245)">
+    
+    <circle r="18" fill="#8a5a00" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">3</text>
+  </g><g transform="translate(660 300)">
+    
+    <circle r="18" fill="#b42318" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">0</text>
+  </g><g transform="translate(225 475)">
+    
+    <circle r="18" fill="#2f7d4f" stroke="#f0ebe4" stroke-width="3"/>
+    <text text-anchor="middle" dy="5" font-size="13" font-weight="700" fill="#ffffff" font-family="inherit">11</text>
+  </g>
+</svg>
+    <div class="popup" role="dialog" aria-label="Calle Feria"><h3>Calle Feria</h3><p>7 de 24 plazas libres · actualizado hace 3 min</p><a class="btn btn-primary" href="#">Ver calle y aparcar</a></div>
+    <div class="legend"><span><i style="background:var(--status-free)"></i>Disponible</span><span><i style="background:var(--status-low)"></i>Pocas plazas (≤3)</span><span><i style="background:var(--status-full)"></i>Completo</span></div>
+  </div>
+</div>
+</section>
+</body>
+</html>
