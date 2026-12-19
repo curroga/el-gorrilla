@@ -5,7 +5,7 @@ const User = require("../models/User.model");
 const Cars = require("../models/Cars.models")
 const Eventos = require("../models/Eventos.model")
 const { TIPOS_DE_VECINO } = require("../models/Eventos.model")
-const { TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG } = require("../models/messages")
+const { FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG } = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
 
 // un usuario no puede repetir el mismo aviso en la misma calle hasta pasados estos minutos (S14)
@@ -115,24 +115,18 @@ router.get("/:calleId", isAuthenticated, async (req, res, next) => {
 router.delete("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
   const { calleId } = req.params
 
-  const deleted = await mongoose.connection.transaction(async (session) => {
-    const calle = await Calles.findByIdAndDelete(calleId, { session })
-    if (calle?.coches?.length) {
-      await Cars.updateMany(
-        { _id: { $in: calle.coches } },
-        { $unset: { aparcadoDesde: 1 } },
-        { session, timestamps: false }
-      )
+  const result = await mongoose.connection.transaction(async (session) => {
+    const { deletedCount } = await Calles.deleteOne({ _id: calleId, "coches.0": { $exists: false } }, { session })
+    if (!deletedCount) {
+      if (await Calles.exists({ _id: calleId }).session(session)) {
+        return { status: 409, body: { errorMessage: "Retira los coches aparcados antes de borrar la calle." } }
+      }
+      return { status: 404, body: "Calle no encontrada" }
     }
-    return calle
+    await User.updateMany({ favoritos: calleId }, { $pull: { favoritos: calleId } }, { session })
+    return { status: 200, body: "todo bien, documento borrado" }
   })
-  if (!deleted) {
-    res.status(404).json("Calle no encontrada")
-    return;
-  }
-
-  // enviar repuesta al FE(Front End)
-  res.status(200).json("todo bien, documento borrado")
+  res.status(result.status).json(result.body)
 })
 
 // Patch "/api/calle/:calleId" =>editar un documento de Calle de la BD por su id
@@ -182,8 +176,30 @@ router.post("/favoritos/:calleId", isAuthenticated, async (req, res, next) => {
   const { calleId } = req.params;
   const userId = req.payload._id;
 
-  // $addToSet previene duplicados, es más robusto que $push aquí.
-  await User.findByIdAndUpdate(userId, { $addToSet: { favoritos: calleId } });
+  // Mantener el 400 que daba la conversión del id en User.favoritos.
+  if (!mongoose.isValidObjectId(calleId)) {
+    res.status(400).json({ errorMessage: FORMATO_NO_VALIDO_MSG });
+    return;
+  }
+
+  const added = await mongoose.connection.transaction(async (session) => {
+    // Escribir la versión de la calle (no solo leerla) fuerza un conflicto
+    // si se borra a la vez. Al reintentar se ve si la calle aún existe.
+    const anterior = await Calles.findOneAndUpdate(
+      { _id: calleId }, { $inc: { __v: 1 } }, { session, returnDocument: 'before' }
+    ).select('__v').lean();
+    if (!anterior) return false;
+
+    await User.findByIdAndUpdate(userId, { $addToSet: { favoritos: calleId } }, { session });
+    // La reserva es interna a la transacción: no cambia la ficha de la calle.
+    const restaurar = anterior.__v === undefined ? { $unset: { __v: 1 } } : { $set: { __v: anterior.__v } };
+    await Calles.updateOne({ _id: calleId }, restaurar, { session });
+    return true;
+  });
+  if (!added) {
+    res.status(404).json("Calle no encontrada");
+    return;
+  }
   res.status(200).json({ message: "Calle añadida a favoritos" });
 });
 

@@ -28,7 +28,7 @@ stateDiagram-v2
     Aparcado --> Aparcado: aparcar en la misma calle [sin cambios]
     Aparcado --> NoAparcado: liberar [dueño] / evento hueco_libre
     Aparcado --> NoAparcado: liberar [admin, coche ajeno] (limpieza, sin evento)
-    Aparcado --> NoAparcado: admin borra la calle
+    Aparcado --> Aparcado: admin intenta borrar la calle (409)
     NoAparcado --> [*]: DELETE /api/car [dueño]
     Aparcado --> [*]: DELETE /api/car [dueño, lo saca de las calles]
 ```
@@ -40,7 +40,7 @@ stateDiagram-v2
 | Aparcado (calle A) | Aparcado (calle B) | La misma ruta con otra calle | Igual que aparcar en B (escribe `aparcado` en B); después `updateMany` con `$pull` en las demás calles, en la misma transacción | mismo handler |
 | Aparcado | Aparcado (sin cambios) | La misma ruta con la calle actual | El coche ya estaba en la calle de antes del `$addToSet`: sin evento | mismo handler |
 | Aparcado | NoAparcado | `DELETE /api/calle/:calleId/coches/:cocheId` | Id válido; dueño o cuenta con rol vigente `admin`; calle existe. Escribe `hueco_libre` solo si es el dueño | `routes/calle.routes.js:DELETE /:calleId/coches/:cocheId` |
-| Aparcado | NoAparcado | Admin borra la calle | `isAdmin` | `routes/calle.routes.js:DELETE /:calleId` |
+| Aparcado | Aparcado (sin cambios) | Admin intenta borrar la calle | `409` hasta que se retiren los coches explícitamente | `routes/calle.routes.js:DELETE /:calleId` |
 | NoAparcado / Aparcado | fin | `DELETE /api/car/:carId` | Dueño; transacción que borra el coche y hace `$pull` en todas las calles | `routes/cars.routes.js:DELETE /:carId` |
 
 Cualquier fallo dentro de la transacción de aparcar o mover deja el coche donde estaba (tests "a failed write while moving rolls the whole move back" y "a server-rejected pull while moving rolls the whole move back").
@@ -69,5 +69,4 @@ stateDiagram-v2
 
 - Con el código actual, un coche no puede pasar a Fantasma por la API: el borrado lo saca de las calles en la misma transacción. Solo quedan los fantasmas antiguos o los que cree una edición manual de la base de datos.
 - Un fantasma con formato inválido (p. ej. `"abc"`) solo se puede quitar con el script: la ruta de liberar responde `404` a ids mal formados, también para el admin (test "answers 404 for malformed ids on unpark, for users and admins, and changes nothing").
-- Mientras exista, un fantasma ocupa plaza en la cuenta (`numOcupados`); ya no impide aparcar.
-- `Aparcado --> NoAparcado` por borrar la calle no deja rastro ni avisa al dueño (ver `F-CALLES-7` en [calles](../calles/README.md#hallazgos)).
+- Mientras exista, un fantasma ocupa plaza en la cuenta (`numOcupados`). No impide aparcar, pero sí que se borre la calle: para retirarlo, se usa la ruta de liberación administrativa si tiene un id válido o el [runbook de coches fantasma](../../operations/runbooks/coches-fantasma.md) si no lo tiene.

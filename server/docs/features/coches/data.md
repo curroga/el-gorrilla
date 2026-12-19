@@ -49,7 +49,7 @@ Colección MongoDB: `cars` (modelo `Cars`, `models/Cars.models.js`). `USER` est�
 
 Solo `GET /api/car` devuelve `aparcadoDesde` al dueño. No aparece en el detalle del coche ni en las calles. Si han pasado más de 12 horas, el cliente puede preguntar «¿Sigues aparcado en [calle]?». Si falta la fecha, incluso en aparcamientos antiguos, no se deduce de `updatedAt` ni del historial del usuario.
 
-Editar el coche o repetir el aparcamiento en la misma calle conserva la fecha. Cambiar de calle registra una nueva llegada. Al retirar el coche (también si lo retira un administrador) o borrar la calle, se elimina la fecha en la misma transacción.
+Editar el coche o repetir el aparcamiento en la misma calle conserva la fecha. Cambiar de calle registra una nueva llegada. Al retirar el coche (también si lo retira un administrador), se elimina la fecha en la misma transacción. Una calle con coches aparcados no se puede borrar.
 
 ## Validación (400)
 

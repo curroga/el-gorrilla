@@ -38,9 +38,9 @@ stateDiagram-v2
     Sobreocupada --> Completa: liberar / PATCH
     Sobreocupada --> ConPlazasLibres: PATCH amplía capacidad
     Sobreocupada --> Sobreocupada: aparcar coche nuevo
-    ConPlazasLibres --> [*]: DELETE /:calleId
-    Completa --> [*]: DELETE /:calleId
-    Sobreocupada --> [*]: DELETE /:calleId
+    ConPlazasLibres --> [*]: DELETE /:calleId (sin coches registrados)
+    Completa --> [*]: DELETE /:calleId (sin coches registrados)
+    Sobreocupada --> [*]: DELETE /:calleId (sin coches registrados)
 ```
 
 | Desde | Hasta | Disparador | Guarda | Código |
@@ -51,7 +51,7 @@ stateDiagram-v2
 | cualquiera | (sin cambio) | Aparcar un coche que ya está en la calle | `$addToSet`: `200` sin cambios y sin evento (test "parking a car already on a full street is a no-op, not a 409") | mismo handler |
 | Completa / Sobreocupada | menos ocupada | Liberar un coche, moverlo a otra calle, borrarlo o quitar un fantasma | — | `DELETE /:calleId/coches/:cocheId`; `updateMany` con `$pull` al mover; `routes/cars.routes.js:DELETE /:carId`; `scripts/clean-phantom-cars.js:removePhantoms` |
 | cualquiera | cualquiera | Admin edita `numAparcamientos` u `ocupadosExternos` | Solo validación de formato (entero `>= 0`); **no** se compara con la ocupación | `routes/calle.routes.js:PATCH /:calleId` |
-| cualquiera | fin | Admin borra la calle | — | `routes/calle.routes.js:DELETE /:calleId` |
+| cualquiera | fin | Admin borra la calle | Sin entradas en `coches`; `ocupadosExternos` no impide borrar. Con entradas responde `409` sin cambios | `routes/calle.routes.js:DELETE /:calleId` |
 
 ## Hallazgos
 

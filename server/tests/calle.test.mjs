@@ -211,14 +211,44 @@ describe("PATCH /api/calle/:calleId", () => {
 });
 
 describe("DELETE /api/calle/:calleId", () => {
-  it("lets an admin delete a street", async () => {
-    const { auth } = await loginAs({ role: "admin" });
-    const calle = await createCalle();
-    const res = await api().delete(`/api/calle/${calle._id}`).set("Authorization", auth);
+  it("deletes a street and removes only its favorites from every user (S2)", async () => {
+    const { user: admin, auth } = await loginAs({ role: "admin" });
+    const { user, auth: viewer } = await loginAs({ username: "viewer" });
+    const calle = await createCalle({ ocupadosExternos: 2 });
+    const other = await createCalle({ name: "Otra" });
+    for (const token of [auth, viewer]) {
+      await api().post(`/api/calle/favoritos/${calle._id}`).set("Authorization", token).expect(200);
+      await api().post(`/api/calle/favoritos/${other._id}`).set("Authorization", token).expect(200);
+    }
 
-    expect(res.status).toBe(200);
-    expect(res.body).toBe("todo bien, documento borrado");
-    expect(await Calles.countDocuments()).toBe(0);
+    const path = `/api/calle/${calle._id}`;
+    await api().delete(path).set("Authorization", auth).expect(200, '"todo bien, documento borrado"');
+    await api().get(path).set("Authorization", auth).expect(404, '"Calle no encontrada"');
+    for (const [account, token] of [[admin, auth], [user, viewer]]) {
+      const { body } = await api().get("/api/calle/favoritos").set("Authorization", token).expect(200);
+      expect(body.map(street => street._id)).toEqual([String(other._id)]);
+      // GET filters orphan references, so check the stored IDs too.
+      expect((await User.findById(account._id)).favoritos.map(String)).toEqual([String(other._id)]);
+    }
+  });
+
+  it("rolls back street deletion if removing its favorites fails (S2)", async () => {
+    const { user, auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle();
+    const path = `/api/calle/${calle._id}`;
+    const favorites = "/api/calle/favoritos";
+    await api().post(`${favorites}/${calle._id}`).set("Authorization", auth).expect(200);
+    const { body: before } = await api().get(path).set("Authorization", auth).expect(200);
+    const spy = vi.spyOn(User, "updateMany").mockRejectedValueOnce(new Error("simulated favorites cleanup failure"));
+    try {
+      await api().delete(path).set("Authorization", auth)
+        .expect(500, { message: "Internal server error. Check the server console" });
+    } finally {
+      spy.mockRestore();
+    }
+    await api().get(path).set("Authorization", auth).expect(200, before);
+    await api().get(favorites).set("Authorization", auth).expect(200, [before]);
+    expect((await User.findById(user._id)).favoritos.map(String)).toEqual([String(calle._id)]);
   });
 
   it("rejects a regular user and keeps the street", async () => {
@@ -233,6 +263,50 @@ describe("DELETE /api/calle/:calleId", () => {
 });
 
 describe("favoritos", () => {
+  it("keeps street details unchanged when adding or repeating a favorite", async () => {
+    const { auth } = await loginAs();
+    const calle = await createCalle();
+    const detail = `/api/calle/${calle._id}`;
+    const read = () => api().get(detail).set("Authorization", auth).expect(200);
+    const { body: before } = await read();
+    for (let i = 0; i < 2; i++) {
+      await api().post(`/api/calle/favoritos/${calle._id}`).set("Authorization", auth)
+        .expect(200, { message: "Calle añadida a favoritos" });
+      expect((await read()).body).toEqual(before);
+    }
+  });
+
+  it("rejects a missing street without adding a favorite (S2)", async () => {
+    const { user, auth } = await loginAs();
+    const calle = await createCalle();
+    const path = "/api/calle/favoritos";
+    await api().post(`${path}/${calle._id}`).set("Authorization", auth).expect(200);
+    const { body: before } = await api().get(path).set("Authorization", auth).expect(200);
+
+    await api().post(`${path}/${unknownId()}`).set("Authorization", auth).expect(404, '"Calle no encontrada"');
+
+    await api().get(path).set("Authorization", auth).expect(200, before);
+    expect((await User.findById(user._id)).favoritos.map(String)).toEqual([String(calle._id)]);
+  });
+
+  it("a concurrent add and street deletion leave no dangling favorite (S2)", async () => {
+    const { user, auth } = await loginAs();
+    const { auth: admin } = await loginAs({ username: "admin", role: "admin" });
+    const calle = await createCalle();
+    const path = "/api/calle/favoritos";
+
+    const [add] = await Promise.all([
+      api().post(`${path}/${calle._id}`).set("Authorization", auth),
+      api().delete(`/api/calle/${calle._id}`).set("Authorization", admin)
+        .expect(200, '"todo bien, documento borrado"'),
+    ]);
+
+    expect([200, 404]).toContain(add.status);
+    expect(add.body).toEqual(add.status === 200 ? { message: "Calle añadida a favoritos" } : "Calle no encontrada");
+    await api().get(path).set("Authorization", auth).expect(200, []);
+    expect((await User.findById(user._id)).favoritos).toEqual([]);
+  });
+
   it("adds a favorite once, lists it and removes it", async () => {
     const { user, auth } = await loginAs();
     const calle = await createCalle();
