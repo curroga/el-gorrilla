@@ -47,6 +47,7 @@ sequenceDiagram
     end
 ```
 
+- El login busca el `username` recortado: el esquema tiene `trim` y Mongoose lo aplica también a la consulta, así que `" pepe"` entra como `pepe` (test "trims the username").
 - El `role` del body se ignora (`routes/auth.routes.js:POST /signup` solo pasa `username`, `email`, `password`).
 - La comprobación previa (`findOne`) no basta ante dos registros a la vez; el índice único resuelve la carrera (tests "two simultaneous signups with the same username" y "parallel signups with the same email (any case)").
 - Cualquier otro error va a `next(error)` y el manejador central responde `500` (`error-handling/index.js`).

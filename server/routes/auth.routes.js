@@ -28,7 +28,8 @@ router.post("/signup", async (req, res, next) => {
   }
 
   // validar formato de correo electrónico
-  const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/g;
+  // el dominio de nivel superior puede tener más de 4 letras (.online, .museum)
+  const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,}$/;
   if (emailRegex.test(email) === false){
     res.status(400).json({ errorMessage: "Debe escribir el email correctamente" })
     return;
@@ -89,6 +90,8 @@ router.post("/login", limitLogin(async (req, res) => {
   }
 
   // buscar al usuario por su username
+  // el esquema tiene trim: Mongoose también recorta el username al buscar,
+  // así que " pepe" encuentra a "pepe" (#12, probado en auth.test.mjs)
   const foundUser = await User.findOne({ username: username })
   if (foundUser === null || !(await bcrypt.compare(password, foundUser.password))) {
     return rejectInvalidCredentials(req, res); // Mismo mensaje para no dar pistas

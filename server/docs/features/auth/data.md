@@ -36,7 +36,7 @@ Colección MongoDB: `users` (modelo `User`, `models/User.model.js`). Las entidad
 |---|---|---|---|---|---|
 | `User._id` | ObjectId | Identificador; va en el token como `_id` | — | — | MongoDB al crear (`routes/auth.routes.js:POST /signup`) |
 | `User.username` | String | Nombre con el que se inicia sesión | Obligatorio ("El nombre de usuario es obligatorio"), único, sin espacios en los extremos (`trim`) | — | `POST /signup` |
-| `User.email` | String | Correo del usuario | Obligatorio, único, se guarda en minúsculas; debe cumplir `emailRegex` de `POST /signup` | — | `POST /signup` |
+| `User.email` | String | Correo del usuario | Obligatorio, único, se guarda en minúsculas; debe cumplir `emailRegex` de `POST /signup` (el dominio de nivel superior admite 2 o más caracteres: `.es`, `.online`, `.museum`) | — | `POST /signup` |
 | `User.password` | String | Hash bcrypt de la contraseña (nunca el texto) | Texto de entrada: mín. 8 caracteres, minúscula, mayúscula y dígito | coste de sal `12` | `POST /signup` (`bcrypt.genSalt(12)`, `bcrypt.hash`) |
 | `User.role` | String (enum) | Rol de autorización | `user`, `admin`; por defecto `user` | — | Por defecto al crear; el registro nunca usa el `role` del cliente. Ningún endpoint lo cambia |
 | `User.favoritos` | [ObjectId → `Calles`] | Calles favoritas del usuario | Ids de calle; sin duplicados al añadir (`$addToSet`) | — | `routes/calle.routes.js:POST /favoritos/:calleId` (`$addToSet`) y `DELETE /favoritos/:calleId` (`$pull`); ver [calles](../calles/README.md) |
