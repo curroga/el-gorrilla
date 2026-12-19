@@ -2,12 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import CuentaNecesaria from '../CuentaNecesaria'
 import { IconoCoche } from '../iconos'
 import SelectorCoche from './SelectorCoche'
+import PreguntaVecinal from './PreguntaVecinal'
+import { reservarPreguntaHuecos, RESPUESTAS_LLEGADA } from '../../utils/avisosMapa'
 import { SimboloEstado } from './SimboloEstado'
 
-export default function FichaCalle({ calle, autenticado, reanudar, alVolver, alAparcar }) {
+const RESPUESTAS_HUECOS = [
+  { texto: 'Ninguno', evento: { tipo: 'huecos_vistos', valor: 'ninguno' } },
+  { texto: '1 o 2', evento: { tipo: 'huecos_vistos', valor: 'pocos' } },
+  { texto: 'Varios', evento: { tipo: 'huecos_vistos', valor: 'varios' } }
+]
+
+export default function FichaCalle({
+  calle, autenticado, usuarioId, reanudar, minutosAviso, recibidaEn, alVolver, alAparcar, refrescar
+}) {
   const titulo = useRef(null)
-  const [cuentaAbierta, setCuentaAbierta] = useState(false)
-  const [selectorAbierto, setSelectorAbierto] = useState(reanudar)
+  const [accion, setAccion] = useState(null)
+  const [selectorAbierto, setSelectorAbierto] = useState(reanudar === 'aparcar')
+  const [preguntarHuecos, setPreguntarHuecos] = useState(false)
   const [confirmado, setConfirmado] = useState(false)
   const { nombre, senal, historico } = calle
   const conSelector = autenticado && selectorAbierto
@@ -19,9 +30,10 @@ export default function FichaCalle({ calle, autenticado, reanudar, alVolver, alA
   const iniciar = () => {
     if (autenticado) {
       setConfirmado(false)
+      setPreguntarHuecos(false)
       setSelectorAbierto(true)
     } else {
-      setCuentaAbierta(true)
+      setAccion('aparcar')
     }
   }
 
@@ -43,17 +55,26 @@ export default function FichaCalle({ calle, autenticado, reanudar, alVolver, alA
       <p role="status">{confirmado ? 'Aparcamiento registrado.' : ''}</p>
       {conSelector ? (
         <SelectorCoche calleId={calle.id} alCancelar={() => setSelectorAbierto(false)}
-          alConfirmar={() => {
-            setSelectorAbierto(false)
-            setConfirmado(true)
-            alAparcar()
+          alConfirmar={(cocheId, aparcadoEn, permitePregunta) => {
+            if (titulo.current) {
+              setSelectorAbierto(false)
+              setConfirmado(true)
+              setPreguntarHuecos(permitePregunta && reservarPreguntaHuecos(usuarioId, minutosAviso, recibidaEn, aparcadoEn))
+            }
+            alAparcar(cocheId)
           }} />
       ) : (
         <button type="button" className="boton boton-primario" onClick={iniciar}>
           <IconoCoche tamano={20} /> Aparcar aquí
         </button>
       )}
-      <CuentaNecesaria abierta={cuentaAbierta} alCerrar={() => setCuentaAbierta(false)} accionPendiente="aparcar" />
+      {autenticado && preguntarHuecos && <PreguntaVecinal calleId={calle.id} pregunta={`¿Viste más sitios libres en ${nombre}?`}
+        opciones={RESPUESTAS_HUECOS} exito="Gracias, tus vecinos lo verán en los próximos minutos"
+        alCerrar={() => setPreguntarHuecos(false)} alEnviar={refrescar} />}
+      <PreguntaVecinal calleId={calle.id} pregunta="¿Fuiste?" opciones={RESPUESTAS_LLEGADA}
+        visible={minutosAviso !== null} pendiente={reanudar} exito="Respuesta registrada."
+        alPedirCuenta={autenticado ? undefined : setAccion} alEnviar={refrescar} />
+      <CuentaNecesaria abierta={accion !== null} alCerrar={() => setAccion(null)} accionPendiente={accion} />
     </section>
   )
 }

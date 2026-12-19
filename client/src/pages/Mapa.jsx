@@ -4,6 +4,8 @@ import { AuthContext } from '../context/auth.context'
 import { getCallesPublicasService } from '../services/calles.service'
 import { callesParaElMapa } from '../utils/disponibilidad'
 import { rutaActual } from '../utils/volverA'
+import { minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
+import AvisosAparcados from '../components/mapa-publico/AvisosAparcados'
 import MapaCalles from '../components/mapa-publico/MapaCalles'
 import HojaCalles from '../components/mapa-publico/HojaCalles'
 import FichaCalle from '../components/mapa-publico/FichaCalle'
@@ -13,10 +15,12 @@ import '../styles/mapa-publico.css'
 const AVISO_CERRADO = 'mapa-aviso-cerrado'
 
 function Mapa() {
-  const { isLoggedIn } = useContext(AuthContext)
+  const { isLoggedIn, user } = useContext(AuthContext)
+  const usuarioId = isLoggedIn ? user?._id : undefined
   const location = useLocation()
   const navigate = useNavigate()
-  const [calles, setCalles] = useState([])
+  const [{ calles, minutos, recibidaEn }, setLectura] = useState({ calles: [], minutos: new Map(), recibidaEn: 0 })
+  const [cochesMovidos, setCochesMovidos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [consulta, setConsulta] = useState(0)
   const [abierta, setAbierta] = useState(false)
@@ -31,14 +35,18 @@ function Mapa() {
   const devolverFoco = useRef(false)
   const calleId = new URLSearchParams(location.search).get('calle')
   const calle = calles.find(({ id }) => id === calleId)
-  const reanudar = Boolean(calle && isLoggedIn && location.state?.accionPendiente === 'aparcar')
+  const pendiente = location.state?.accionPendiente
+  const reanudar = calle && isLoggedIn && (pendiente === 'aparcar'
+    || RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === pendiente)) ? pendiente : null
 
   useEffect(() => {
     const peticion = new AbortController()
     getCallesPublicasService(peticion.signal).then(({ data }) => {
       if (peticion.signal.aborted) return
+      const recibidaEn = Date.now()
       const lista = callesParaElMapa(data)
-      setCalles(lista)
+      const minutos = new Map(data.map((dato) => [dato?._id, minutosDelAviso(dato?.disponibilidad)]))
+      setLectura({ calles: lista, minutos, recibidaEn })
       setEstado('listo')
     }).catch(() => {
       if (!peticion.signal.aborted) setEstado('error')
@@ -47,7 +55,7 @@ function Mapa() {
   }, [consulta])
 
   useEffect(() => {
-    // Solo se retoma la selección. La ficha nunca confirma un aparcamiento desde la navegación.
+    // Solo se retoma la selección, nunca se envía la acción desde la navegación.
     if (reanudar) navigate(rutaActual(location), { replace: true, state: null })
   }, [reanudar, location, navigate])
 
@@ -67,6 +75,10 @@ function Mapa() {
     navigate('/', { replace: true })
   }
   const refrescar = () => setConsulta((valor) => valor + 1)
+  const aparcar = (cocheId) => {
+    setCochesMovidos((coches) => coches.includes(cocheId) ? coches : [...coches, cocheId])
+    refrescar()
+  }
 
   return (
     <section className="portada" aria-labelledby="portada-titulo">
@@ -88,6 +100,7 @@ function Mapa() {
             strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </aside>}
+      {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos} alSalir={refrescar} />}
       <MapaCalles calles={calles} alElegir={elegirCalle} />
       {estado === 'cargando' && <p className="mapa-mensaje" role="status">Cargando calles…</p>}
       {estado === 'error' && <div className="mapa-mensaje">
@@ -100,8 +113,9 @@ function Mapa() {
       {estado === 'listo' && calleId && !calle && <p className="mapa-mensaje" role="status">Esta calle ya no está disponible.</p>}
       {estado === 'listo' && !calles.length && <p className="mapa-mensaje" role="status">Todavía no hay calles disponibles.</p>}
       {calle ? (
-        <FichaCalle key={calle.id} calle={calle} autenticado={isLoggedIn} reanudar={reanudar}
-          alVolver={volver} alAparcar={refrescar} />
+        <FichaCalle key={`${calle.id}:${usuarioId ?? (isLoggedIn ? 'sesion' : 'invitado')}`} calle={calle} autenticado={isLoggedIn}
+          usuarioId={usuarioId} reanudar={reanudar} minutosAviso={minutos.get(calle.id) ?? null}
+          recibidaEn={recibidaEn} alVolver={volver} alAparcar={aparcar} refrescar={refrescar} />
       ) : calles.length > 0 && (
         <HojaCalles calles={calles} abierta={abierta} alternar={() => setAbierta((valor) => !valor)}
           alElegir={elegirCalle} controlRef={controlRef} />
