@@ -4,10 +4,6 @@
 /.engram/
 /.atl/
 
-# Temporary legacy checkouts: remove after T8
-/el-gorrilla-client/
-/el-gorrilla-server/
-
 # Dependencies
 node_modules/
 
