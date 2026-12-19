@@ -1,11 +1,12 @@
-.App {
-  /* Transición (fase 1): las pantallas antiguas usan colores fijos pensados para fondo
-     claro. Hasta que T7-T10 las rediseñen con los tokens, se quedan siempre en claro
-     aunque el tema efectivo sea oscuro, para que su texto no desaparezca. */
-  color-scheme: light;
-  min-height: 100vh;
-  background-color: var(--paleta-crema);
-  color: var(--paleta-tinta);
+/* Transición (fase 1): las pantallas antiguas usan colores fijos pensados para fondo
+   claro. Hasta que T8-T10 las rediseñen con los tokens, se quedan siempre en claro aunque
+   el tema efectivo sea oscuro, para que su texto no desaparezca. Solo afecta a lo que va
+   dentro de <PantallaAntigua> (src/components/PantallaAntigua.jsx); tokens.css le da los
+   valores del tema claro. La barra de la app, el mapa, Entrar y Crear cuenta siguen el tema. */
+.pantalla-antigua {
+  min-height: 100%;
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
 }
 .spinner {
   display: flex;

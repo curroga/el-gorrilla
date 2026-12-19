@@ -66,3 +66,83 @@
 .boton-primario:hover {
   background: var(--color-accion-hover);
 }
+
+.boton-primario:disabled {
+  background: var(--color-accion);
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.boton-secundario {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde-fuerte);
+}
+
+.boton-secundario:hover {
+  background: var(--color-superficie-hundida);
+}
+
+.boton-texto {
+  background: none;
+  color: var(--color-enlace);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.boton-ancho {
+  width: 100%;
+}
+
+/* Entrar y Crear cuenta (/login, /signup): siguen el tema */
+.pagina-sesion {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--espacio-6) var(--espacio-4) var(--espacio-8);
+}
+
+.formulario-intro {
+  margin: calc(-1 * var(--espacio-2)) 0 0;
+  color: var(--color-texto-secundario);
+}
+
+.campo-ayuda {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+/* Error: icono + borde + texto, no solo color */
+.formulario-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: var(--espacio-3);
+  border: 1px solid var(--estado-completo);
+  border-left-width: 4px;
+  border-radius: var(--radio-sm);
+  background: var(--color-tarjeta);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.formulario-error svg {
+  flex: none;
+  color: var(--estado-completo);
+}
+
+.formulario-pie {
+  margin: 0;
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.formulario-pie a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
+  color: var(--color-enlace);
+  font-weight: 700;
+}
