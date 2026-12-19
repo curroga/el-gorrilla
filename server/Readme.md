@@ -67,6 +67,8 @@ A continuación se detallan los endpoints disponibles.
 | `DELETE` | `/:calleId/coches/:cocheId` | Quita un coche de una calle (liberar). El dueño o un admin. Si es el dueño y el coche estaba ahí, guarda un evento `hueco_libre`. | **Sí**                 | No         |
 | `POST`   | `/:calleId/eventos`         | Aviso de un vecino: `{tipo:"huecos_vistos", valor:"ninguno"\|"pocos"\|"varios"}` o `{tipo:"habia_sitio"\|"no_habia_sitio"}`. `201` con el evento; `400` con otro tipo (incluidos `aparcado` y `hueco_libre`) o un `valor` no válido; `404` si la calle no existe; `429` `{errorMessage: "Ya has avisado hace poco en esta calle"}` si el mismo usuario envió el mismo tipo en esa calle en los últimos 10 min (no se guarda nada). | **Sí**                 | No         |
 
+En `GET /`, `GET /:calleId` y `GET /favoritos`, cada usuario recibe sus propios coches aparcados. Solo un administrador recibe además coches ajenos: `{ _id, modelo, color?, matriculaParcial }`, sin propietario ni matrícula completa. `matriculaParcial` empieza por `•••` y solo añade los dos últimos caracteres si la matrícula tiene más de dos. El `_id` permite retirarlo. La proyección no cambia los contadores de ocupación.
+
 ### Coches (`/api/car`)
 
 | Método   | Ruta      | Descripción                         | Requiere Autenticación |

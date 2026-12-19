@@ -101,6 +101,12 @@ function CallesDetails() {
   };
 
   const cerrarBorrado = () => setShowDeleteConfirm(false);
+  const esPropio = (car) => Boolean(user?._id && car.owner === user._id);
+  const coches = details.coches ?? [];
+  const cochesPropios = coches.filter(esPropio);
+  const cochesVisibles = isAdminIn
+    ? coches.filter((car) => esPropio(car) || typeof car.matriculaParcial === "string")
+    : cochesPropios;
 
   return (
     <div className="calles-pagina">
@@ -162,14 +168,15 @@ function CallesDetails() {
                 </div>
               )}
             </dl>
-            {details.coches?.length > 0 && (
+            {cochesVisibles.length > 0 && (
               <>
                 <h3>Coches aparcados</h3>
                 <ul className="calles-lista">
-                  {details.coches.map((car) => (
+                  {cochesVisibles.map((car) => (
                     <li key={car._id} className="calles-coche">
-                      {car.modelo}
-                      {car.owner === user?._id && <span className="count-badge">Tu coche</span>}
+                      {esPropio(car) ? (
+                        <>{car.modelo}<span className="count-badge">Tu coche</span></>
+                      ) : [car.modelo, car.color, car.matriculaParcial].filter(Boolean).join(" · ")}
                     </li>
                   ))}
                 </ul>
@@ -177,12 +184,12 @@ function CallesDetails() {
             )}
           </section>
 
-          <CarListNombre calleId={calleId} actualizar={getData} cochesAparcados={details.coches} />
+          <CarListNombre calleId={calleId} actualizar={getData} cochesAparcados={cochesPropios} />
         </div>
 
         <section className="calles-tarjeta">
           <h2>Ubicación</h2>
-          <MapViewDetails detalles={details} />
+          <MapViewDetails detalles={details} cochesPropios={cochesPropios} />
         </section>
       </div>
     </div>

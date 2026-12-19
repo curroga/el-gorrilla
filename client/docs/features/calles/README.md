@@ -17,7 +17,7 @@ status: current
 Listado y mapa privados de calles con su capacidad, detalle de una calle, favoritos, aparcar y retirar coches propios y, para administradores, crear, editar y borrar calles. El modelo de datos, el cálculo de ocupación y la lógica de aparcamiento viven en el servidor: [calles](../../../../server/docs/features/calles/README.md) y [aparcamiento](../../../../server/docs/features/aparcamiento/README.md). Los términos (calle, plaza, ocupados externos…) están en el [glosario del servidor](../../../../server/docs/glossary.md).
 
 - Ver todas las calles en una lista filtrable y, opcionalmente, en un mapa.
-- Ver el detalle de una calle: capacidad, coches registrados como aparcados y ubicación.
+- Ver el detalle de una calle: capacidad, coches propios aparcados y ubicación. El administrador ve además el modelo, color y matrícula parcial de los coches ajenos aparcados.
 - Marcar o desmarcar una calle como favorita.
 - Aparcar un coche propio en la calle o retirarlo.
 - (Admin) Crear una calle en un asistente de dos pasos, editarla o borrarla.
@@ -30,7 +30,7 @@ Todas son privadas (`IsPrivate`, `src/App.js`). La capacidad describe la calle, 
 |---|---|---|---|---|
 | `/calles` | Lista de calles | Tarjetas con capacidad; buscador; botón «Ver mapa»; botón «Añadir calle» solo si `isAdminIn` | `GET /calle` | `src/pages/calles/CallesList.jsx` |
 | modal en `/calles` | Asistente «Añadir calle» (admin) | Paso 1 nombre y capacidad, paso 2 ubicación en el mapa | `POST /calle` | `src/components/calles/AddCalles.jsx` |
-| `/calles/:calleId/details` | Detalle | Capacidad, ajuste de coches externos solo para admin, coches aparcados («Tu coche» si `owner === user._id`), botón de favorito, mis vehículos con «Aparcar»/«Retirar», mapa; «Editar» y «Eliminar» solo si `isAdminIn` | `GET /calle/:calleId`, `GET /calle/favoritos`, `POST`/`DELETE /calle/favoritos/:calleId`, `DELETE /calle/:calleId`, `GET /car`, `POST`/`DELETE /calle/:calleId/coches/:cocheId` | `src/pages/calles/CallesDetails.jsx`, `src/components/cars/CarListNombre.jsx` |
+| `/calles/:calleId/details` | Detalle | Capacidad, ajuste de coches externos solo para admin, coches propios («Tu coche») y, solo para admin, modelo, color y matrícula parcial de ajenos, botón de favorito, mis vehículos con «Aparcar»/«Retirar», mapa; «Editar» y «Eliminar» solo si `isAdminIn` | `GET /calle/:calleId`, `GET /calle/favoritos`, `POST`/`DELETE /calle/favoritos/:calleId`, `DELETE /calle/:calleId`, `GET /car`, `POST`/`DELETE /calle/:calleId/coches/:cocheId` | `src/pages/calles/CallesDetails.jsx`, `src/components/cars/CarListNombre.jsx` |
 | `/calles/:calleId/edit` | Edición (admin; la ruta no comprueba el rol en el cliente) | Nombre, nº de aparcamientos, «Ocupados por coches fuera de la app» y marcador arrastrable o selección con el centro del mapa | `GET /calle/:calleId`, `PATCH /calle/:calleId` con `{ name, numAparcamientos, ocupadosExternos, positionMarker }` | `src/pages/calles/CallesEdit.jsx` |
 | pestaña en `/profile` | Calles favoritas | Lista enlazada a cada detalle | `GET /calle/favoritos` | `src/components/calles/ListaFavoritos.jsx` |
 
@@ -85,7 +85,7 @@ flowchart TB
 | `MapView` | Un marcador por calle con nombre y capacidad; centro fijo `[37.17913079459059, -5.775956770000562]`, zoom 14. | `src/components/maps/MapView.jsx` |
 | `MapWithClickable` | Clic en el mapa o «Usar el centro del mapa» → `updatePosition([lat, lng])`; muestra las calles existentes. | `src/components/maps/MapWithClickable.jsx`, `src/components/maps/MapaCalle.jsx` |
 | `CallesDetails` | Detalle, favorito (`isFavorite` calculado buscando `calleId` en `GET /calle/favoritos`), borrado con confirmación y capacidad. | `src/pages/calles/CallesDetails.jsx` |
-| `CarListNombre` | Lista los coches del usuario (`GET /car`); un coche está «Aquí» si su `_id` está en `details.coches`. «Aparcar» / «Retirar» llaman al servicio y refrescan el detalle con `actualizar` (= `CallesDetails.getData`). | `src/components/cars/CarListNombre.jsx:handleAparcar`, `handleQuitar` |
+| `CarListNombre` | Lista los coches del usuario (`GET /car`); un coche está «Aquí» si su `_id` está en la lista de coches propios aparcados que pasa `CallesDetails`. «Aparcar» / «Retirar» llaman al servicio y refrescan el detalle con `actualizar` (= `CallesDetails.getData`). | `src/components/cars/CarListNombre.jsx:handleAparcar`, `handleQuitar` |
 | `MapViewDetails` | Mapa centrado en `positionMarker`, zoom 17; el popup lista los coches del usuario aparcados ahí. | `src/components/maps/MapViewDetails.jsx` |
 | `CallesEdit` | Formulario de edición; envía `ocupadosExternos` y no `numOcupados`/`numLibres` («ocupados y libres los calcula el servidor», comentario en `handleUpdate`). | `src/pages/calles/CallesEdit.jsx:handleUpdate` |
 | `MapWithDrag` | Marcador arrastrable o selección con el centro del mapa; ambas actualizan `coordinates`. | `src/components/maps/MapWithDrag.jsx:handleDragMarker` |

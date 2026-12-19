@@ -16,7 +16,7 @@ describe("authentication on /api/calle", () => {
 });
 
 describe("GET /api/calle", () => {
-  it("lists every street with its cars populated", async () => {
+  it("lists every street with the viewer’s own cars populated", async () => {
     const { user, auth } = await loginAs();
     const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", color: "rojo", owner: user._id });
     await createCalle({ coches: [car._id] });
@@ -27,6 +27,61 @@ describe("GET /api/calle", () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0]).toMatchObject({ name: "Gran Vía", numAparcamientos: 10, numOcupados: 1, numLibres: 9 });
     expect(res.body[0].coches[0]).toMatchObject({ modelo: "Ibiza", matricula: "1234ABC" });
+  });
+});
+
+describe("parked-car privacy on private streets (S2)", () => {
+  it.each(["list", "detail", "favorites"])("projects parked cars for the current viewer on %s", async (route) => {
+    const { user, auth } = await loginAs();
+    const { user: adminUser, auth: admin } = await loginAs({ username: "admin1", role: "admin" });
+    const cars = await Cars.create([
+      { owner: user._id, modelo: "Ibiza", color: "Rojo", matricula: "1234ABC", aparcadoDesde: new Date(), parkVersion: 1 },
+      { owner: user._id, modelo: "León", color: "Azul", matricula: "ZX" },
+      { owner: user._id, modelo: "Polo", color: "Verde", matricula: "Q" },
+      { owner: adminUser._id, modelo: "Clio", color: "Blanco", matricula: "5678DEF" },
+    ]);
+    const calle = await createCalle({ coches: [...cars.map(c => c._id), unknownId()], ocupadosExternos: 2 });
+    const streetPath = `/api/calle/${calle._id}`;
+    const path = route === "detail" ? streetPath : route === "favorites" ? "/api/calle/favoritos" : "/api/calle";
+    if (route === "favorites") {
+      for (const viewer of [auth, admin]) {
+        await api().post(`/api/calle/favoritos/${calle._id}`).set("Authorization", viewer)
+          .expect(200, { message: "Calle añadida a favoritos" });
+      }
+    }
+    const read = async (viewer) => {
+      const { body } = await api().get(path).set("Authorization", viewer).expect(200);
+      if (route === "detail") return body;
+      expect(body).toHaveLength(1);
+      return body[0];
+    };
+    const full = ({ _id, owner, modelo, color, matricula, createdAt, updatedAt, __v }) => ({
+      _id: String(_id), owner: String(owner), modelo, color, matricula,
+      createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString(), __v,
+    });
+    const occupied = route === "favorites" ? 7 : 6;
+    const counts = { _id: String(calle._id), ocupadosExternos: 2, numOcupados: occupied, numLibres: 10 - occupied };
+    const ownStreet = await read(auth);
+    const adminStreet = await read(admin);
+
+    expect(ownStreet).toMatchObject(counts);
+    expect(ownStreet.coches).toEqual(cars.slice(0, 3).map(full));
+    expect(adminStreet).toMatchObject(counts);
+    expect(adminStreet.coches).toEqual([
+      { _id: String(cars[0]._id), modelo: "Ibiza", color: "Rojo", matriculaParcial: "•••BC" },
+      { _id: String(cars[1]._id), modelo: "León", color: "Azul", matriculaParcial: "•••" },
+      { _id: String(cars[2]._id), modelo: "Polo", color: "Verde", matriculaParcial: "•••" },
+      full(cars[3]),
+    ]);
+
+    await User.updateOne({ _id: adminUser._id }, { role: "user" });
+    const demotedStreet = await read(admin);
+    expect(demotedStreet).toMatchObject(counts);
+    expect(demotedStreet.coches).toEqual([full(cars[3])]);
+    await User.deleteOne({ _id: adminUser._id });
+    await api().get(path).set("Authorization", admin)
+      .expect(401, { errorMessage: "Token no valido o no hay token" });
+    expect(await read(auth)).toEqual(ownStreet);
   });
 });
 

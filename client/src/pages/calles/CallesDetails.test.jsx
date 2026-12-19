@@ -34,13 +34,14 @@ vi.mock('../../components/cars/CarListNombre', () => ({
   )
 }))
 
-// Mock MapViewDetails component
-vi.mock('../../components/maps/MapViewDetails', () => ({
-  default: ({ detalles }) => (
-    <div data-testid="map-view-details">
-      Map for {detalles?.name}
-    </div>
-  )
+// Exercise the real map popup without Leaflet.
+vi.mock('../../components/maps/MapaCalle', () => ({
+  default: ({ children }) => <div data-testid="map-view-details">{children}</div>,
+  iconoCalle: {}
+}))
+vi.mock('react-leaflet', () => ({
+  Marker: ({ children }) => children,
+  Popup: ({ children }) => children
 }))
 
 import {
@@ -298,14 +299,30 @@ describe('CallesDetails', () => {
     })
   })
 
-  it('shows "Tu coche" badge for user\'s own cars', async () => {
-    getCallesDetailsService.mockResolvedValue({ data: mockCalleWithCars })
+  it('shows only its own car, including in the popup and parking controls, for a regular user', async () => {
+    const [propio] = mockCalleWithCars.coches
+    getCallesDetailsService.mockResolvedValue({ data: { ...mockCalle, coches: [propio] } })
+    render(<CallesDetails />, { authContext: { isLoggedIn: true, isAdminIn: false, user: mockUser } })
 
+    expect(await screen.findByText('Tu coche')).toBeInTheDocument()
+    expect(screen.getByTestId('map-view-details')).toHaveTextContent(`Tus coches:${propio.modelo}`)
+    expect(screen.getByTestId('car-list-nombre')).toHaveTextContent('Parked: 1')
+  })
+
+  it('shows only the projected fields of other cars to an admin and keeps own-car controls separate', async () => {
+    const [propio] = mockCalleWithCars.coches
+    const coches = [propio,
+      { _id: 'car2', modelo: 'Ford Focus', color: 'Rojo', matriculaParcial: '•••EF' },
+      { _id: 'car3', modelo: 'Seat León', color: 'Azul', matriculaParcial: '•••' }]
+    getCallesDetailsService.mockResolvedValue({ data: { ...mockCalle, coches } })
     render(<CallesDetails />)
 
-    await waitFor(() => {
-      expect(screen.getByText('Tu coche')).toBeInTheDocument()
-    })
+    expect(await screen.findByText('Ford Focus · Rojo · •••EF')).toBeInTheDocument()
+    expect(screen.getByText('Seat León · Azul · •••')).toBeInTheDocument()
+    expect(screen.getAllByText('Tu coche')).toHaveLength(1)
+    expect(screen.getByTestId('map-view-details')).toHaveTextContent(`Tus coches:${propio.modelo}`)
+    expect(screen.getByTestId('map-view-details')).not.toHaveTextContent(/Ford Focus|Seat León/)
+    expect(screen.getByTestId('car-list-nombre')).toHaveTextContent('Parked: 1')
   })
 
   it('renders map component with correct details', async () => {
@@ -315,7 +332,7 @@ describe('CallesDetails', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('map-view-details')).toBeInTheDocument()
-      expect(screen.getByText('Map for Calle Test')).toBeInTheDocument()
+      expect(screen.getByTestId('map-view-details')).toHaveTextContent('Calle Test')
     })
   })
 
