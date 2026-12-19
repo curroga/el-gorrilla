@@ -1,113 +1,90 @@
-import React from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getCallesDetailsService, updateCallesService } from '../../services/calles.service'
 import MapWithDrag from '../../components/maps/MapWithDrag'
-
-
-import { ClimbingBoxLoader } from "react-spinners"
-
-import '../../styles/formulario.css'
-
+import '../../styles/calles.css'
 
 function CallesEdit() {
- 
-
   const { calleId } = useParams()
   const navigate = useNavigate()
 
-  const [ nameInput, setNameInput] = useState("")
-  const [ numAparcamientosInput, setNumAparcamientosInput] = useState(0)
-  const [ ocupadosExternosInput, setOcupadosExternosInput] = useState(0)
-  const [isFetching, setIsFetching] = useState(true) 
-  const [ coordinates, setCoordinates ] = useState([0, 0])
-
-  console.log(coordinates)
-  
-  //const [ positionMarkerInput, setPositionMarkerInput] = useState(0) //! Preguntar
+  const [nameInput, setNameInput] = useState('')
+  const [numAparcamientosInput, setNumAparcamientosInput] = useState(0)
+  const [ocupadosExternosInput, setOcupadosExternosInput] = useState(0)
+  const [isFetching, setIsFetching] = useState(true)
+  const [coordinates, setCoordinates] = useState([0, 0])
 
   useEffect(() => {
-    getData()     
+    getData()
   }, [])
 
-  const getData = async () => {
+  async function getData() {
     try {
-      const response = await getCallesDetailsService(calleId)
-      console.log(response.data)
-      setNameInput(response.data.name)
-      setNumAparcamientosInput(response.data.numAparcamientos)
-      setOcupadosExternosInput(response.data.ocupadosExternos ?? 0)
-      setCoordinates(response.data.positionMarker)
+      const { data } = await getCallesDetailsService(calleId)
+      setNameInput(data.name)
+      setNumAparcamientosInput(data.numAparcamientos)
+      setOcupadosExternosInput(data.ocupadosExternos ?? 0)
+      setCoordinates(data.positionMarker)
       setIsFetching(false)
-
     } catch (error) {
-      console.log(error) 
-      navigate("/error")
+      console.log(error)
+      navigate('/error')
     }
   }
 
-  const nameChange = (e) => setNameInput(e.target.value)
-  const numAparcamientosChange = (e) => setNumAparcamientosInput(e.target.value)
-  const ocupadosExternosChange = (e) => setOcupadosExternosInput(e.target.value)
-  
-
-  const handleUpdate = async (event)=>{
+  async function handleUpdate(event) {
     event.preventDefault()
     try {
-      const updateCalle = {
+      await updateCallesService(calleId, {
         name: nameInput,
         numAparcamientos: numAparcamientosInput,
-        // ocupados y libres los calcula el servidor; solo se envía el ajuste
         ocupadosExternos: ocupadosExternosInput,
         positionMarker: coordinates
-      }
-
-      await updateCallesService(calleId, updateCalle)
+      })
       navigate(`/calles/${calleId}/details`)
-      
-    } catch (error) {
-      navigate("/error")
+    } catch {
+      navigate('/error')
     }
-
   }
 
-  if (isFetching === true){ 
-    return(
-       <div className="App">  
-        <div className="spinner">
-          <ClimbingBoxLoader size={25} color={"#36d7b7"} />
-        </div>
-      </div>
-    )
+  if (isFetching) {
+    return <div className="calles-pagina"><p role="status">Cargando calle…</p></div>
   }
-
 
   return (
-    <div className='calles-container-body'>
-
-      <form className="formulario">
-        <h3 className="formulario-titulo">Edita la calle</h3>
-        <div className="campo">
-          <label className="campo-etiqueta" htmlFor="calle-nombre">Nombre:</label>
-          <input id="calle-nombre" className="campo-entrada" value={nameInput} type="text" name='name' onChange={nameChange} />
+    <div className="calles-pagina">
+      <header className="calles-cabecera">
+        <h1>Edita la calle</h1>
+        <Link className="calles-boton" to={`/calles/${calleId}/details`}>Volver al detalle</Link>
+      </header>
+      <form className="calles-formulario" onSubmit={handleUpdate} noValidate>
+        <div className="calles-columnas">
+          <section className="calles-tarjeta">
+            <h2>Datos de la calle</h2>
+            <div className="calles-campo">
+              <label htmlFor="calle-nombre">Nombre:</label>
+              <input id="calle-nombre" value={nameInput} name="name" onChange={(event) => setNameInput(event.target.value)} />
+            </div>
+            <div className="calles-campo">
+              <label htmlFor="calle-num-aparcamientos">Nº Aparcamientos:</label>
+              <input id="calle-num-aparcamientos" value={numAparcamientosInput} type="number" name="numAparcamientos" aria-describedby="calle-capacidad-ayuda" onChange={(event) => setNumAparcamientosInput(event.target.value)} />
+              <small id="calle-capacidad-ayuda">Capacidad de la calle, no disponibilidad.</small>
+            </div>
+            <div className="calles-campo">
+              <label htmlFor="calle-ocupados-externos">Ocupados por coches fuera de la app:</label>
+              <input id="calle-ocupados-externos" value={ocupadosExternosInput} type="number" min="0" step="1" name="ocupadosExternos" onChange={(event) => setOcupadosExternosInput(event.target.value)} />
+            </div>
+          </section>
+          <section className="calles-tarjeta">
+            <h2>Ubicación</h2>
+            <p>Arrastra el marcador para cambiar la ubicación de la calle.</p>
+            <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates} />
+          </section>
         </div>
-
-        <div className="campo">
-          <label className="campo-etiqueta" htmlFor="calle-num-aparcamientos">Nº Aparcamientos:</label>
-          <input id="calle-num-aparcamientos" className="campo-entrada" value={numAparcamientosInput} type="number" name='numAparcamientos' onChange={numAparcamientosChange} />
+        <div className="calles-acciones">
+          <button type="submit" className="calles-boton principal">Editar Calle</button>
         </div>
-
-        <div className="campo">
-          <label className="campo-etiqueta" htmlFor="calle-ocupados-externos">Ocupados por coches fuera de la app:</label>
-          <input id="calle-ocupados-externos" className="campo-entrada" value={ocupadosExternosInput} type="number" min="0" step="1" name='ocupadosExternos' onChange={ocupadosExternosChange} />
-        </div>
-
-        <button type="button" className="boton boton-primario" onClick={handleUpdate}>Editar Calle</button>
-
       </form>
-      <div>        
-        <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates} />  
-      </div>
     </div>
   )
 }
