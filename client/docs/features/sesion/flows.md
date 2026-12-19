@@ -11,6 +11,7 @@ sources:
   - src/pages/Signup.jsx
   - src/services/auth.service.js
   - src/services/config.service.js
+  - src/hooks/useCargaLista.js
 status: current
 ---
 
@@ -82,4 +83,6 @@ Código: `src/components/Login.jsx:handleLogin` y `src/pages/Signup.jsx:handleSi
 
 ## Salir
 
-`src/components/shell/AppShell.jsx:handleLogout` borra `authToken`, llama a `authenticaUser()` sin token, cierra el menú y navega a `/`. No llama a un endpoint de revocación: el token sigue siendo válido en el servidor hasta que caduque.
+«Salir» en el menú usa `cerrarSesion` (`src/context/auth.context.js`) para borrar `authToken` y llamar a `authenticaUser()` sin token. `AppShell` cierra el menú y navega a `/`. No se llama a un endpoint de revocación: el token sigue siendo válido en el servidor hasta que caduque.
+
+Al cargar las listas privadas de calles, coches o calles favoritas, un 401 cierra la sesión del mismo modo si el token no ha cambiado desde que empezó la petición. `IsPrivate` abre `/login` y permite volver a la ruta anterior tras entrar. Si el token ha cambiado antes de la respuesta, el 401 no cierra la sesión nueva: aparece el error de carga con «Reintentar».

@@ -1,7 +1,9 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AuthContext } from '../../context/auth.context'
 import { getAllCallesService } from '../../services/calles.service'
+import useCargaLista from '../../hooks/useCargaLista'
+import EstadoCargaLista from '../../components/EstadoCargaLista'
 import AddCalles from '../../components/calles/AddCalles'
 import DialogoCalle from '../../components/calles/DialogoCalle'
 import Search from '../../components/calles/Search'
@@ -11,31 +13,16 @@ import '../../styles/calles.css'
 
 function CallesList() {
   const { isAdminIn } = useContext(AuthContext)
-  const [list, setList] = useState([])
+  const { lista, estado, cargar } = useCargaLista(getAllCallesService)
   const [query, setQuery] = useState('')
-  const [isFetching, setIsFetching] = useState(true)
   const [mostrarAddCalles, setMostrarAddCalles] = useState(false)
   const [mostrarMapa, setMostrarMapa] = useState(false)
+  const estadoCarga = <EstadoCargaLista estado={estado} mensajeCarga="Cargando calles…"
+    mensajeError="No se han podido cargar las calles." reintentar={cargar} />
 
-  useEffect(() => {
-    getData()
-  }, [])
+  if (!lista) return <div className="calles-pagina">{estadoCarga}</div>
 
-  async function getData() {
-    try {
-      const response = await getAllCallesService()
-      setList(response.data)
-      setIsFetching(false)
-    } catch (error) {
-      console.log(error)
-    }
-  }
-
-  if (isFetching) {
-    return <div className="calles-pagina"><p role="status">Cargando calles…</p></div>
-  }
-
-  const filterList = list.filter((calle) => calle.name.startsWith(query))
+  const filterList = lista.filter((calle) => calle.name.startsWith(query))
   const cerrarAlta = () => setMostrarAddCalles(false)
 
   return (
@@ -67,10 +54,12 @@ function CallesList() {
             <h2 id="calles-titulo-alta">Añadir calle</h2>
             <button type="button" className="calles-boton" onClick={cerrarAlta}>Cerrar</button>
           </div>
-          <AddCalles actualizarLista={getData} detalles={filterList} />
+          <AddCalles actualizarLista={cargar} detalles={filterList} />
+          {estadoCarga}
         </DialogoCalle>
       )}
 
+      {!mostrarAddCalles && estadoCarga}
       <div className={mostrarMapa ? 'calles-columnas' : undefined}>
         <section className="calles-tarjeta">
           <div className="calles-lista-cabecera">

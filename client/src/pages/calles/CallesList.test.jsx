@@ -1,13 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { forwardRef } from 'react'
 import { simularDialogoNativo } from './simularDialogoNativo.test-utils'
-import { fireEvent, render, screen, within } from '../../test/utils'
+import { fireEvent, render, renderListaPrivada, screen, within } from '../../test/utils'
+import { loginService, verifyService } from '../../services/auth.service'
 import { getAllCallesService, createCallesService, getCallesDetailsService, getCallesFavoritas, updateCochesEnCallesService } from '../../services/calles.service'
 import { getAllCarsService } from '../../services/cars.service'
 import CallesDetails from './CallesDetails'
 import CallesList from './CallesList'
 
+vi.mock('../../services/auth.service', () => ({ loginService: vi.fn(), verifyService: vi.fn() }))
 vi.mock('../../services/calles.service', () => ({
   getAllCallesService: vi.fn(),
   createCallesService: vi.fn(),
@@ -45,6 +47,45 @@ describe('private street management', () => {
     getCallesDetailsService.mockResolvedValue({ data: fullStreet })
     getCallesFavoritas.mockResolvedValue({ data: [] })
     getAllCarsService.mockResolvedValue({ data: [car] })
+  })
+
+  afterEach(() => localStorage.removeItem('authToken'))
+
+  it('S1: muestra un fallo de calles y permite reintentar en la misma página', async () => {
+    localStorage.setItem('authToken', 'sesion-de-prueba')
+    getAllCallesService.mockRejectedValueOnce({ response: { status: 500 } })
+    render(<CallesList />, { authContext: member, route: '/calles' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar las calles.')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(getAllCallesService).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('authToken')).toBe('sesion-de-prueba')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('link', { name: /Calle Relator/ })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(window.location.pathname).toBe('/calles')
+    expect(getAllCallesService).toHaveBeenCalledTimes(2)
+  })
+
+  it('S1: el 401 de calles cierra sesión y Entrar recupera la ruta completa', async () => {
+    localStorage.setItem('authToken', 'sesion-caducada')
+    verifyService.mockResolvedValue({ data: member.user })
+    loginService.mockResolvedValue({ data: { authToken: 'sesion-nueva' } })
+    getAllCallesService.mockRejectedValueOnce({ response: { status: 401 } })
+    renderListaPrivada(<CallesList />, '/calles?origen=prueba#lista')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
+    expect(localStorage.getItem('authToken')).toBeNull()
+    expect(window.location.pathname).toBe('/login')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(getAllCallesService).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'usuario-de-prueba' } })
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'clave-ficticia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('link', { name: /Calle Relator/ })).toBeVisible()
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/calles?origen=prueba#lista')
+    expect(localStorage.getItem('authToken')).toBe('sesion-nueva')
   })
 
   it('keeps street links, prefix search and map for members without implying exact availability', async () => {

@@ -1,9 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AddCars from './AddCars'
 import InfoCard from './InfoCard'
 import { IconoCerrar, IconoCoche, IconoMas } from '../iconos'
 import { updateCarsService, deleteCarsService, getAllCarsService } from '../../services/cars.service'
+import useCargaLista from '../../hooks/useCargaLista'
+import EstadoCargaLista from '../EstadoCargaLista'
 import '../../styles/formulario.css'
 import '../../styles/cars.css'
 
@@ -11,22 +13,11 @@ function CarList({ enPerfil = false }) {
   const navigate = useNavigate()
   const dialogo = useRef(null)
   const tituloDialogo = useId()
-  const [list, setList] = useState([])
-  const [isFetching, setIsFetching] = useState(true)
+  const { lista: list, setLista: setList, estado, cargar } = useCargaLista(getAllCarsService)
   const [mostrarAddCars, setMostrarAddCars] = useState(false)
   const Titulo = enPerfil ? 'h2' : 'h1'
-
-  const getData = async () => {
-    try {
-      const response = await getAllCarsService()
-      setList(response.data)
-      setIsFetching(false)
-    } catch (error) {
-      console.error(error)
-    }
-  }
-
-  useEffect(() => { getData() }, [])
+  const estadoCarga = <EstadoCargaLista estado={estado} mensajeCarga="Cargando vehículos…"
+    mensajeError="No se han podido cargar tus vehículos." reintentar={cargar} />
 
   useLayoutEffect(() => {
     if (!mostrarAddCars) return undefined
@@ -63,9 +54,9 @@ function CarList({ enPerfil = false }) {
       <header className="coches-cabecera">
         <div>
           <Titulo>{enPerfil ? 'Mis Vehículos' : 'Mis coches'}</Titulo>
-          {!isFetching && <p>Vehículos registrados: {list.length}</p>}
+          {list && <p>Vehículos registrados: {list.length}</p>}
         </div>
-        {!isFetching && (
+        {list && (
           <button type="button" className="boton boton-primario" onClick={abrir} aria-haspopup="dialog">
             <IconoMas tamano={20} /> Agregar Vehículo
           </button>
@@ -84,13 +75,13 @@ function CarList({ enPerfil = false }) {
               <IconoCerrar />
             </button>
           </div>
-          <AddCars actualizarLista={getData} />
+          <AddCars actualizarLista={cargar} />
+          {estadoCarga}
         </dialog>
       )}
 
-      {isFetching ? (
-        <p role="status">Cargando vehículos…</p>
-      ) : list.length === 0 ? (
+      {!mostrarAddCars && estadoCarga}
+      {list && (list.length === 0 ? (
         <div className="coches-vacio">
           <IconoCoche />
           <p>No tienes vehículos registrados</p>
@@ -106,7 +97,7 @@ function CarList({ enPerfil = false }) {
             </li>
           ))}
         </ul>
-      )}
+      ))}
     </section>
   )
 }

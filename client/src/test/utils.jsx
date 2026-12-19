@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react'
-import { BrowserRouter, MemoryRouter } from 'react-router-dom'
-import { AuthContext } from '../context/auth.context'
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AuthContext, AuthWrapper } from '../context/auth.context'
+import IsPrivate from '../components/IsPrivate'
+import Login from '../components/Login'
 import { ThemeWrapper } from '../context/theme.context'
 import { mockUser } from './mocks/handlers'
 
@@ -50,6 +52,18 @@ export function renderWithProviders(
     ...render(ui, { wrapper: Wrapper, ...renderOptions }),
     authContext
   }
+}
+
+// Recorre el mismo límite privado y formulario que usa la aplicación.
+export function renderListaPrivada(lista, route) {
+  return renderWithProviders(
+    <AuthWrapper>
+      <Routes>
+        <Route path={route.split(/[?#]/)[0]} element={<IsPrivate>{lista}</IsPrivate>} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </AuthWrapper>, { route }
+  )
 }
 
 // Re-export everything from testing-library

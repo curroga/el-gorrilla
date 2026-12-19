@@ -1,9 +1,11 @@
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, screen, within } from '../../test/utils'
+import { fireEvent, render, renderListaPrivada, screen, within } from '../../test/utils'
+import { verifyService } from '../../services/auth.service'
 import { simularDialogoNativo } from '../../pages/calles/simularDialogoNativo.test-utils'
 import { createCarsService, deleteCarsService, getAllCarsService, updateCarsService } from '../../services/cars.service'
 import CarList from './CarList'
 
+vi.mock('../../services/auth.service', () => ({ verifyService: vi.fn() }))
 vi.mock('../../services/cars.service', () => ({
   createCarsService: vi.fn(),
   deleteCarsService: vi.fn(),
@@ -12,6 +14,66 @@ vi.mock('../../services/cars.service', () => ({
 }))
 
 simularDialogoNativo()
+
+describe('S1: carga de coches', () => {
+  beforeEach(() => {
+    getAllCarsService.mockReset()
+    localStorage.setItem('authToken', 'sesion-de-prueba')
+    verifyService.mockResolvedValue({ data: { _id: 'usuario' } })
+  })
+  afterEach(() => {
+    getAllCarsService.mockReset()
+    localStorage.removeItem('authToken')
+  })
+
+  it('muestra un fallo de red y reintenta en la misma página', async () => {
+    getAllCarsService.mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ data: [{ _id: 'ibiza', modelo: 'Ibiza' }] })
+    renderListaPrivada(<CarList />, '/cars')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus vehículos.')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText('Vehículos registrados: 0')).not.toBeInTheDocument()
+    expect(localStorage.getItem('authToken')).toBe('sesion-de-prueba')
+    expect(getAllCarsService).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('heading', { name: 'Ibiza' })).toBeVisible()
+    expect(screen.getByText('Vehículos registrados: 1')).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(window.location.pathname).toBe('/cars')
+    expect(getAllCarsService).toHaveBeenCalledTimes(2)
+  })
+
+  it('un 401 de la sesión vigente cierra sesión y abre Entrar', async () => {
+    getAllCarsService.mockRejectedValueOnce({ response: { status: 401 } })
+    renderListaPrivada(<CarList />, '/cars')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
+    expect(window.location.pathname).toBe('/login')
+    expect(localStorage.getItem('authToken')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(getAllCarsService).toHaveBeenCalledTimes(1)
+  })
+
+  it('un 401 de la sesión anterior no cierra la sesión nueva', async () => {
+    let rechazar
+    getAllCarsService.mockImplementationOnce(() => new Promise((_, reject) => { rechazar = reject }))
+      .mockResolvedValueOnce({ data: [{ _id: 'nuevo', modelo: 'León' }] })
+    renderListaPrivada(<CarList />, '/cars')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Cargando vehículos…')
+    localStorage.setItem('authToken', 'sesion-nueva')
+    rechazar({ response: { status: 401 } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus vehículos.')
+    expect(window.location.pathname).toBe('/cars')
+    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(localStorage.getItem('authToken')).toBe('sesion-nueva')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('heading', { name: 'León' })).toBeVisible()
+    expect(getAllCarsService).toHaveBeenCalledTimes(2)
+  })
+})
 
 it('permite añadir, editar y eliminar un coche desde controles con nombre', async () => {
   const usuario = userEvent.setup()
