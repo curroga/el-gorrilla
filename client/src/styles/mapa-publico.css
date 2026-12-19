@@ -190,6 +190,30 @@
 .mapa-selector { display: grid; gap: var(--espacio-2); }
 .mapa-selector a { color: var(--color-enlace); }
 
+.mapa-pregunta {
+  margin-block-start: var(--espacio-3);
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-hundida);
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.mapa-pregunta-apertura {
+  width: min(100%, 42rem);
+  margin: var(--espacio-2) auto;
+}
+
+.mapa-pregunta-apertura h2, .mapa-pregunta-apertura p { margin: 0 0 var(--espacio-2); }
+.mapa-pregunta-apertura h2 { font-size: 1rem; }
+.mapa-pregunta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin-block-start: var(--espacio-2);
+}
+
 .mapa-mensaje {
   padding: var(--espacio-3) var(--espacio-4);
   background: var(--color-superficie);

@@ -15,11 +15,37 @@
   más reciente. Las llegadas son la muestra histórica, no plazas.
 - **Aparcar aquí** abre el panel de cuenta para visitantes. Entrar o crear
   una cuenta devuelve a la ficha (`/?calle=<id>#ficha`) con el selector
-  abierto. Solo entonces se leen los coches propios (`GET /api/car`).
+  abierto. El selector solo lista los coches propios (`GET /api/car`).
   Elegir un coche no registra nada: **Confirmar aparcamiento** envía
   `POST /api/calle/:calleId/coches/:cocheId`. Si falla, mantiene la elección
   para reintentar; si se confirma, vuelve a leer la disponibilidad pública.
-  La portada no incluye las preguntas de seguimiento ni reserva plazas.
+  La portada no reserva plazas ni exige responder ninguna pregunta para aparcar.
+- Tras confirmar, **¿Viste más sitios libres en [calle]?** muestra **Ninguno**,
+  **1 o 2**, **Varios** y **Ahora no**. No aparece si el aviso público que ya
+  existía al pulsar Confirmar tenía menos de 10 minutos, contando el tiempo
+  transcurrido desde que se recibió ese dato. El servidor también puede
+  suprimirla al confirmar, sin consumir la cuota local. Se muestra como máximo una vez
+  por día local, por cuenta y dispositivo, incluso si se cierra sin responder.
+  Si el almacenamiento no está disponible, se omite la pregunta. Al enviar
+  con éxito: **Gracias, tus vecinos lo verán en los próximos minutos**.
+- La ficha de nivel 1/1b muestra **¿Fuiste?** con **Había sitio** y
+  **No había sitio**. Para visitantes, el panel de cuenta conserva la calle y
+  la opción elegida; se puede confirmar al volver si la calle sigue en nivel
+  1/1b. Estas tres
+  clases de respuestas (`huecos_vistos` con una de sus tres opciones,
+  `habia_sitio` y `no_habia_sitio`) usan el `POST /api/calle/:calleId/eventos`
+  autenticado. Un rechazo no registra ni da las gracias: se muestra el error
+  y se puede reintentar sin repetir el aparcamiento.
+- Al abrir el mapa con sesión, se comprueban los IDs de los coches propios en
+  la lista autenticada de calles (`GET /api/calle`). No se muestran coches
+  ajenos. Para cada coincidencia se pregunta **¿Te vas de [calle]?** o,
+  solo si el `aparcadoDesde` de la lista de coches propios supera 12 horas,
+  **¿Sigues aparcado en [calle]?**. **Me voy** usa el `DELETE` de
+  aparcamiento con `?soloPropietario=1` para exigir que la sesión pertenezca
+  al propietario, incluso si es de administración. Tras el éxito, refresca
+  el mapa; **Ahora no** y **Sigo aparcado** cierran el aviso sin cambios.
+  Al notificarse un cambio de sesión
+  desde otra pestaña, se descartan los avisos de salida anteriores.
 - Leaflet carga las teselas estándar de OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`)
   y muestra su atribución. Los dos temas usan la misma URL: en oscuro solo
   se filtra la capa de teselas, no los controles ni los marcadores. Estos

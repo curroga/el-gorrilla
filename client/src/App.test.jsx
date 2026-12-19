@@ -24,6 +24,7 @@ vi.mock('./services/cars.service', () => ({
 }))
 vi.mock('./services/calles.service', () => ({
   getCallesPublicasService: vi.fn(() => new Promise(() => {})),
+  registrarEventoVecinalService: vi.fn(),
   getAllCallesService: vi.fn(() => Promise.resolve({ data: [] })),
   getCallesFavoritas: vi.fn(() => Promise.resolve({ data: [] })),
   createCallesService: vi.fn(),
@@ -37,7 +38,7 @@ vi.mock('./services/calles.service', () => ({
 }))
 
 import { loginService, signupService, verifyService } from './services/auth.service'
-import { getCallesPublicasService, updateCochesEnCallesService } from './services/calles.service'
+import { getAllCallesService, getCallesPublicasService, registrarEventoVecinalService, updateCochesEnCallesService } from './services/calles.service'
 import { getAllCarsService } from './services/cars.service'
 
 // AuthContext con estado: authenticaUser mira el token como haría /auth/verify.
@@ -200,11 +201,47 @@ describe('Rutas (S2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar aparcamiento' }))
     expect(await screen.findByText('Aparcamiento registrado.')).toBeVisible()
     expect(updateCochesEnCallesService.mock.calls).toEqual([['feria', 'car1']])
-    expect(screen.queryByText(/¿Viste más sitios libres/)).not.toBeInTheDocument()
+    expect(screen.getByText('¿Viste más sitios libres en Calle Feria?')).toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
     expect(screen.getByRole('link', { name: 'Gestionar calles' })).toHaveAttribute('href', '/calles')
   })
+
+  it.each([['Había sitio', 'habia_sitio', 'Ya tengo cuenta'], ['No había sitio', 'no_habia_sitio', 'Crear cuenta']])(
+    'S2/S9: %s regresa como respuesta elegida al pasar por %s (%s)', async (respuesta, tipo, opcion) => {
+      getCallesPublicasService.mockResolvedValue({ data: [{
+        _id: 'feria', name: 'Calle Feria', positionMarker: [],
+        disponibilidad: { nivel: '1', tipo: 'hueco_avisado', minutos: 1 }, historico: null
+      }] })
+      signupService.mockResolvedValue({ data: {} })
+      loginService.mockResolvedValue({ data: { authToken: 'token-de-prueba' } })
+      verifyService.mockResolvedValue({ data: mockUser })
+      registrarEventoVecinalService.mockResolvedValue({})
+
+      montar('/?calle=feria#ficha', { sesionReal: true })
+      fireEvent.click(await screen.findByRole('button', { name: respuesta }))
+      expect(verifyService).not.toHaveBeenCalled()
+      expect(getAllCarsService).not.toHaveBeenCalled()
+      expect(getAllCallesService).not.toHaveBeenCalled()
+      expect(registrarEventoVecinalService).not.toHaveBeenCalled()
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: opcion }))
+      fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'ana' } })
+      fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Secreta123' } })
+      if (opcion === 'Crear cuenta') {
+        fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.test' } })
+      }
+      fireEvent.click(screen.getByRole('button', { name: opcion === 'Crear cuenta' ? opcion : 'Entrar' }))
+      const confirmar = await screen.findByRole('button', { name: 'Confirmar respuesta' })
+      expect(rutaActual()).toBe('/?calle=feria#ficha')
+      expect(screen.getByText(`Respuesta elegida: ${respuesta}`)).toBeVisible()
+      expect(registrarEventoVecinalService).not.toHaveBeenCalled()
+      expect(updateCochesEnCallesService).not.toHaveBeenCalled()
+      fireEvent.click(confirmar)
+      expect(await screen.findByText('Respuesta registrada.')).toBeVisible()
+      expect(registrarEventoVecinalService.mock.calls).toEqual([['feria', { tipo }]])
+      expect(updateCochesEnCallesService).not.toHaveBeenCalled()
+    }
+  )
 
   it('S10: el tema conserva las teselas de OpenStreetMap y solo oscurece su capa', async () => {
     getCallesPublicasService.mockResolvedValue({ data: [{

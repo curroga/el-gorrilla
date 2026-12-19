@@ -26,16 +26,18 @@ export default function SelectorCoche({ calleId, alCancelar, alConfirmar }) {
   const confirmar = async (e) => {
     e.preventDefault()
     if (enviando || !cocheId || !coches?.some(({ _id }) => _id === cocheId)) return
+    const aparcadoEn = Date.now()
     setEnviando(true)
     setError('')
+    let respuesta
     try {
-      await updateCochesEnCallesService(calleId, cocheId)
+      respuesta = await updateCochesEnCallesService(calleId, cocheId)
     } catch {
       setError('No se ha podido confirmar el aparcamiento.')
       setEnviando(false)
       return
     }
-    alConfirmar()
+    alConfirmar(cocheId, aparcadoEn, respuesta?.headers?.['x-preguntar-huecos'] !== 'no')
   }
 
   return (
