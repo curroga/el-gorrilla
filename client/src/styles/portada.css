@@ -1,41 +1,23 @@
-/* Portada pública (/): marcador de sitio hasta que T8 pinte el mapa. Solo tokens. */
-
 .portada {
+  position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--altura-barra-superior) - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
+}
+
+.portada-aviso {
+  display: flex;
   align-items: flex-start;
-  padding: var(--espacio-6) var(--espacio-4);
-}
-
-.portada-tarjeta {
-  width: min(100%, 32rem);
-  padding: var(--espacio-6);
-  background-color: var(--color-tarjeta);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-md);
-  box-shadow: var(--sombra-sm);
-}
-
-.portada-icono {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--espacio-3);
-  border-radius: var(--radio-sm);
-  background-color: var(--color-superficie-hundida);
-  color: var(--color-enlace);
-}
-
-.portada-titulo {
-  margin: 0 0 var(--espacio-2);
-  font-family: var(--fuente-titulos);
-  font-size: 1.6rem;
-  line-height: 1.2;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-2) var(--espacio-3) var(--espacio-4);
+  background: var(--color-superficie-hundida);
   color: var(--color-texto);
+  border-bottom: 1px solid var(--color-borde);
 }
 
-.portada-texto {
-  margin: 0;
+.portada-aviso p {
+  margin: var(--espacio-1) 0 0;
   color: var(--color-texto-secundario);
+  font-size: 0.875rem;
 }

@@ -1,8 +1,8 @@
 # El Gorrilla — Client
 
 Cliente de El Gorrilla para consultar calles, registrar coches y aparcar. La portada
-`/` es pública. Por ahora presenta las calles de la Macarena; el mapa interactivo
-sigue en `/calles` y requiere sesión.
+`/` es el mapa público de la Macarena. No hace falta una cuenta para consultar las
+calles; sí para registrar un aparcamiento. La ruta privada `/calles` sigue disponible.
 
 Usa **React 18 + Vite**, React Router 6, CSS con temas claro y oscuro, Leaflet
 (`react-leaflet`) y Axios. Pruebas con **Vitest** y Testing Library.
@@ -51,7 +51,7 @@ La barra inferior enlaza a **Mapa**, **Mis coches** (`/cars`) y **Perfil** (`/pr
 Sin sesión, las rutas privadas llevan a `/login`. Al entrar o crear una cuenta
 (`/signup`) se recupera el destino solicitado o, por defecto, `/`.
 
-[Componentes y rutas](docs/architecture/components.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Temas](docs/architecture/estilos-y-temas.md)
+[Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
 ## Deployment
 

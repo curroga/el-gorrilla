@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { AuthContext } from './context/auth.context'
+import { AuthContext, AuthWrapper } from './context/auth.context'
 import { ThemeWrapper } from './context/theme.context'
 import { mockUser } from './test/mocks/handlers'
 import { mockSistemaOscuro } from './test/matchMedia'
@@ -23,6 +23,7 @@ vi.mock('./services/cars.service', () => ({
   updateCarsService: vi.fn()
 }))
 vi.mock('./services/calles.service', () => ({
+  getCallesPublicasService: vi.fn(() => new Promise(() => {})),
   getAllCallesService: vi.fn(() => Promise.resolve({ data: [] })),
   getCallesFavoritas: vi.fn(() => Promise.resolve({ data: [] })),
   createCallesService: vi.fn(),
@@ -35,7 +36,9 @@ vi.mock('./services/calles.service', () => ({
   deleteCallesFavoritasService: vi.fn()
 }))
 
-import { loginService, signupService } from './services/auth.service'
+import { loginService, signupService, verifyService } from './services/auth.service'
+import { getCallesPublicasService, updateCochesEnCallesService } from './services/calles.service'
+import { getAllCarsService } from './services/cars.service'
 
 // AuthContext con estado: authenticaUser mira el token como haría /auth/verify.
 function AuthFalso({ children, inicial }) {
@@ -55,23 +58,27 @@ function Ruta() {
   )
 }
 
-const montar = (ruta, { conSesion = false } = {}) =>
-  render(
+const montar = (ruta, { conSesion = false, sesionReal = false } = {}) => {
+  const Sesion = sesionReal ? AuthWrapper : AuthFalso
+  return render(
     <ThemeWrapper>
       <MemoryRouter initialEntries={[ruta]}>
-        <AuthFalso inicial={conSesion}>
+        <Sesion inicial={conSesion}>
           <App />
           <Ruta />
-        </AuthFalso>
+        </Sesion>
       </MemoryRouter>
     </ThemeWrapper>
   )
+}
 
 const rutaActual = () => screen.getByTestId('ruta-actual').textContent
 
 describe('Rutas (S2)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    getCallesPublicasService.mockReset().mockImplementation(() => new Promise(() => {}))
+    getAllCarsService.mockReset().mockResolvedValue({ data: [] })
     localStorage.clear()
     mockSistemaOscuro(false)
   })
@@ -155,6 +162,110 @@ describe('Rutas (S2)', () => {
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Secreta123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     await waitFor(() => expect(rutaActual()).toBe('/?calle=feria#ficha'))
+  })
+
+  it.each(['Ya tengo cuenta', 'Crear cuenta'])('%s vuelve a la ficha y al selector, sin aparcar', async (opcion) => {
+    getCallesPublicasService.mockResolvedValue({ data: [{
+      _id: 'feria', name: 'Calle Feria', positionMarker: [37.4, -5.99],
+      disponibilidad: { nivel: '3', tipo: 'sin_datos' }, historico: null
+    }] })
+    signupService.mockResolvedValue({ data: {} })
+    loginService.mockResolvedValue({ data: { authToken: 'token-de-prueba' } })
+    verifyService.mockResolvedValue({ data: mockUser })
+    getAllCarsService.mockResolvedValue({ data: [{ _id: 'car1', modelo: 'Ibiza' }] })
+    updateCochesEnCallesService.mockResolvedValue({})
+
+    montar('/', { sesionReal: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver calles' }))
+    const lista = screen.getByRole('list', { name: 'Calles por disponibilidad' })
+    fireEvent.click(within(lista).getByRole('button', { name: /^Calle Feria/ }))
+    expect(verifyService).not.toHaveBeenCalled()
+    expect(getAllCarsService).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Aparcar aquí' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: opcion }))
+    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'ana' } })
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Secreta123' } })
+    if (opcion === 'Crear cuenta') {
+      fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'ana@example.test' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: opcion === 'Crear cuenta' ? opcion : 'Entrar' }))
+
+    const selector = await screen.findByRole('combobox', { name: 'Elige un coche' })
+    expect(rutaActual()).toBe('/?calle=feria#ficha')
+    expect(screen.getByRole('heading', { name: 'Calle Feria' })).toBeVisible()
+    expect(selector).toHaveValue('')
+    expect(updateCochesEnCallesService).not.toHaveBeenCalled()
+    fireEvent.change(selector, { target: { value: 'car1' } })
+    expect(updateCochesEnCallesService).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar aparcamiento' }))
+    expect(await screen.findByText('Aparcamiento registrado.')).toBeVisible()
+    expect(updateCochesEnCallesService.mock.calls).toEqual([['feria', 'car1']])
+    expect(screen.queryByText(/¿Viste más sitios libres/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+    expect(screen.getByRole('link', { name: 'Gestionar calles' })).toHaveAttribute('href', '/calles')
+  })
+
+  it('S10: el tema conserva las teselas de OpenStreetMap y solo oscurece su capa', async () => {
+    getCallesPublicasService.mockResolvedValue({ data: [{
+      _id: 'feria', name: 'Calle Feria', positionMarker: [37.4, -5.99],
+      disponibilidad: { nivel: '1', tipo: 'hueco_avisado', minutos: 0 }, historico: null
+    }] })
+    const css = ['tokens.css', 'mapa-publico.css'].map((archivo) =>
+      readFileSync(resolve(process.cwd(), 'src/styles', archivo), 'utf8')).join('\n')
+    const { container: estilos } = render(<style>{css}</style>)
+    const reglas = Array.from(estilos.querySelector('style').sheet.cssRules)
+    const declaracion = (selector, propiedad) => reglas.find((regla) => regla.selectorText === selector)
+      ?.style.getPropertyValue(propiedad)
+    const color = (valor) => {
+      const token = valor?.match(/^var\((--[\w-]+)\)$/)
+      return token ? color(getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim()) : valor
+    }
+    const luminancia = (valor) => {
+      const hex = color(valor)
+      expect(hex).toMatch(/^#[a-f\d]{6}$/i)
+      return [0.2126, 0.7152, 0.0722].reduce((total, peso, i) => {
+        const v = Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255
+        return total + peso * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      }, 0)
+    }
+    const fondo = () => luminancia(declaracion('.mapa-pin button', 'background'))
+    const contraste = (texto) => (Math.max(fondo(), texto) + 0.05) / (Math.min(fondo(), texto) + 0.05)
+    const filtro = (elemento) => getComputedStyle(elemento).filter || 'none'
+
+    montar('/')
+    const mapa = screen.getByRole('region', { name: 'Mapa de la Macarena' })
+    const marcador = await within(mapa).findByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })
+    const teselas = () => [...mapa.querySelectorAll('.leaflet-tile')]
+    const [primera] = teselas()
+    const urls = teselas().map(({ src }) => src)
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/)
+    expect(primera).not.toHaveAttribute('referrerpolicy')
+    const capa = primera.closest('.leaflet-layer')
+    const atribucion = within(mapa).getByRole('link', { name: 'OpenStreetMap' })
+    expect(atribucion).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
+    const zoom = within(mapa).getByRole('button', { name: 'Zoom in' })
+    const comprobarCapas = () => {
+      for (const elemento of [marcador, zoom, atribucion]) {
+        for (let nodo = elemento; nodo && nodo !== mapa.parentElement; nodo = nodo.parentElement) {
+          expect(filtro(nodo)).toBe('none')
+        }
+      }
+      expect(atribucion).toBeVisible()
+      expect(contraste(luminancia(declaracion('.mapa-pin button', 'color')))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(luminancia(declaracion('.mapa-estado-libre', 'color')))).toBeGreaterThanOrEqual(3)
+    }
+    expect(filtro(capa)).toBe('none')
+    comprobarCapas()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Oscuro' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(filtro(capa)).toMatch(/invert\(/)
+    expect(teselas().map(({ src }) => src)).toEqual(urls)
+    expect(teselas()[0]).toBe(primera)
+    comprobarCapas()
   })
 
   it('una ruta desconocida muestra NotFound', () => {
