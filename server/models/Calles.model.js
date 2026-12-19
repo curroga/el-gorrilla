@@ -49,6 +49,24 @@ calleSchema.pre("init", function (raw) {
   }
 })
 
+// La misma cuenta como expresión de MongoDB, para comprobar una regla en la propia
+// escritura (sin leer antes): plazasValidas y el respaldo de pre("init").
+const plazasValidasExpr = (campo) => ({
+  $cond: [
+    { $isNumber: campo },
+    { $cond: [{ $and: [{ $gte: [campo, 0] }, { $eq: [campo, { $trunc: campo }] }] }, campo, 0] },
+    0
+  ]
+})
+
+const ocupadosExternosExpr = {
+  $cond: [
+    { $eq: [{ $ifNull: ["$ocupadosExternos", null] }, null] },
+    plazasValidasExpr("$numOcupados"),
+    plazasValidasExpr("$ocupadosExternos")
+  ]
+}
+
 // numOcupados y numLibres no se guardan: se calculan a partir de los coches
 // aparcados, del ajuste del admin y de numAparcamientos, para que no puedan
 // contradecirse.
@@ -63,3 +81,6 @@ calleSchema.virtual("numLibres").get(function () {
 const Calles = mongoose.model("Calles", calleSchema);
 
 module.exports = Calles
+module.exports.plazasValidas = plazasValidas
+module.exports.plazasValidasExpr = plazasValidasExpr
+module.exports.ocupadosExternosExpr = ocupadosExternosExpr

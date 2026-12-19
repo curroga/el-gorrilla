@@ -121,26 +121,29 @@ sequenceDiagram
     participant API
     A->>L: Añadir calle
     L-->>A: modal con AddCalles
-    A->>F: nombre y plazas, Continuar
+    A->>F: nombre, plazas y, opcional, ocupados por coches de fuera de la app; Continuar
     alt nombre vacío o plazas menor o igual que 0
         F-->>A: alert, sigue en el paso 1
     else válido
         F-->>A: paso 2, mapa
     end
     A->>F: selecciona ubicación al tocar el mapa o usar su centro, Crear calle
-    F->>API: POST /calle
+    F->>API: POST /calle (ocupadosExternos solo si se rellenó)
     alt 2xx
         API-->>F: ok
         F->>L: actualizarLista()
         L->>API: GET /calle
         F-->>A: formulario vacío en el paso 1
-    else error
+    else 400 con errorMessage
+        API-->>F: {errorMessage}
+        F-->>A: aviso en el formulario (role=alert); conserva los datos
+    else otro error
         API-->>F: error
         F-->>A: alert Error al crear la calle
     end
 ```
 
-Código: `src/components/calles/AddCalles.jsx:handleSubmit`; `src/pages/calles/CallesList.jsx:getData`. El modal no se cierra tras crear.
+Código: `src/components/calles/AddCalles.jsx:handleSubmit`; `src/pages/calles/CallesList.jsx:getData`. El modal no se cierra tras crear. El campo de ocupados externos es opcional y se envía como texto; el servidor lo valida (entero `>= 0`, sin superar las plazas) y su `errorMessage` se muestra en el formulario (test `src/components/calles/AddCalles.test.jsx`). Volver con «Anterior» conserva lo escrito para corregirlo.
 
 ## Editar y borrar una calle (admin)
 

@@ -5,7 +5,11 @@ const User = require("../models/User.model");
 const Cars = require("../models/Cars.models")
 const Eventos = require("../models/Eventos.model")
 const { TIPOS_DE_VECINO } = require("../models/Eventos.model")
-const { FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG } = require("../models/messages")
+const { plazasValidas, plazasValidasExpr, ocupadosExternosExpr } = require("../models/Calles.model");
+const {
+  FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG,
+  OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG
+} = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
 
 // un usuario no puede repetir el mismo aviso en la misma calle hasta pasados estos minutos (S14)
@@ -14,6 +18,16 @@ const ESPERA_AVISO_REPETIDO_MIN = 10
 const LIMITE_CONSULTA_AVISOS_MS = 2000
 const {isAuthenticated, isAdmin} = require("../middlewares/auth.middlewares.js");
 
+
+// El ajuste del admin es opcional; si llega, debe ser un entero >= 0 (el
+// formulario lo envía como texto, por eso se convierte). Devuelve el número,
+// o null si el valor no es válido.
+function leerOcupadosExternos(valor) {
+  const esEntero =
+    (typeof valor === "number" && Number.isInteger(valor) && valor >= 0) ||
+    (typeof valor === "string" && /^\d+$/.test(valor.trim()))
+  return esEntero ? Number(valor) : null
+}
 
 function callePrivada(calle, { _id: usuarioId, role }) {
   // Serializar antes de filtrar mantiene los contadores de ocupación.
@@ -73,7 +87,8 @@ router.get("/publico", async (req, res, next) => {
 router.get("/favoritos", isAuthenticated, async (req, res, next) => {
   const userId = req.payload._id
 
-  const user = await User.findById(userId).populate("favoritos");
+  // solo hacen falta los ids: las calles se leen abajo con sus coches
+  const user = await User.findById(userId).select("favoritos").lean();
   const calles = await Calles.find({ _id: { $in: user.favoritos } })
     // Favoritos ya contaba las referencias sin coche; no se envían sus ids.
     .populate({ path: "coches", retainNullValues: true });
@@ -83,7 +98,7 @@ router.get("/favoritos", isAuthenticated, async (req, res, next) => {
 // POST "/api/calle" => recibe detalles de una nueva calle y lo crea en la DB
 router.post("/", isAuthenticated, isAdmin, async (req, res, next) => {
   // recopilar la informacion del cliente
-  const { name, numAparcamientos, positionMarker } = req.body
+  const { name, numAparcamientos, ocupadosExternos, positionMarker } = req.body
 
   const newCalle = {
     name,
@@ -91,8 +106,28 @@ router.post("/", isAuthenticated, isAdmin, async (req, res, next) => {
     positionMarker
   }
 
+  // ocupadosExternos es opcional, con la misma validación que en PATCH (S7)
+  if (ocupadosExternos !== undefined) {
+    const value = leerOcupadosExternos(ocupadosExternos)
+    if (value === null) {
+      res.status(400).json({ errorMessage: OCUPADOS_EXTERNOS_MSG })
+      return;
+    }
+    newCalle.ocupadosExternos = value
+  }
+
+  // primero los requisitos del modelo (400 con sus mensajes); después, con los
+  // valores ya convertidos, los externos no pueden superar las plazas (S6).
+  // Los coches de la app no cuentan aquí: pueden superar las plazas (ADR 0004).
+  const calle = new Calles(newCalle)
+  await calle.validate()
+  if (calle.ocupadosExternos > calle.numAparcamientos) {
+    res.status(400).json({ errorMessage: EXTERNOS_SUPERAN_PLAZAS_MSG })
+    return;
+  }
+
   // usar la informacion para crear
-  await Calles.create(newCalle)
+  await calle.save()
   res.status(201).json("todo bien, creada la calle en la DB")
 })
 
@@ -142,25 +177,41 @@ router.patch("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
     positionMarker
   }
 
-  // el ajuste del admin es opcional; si llega, debe ser un entero >= 0
-  // (el formulario lo envía como texto, por eso se convierte)
   if (ocupadosExternos !== undefined) {
-    const esEntero =
-      (typeof ocupadosExternos === "number" && Number.isInteger(ocupadosExternos) && ocupadosExternos >= 0) ||
-      (typeof ocupadosExternos === "string" && /^\d+$/.test(ocupadosExternos.trim()))
-    const value = Number(ocupadosExternos)
-    if (!esEntero) {
-      res.status(400).json({ errorMessage: "ocupadosExternos debe ser un número entero mayor o igual que 0" })
+    const value = leerOcupadosExternos(ocupadosExternos)
+    if (value === null) {
+      res.status(400).json({ errorMessage: OCUPADOS_EXTERNOS_MSG })
       return;
     }
     calleUpdates.ocupadosExternos = value
   }
 
+  // S6: los externos resultantes (los enviados o los guardados, con el respaldo
+  // de numOcupados de las calles antiguas) no pueden superar las plazas
+  // resultantes. Los coches de la app no cuentan: pueden superarlas (ADR 0004).
+  // La regla va en el filtro de la propia escritura ($expr), así se comprueba
+  // con lo guardado en ese instante: dos PATCH simultáneos no pueden dejar la
+  // calle mal aunque cada uno por separado sea válido (no hay leer-y-escribir).
+  const filtro = { _id: calleId }
+  const plazas = numAparcamientos === undefined
+    ? plazasValidasExpr("$numAparcamientos")
+    : new Calles({ numAparcamientos }).numAparcamientos
+  // unas plazas enviadas no válidas las rechaza el modelo con su propio mensaje
+  const compararPlazas = numAparcamientos === undefined || plazasValidas(plazas) === plazas
+  if (compararPlazas) {
+    filtro.$expr = { $lte: [calleUpdates.ocupadosExternos ?? ocupadosExternosExpr, plazas] }
+  }
+
   // editar el documento por su id
   // runValidators: los mismos requisitos del modelo que al crear (400 si no
   // se cumplen). Los campos que no llegan (undefined) no se tocan.
-  const updated = await Calles.findByIdAndUpdate(calleId, calleUpdates, { runValidators: true })
+  const updated = await Calles.findOneAndUpdate(filtro, calleUpdates, { runValidators: true })
   if (!updated) {
+    // no se escribió nada: o la calle no existe o no cumple la regla
+    if (compararPlazas && await Calles.exists({ _id: calleId })) {
+      res.status(400).json({ errorMessage: EXTERNOS_SUPERAN_PLAZAS_MSG })
+      return;
+    }
     res.status(404).json("Calle no encontrada")
     return;
   }

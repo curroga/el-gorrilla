@@ -28,13 +28,18 @@ sequenceDiagram
     alt ocupadosExternos presente y no es entero mayor o igual que 0
         R-->>A: 400 "ocupadosExternos debe ser un número entero mayor o igual que 0"
     else
-        R->>M: findByIdAndUpdate(calleId, cambios, runValidators)
+        Note over R: filtro $expr: externos resultantes <= plazas resultantes<br/>(se omite si las plazas enviadas no son válidas)
+        R->>M: findOneAndUpdate({_id, $expr}, cambios, runValidators)
         alt id mal formado
             M->>E: CastError en _id
             E-->>A: 404 "Recurso no encontrado"
         else datos que no cumplen el modelo
             M->>E: ValidationError o CastError de campo
             E-->>A: 400 {errorMessage} y no se guarda nada
+        else no se escribe y la calle existe (externos superan las plazas)
+            M-->>R: null
+            R->>DB: exists(_id)
+            R-->>A: 400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales." sin cambios
         else calle inexistente
             M-->>R: null
             R-->>A: 404 "Calle no encontrada"
@@ -46,8 +51,9 @@ sequenceDiagram
 ```
 
 - `ocupadosExternos` acepta un número entero `>= 0` o un texto de solo dígitos (el formulario lo envía como texto); rechaza `-1`, `"abc"`, `1.5`, `""`, `null`, `" "`, `true`, `[3]` y `"1e1"` (test `it.each` "rejects the adjustment %j with 400 and changes nothing").
-- No se comprueba la ocupación actual: puede dejar la calle [Sobreocupada](states.md).
-- `POST /` (crear) sigue el mismo camino de validación sin el paso de `ocupadosExternos` y responde `201 "todo bien, creada la calle en la DB"`.
+- Regla de plazas (issue #16): los externos resultantes (enviados o guardados, con el respaldo de `numOcupados` de calles antiguas) no pueden superar las plazas resultantes. Igualdad aceptada. Reducir `numAparcamientos` por debajo de los externos guardados o subir los externos por encima de las plazas guardadas responde `400` sin cambios. La regla va en el filtro de la escritura, no en una lectura previa: un `PATCH` simultáneo no puede colarse entre la comprobación y la escritura.
+- Los coches de la app no cuentan para la regla: la calle puede quedar [Sobreocupada](states.md) por coches de la app.
+- `POST /` (crear) acepta `ocupadosExternos` opcional (issue #18): primero el mismo formato que `PATCH` (`400 "ocupadosExternos debe ser un número entero mayor o igual que 0"`), luego los requisitos del modelo (`400` con sus mensajes) y, con los valores convertidos, la regla de plazas (`400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."`). En todos los casos no guarda nada. Si todo es válido responde `201 "todo bien, creada la calle en la DB"`. Sin `ocupadosExternos`, la calle se guarda sin ese campo, como antes.
 
 ## Leer una calle con ocupación calculada (`GET /api/calle/:calleId`)
 
@@ -95,7 +101,7 @@ sequenceDiagram
         R-->>U: 200 {message: "Calle añadida a favoritos"}
     end
     U->>R: GET /favoritos
-    R->>DB: User.findById(payload._id)
+    R->>DB: User.findById(payload._id).select("favoritos").lean()
     R->>DB: Calles.find(_id in favoritos) + populate("coches")
     R->>R: proyectar coches sin cambiar los contadores
     R-->>U: 200 lista de calles con coches visibles
