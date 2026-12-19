@@ -37,17 +37,14 @@ La API se configura solo con variables de entorno; no hay *feature flags*. Los s
 
 Configuración fija en código (no se cambia por entorno): `app.set("trust proxy", 1)` y `morgan("dev")` (`config/index.js`); caducidad del token `3h` (`routes/auth.routes.js`).
 
-## Hallazgo: el puerto por defecto del cliente no coincide
+## Puerto por defecto del cliente
 
-El cliente llama por defecto a `http://localhost:5000/api` (`VITE_SERVER_URL || "http://localhost:5000/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), pero la API escucha por defecto en el puerto `5005` (`server.js`). Con los valores por defecto de `client/` y `server/` el cliente no llega a la API. Mientras no se unifique, hay que fijar uno de los dos:
-
-- en el servidor, `PORT=5000` en `env/.env`; o
-- en el cliente, `VITE_SERVER_URL=http://localhost:5005/api`.
+El cliente llama por defecto a `http://localhost:5005/api` (`VITE_SERVER_URL || "http://localhost:5005/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), el mismo puerto `5005` en que escucha la API por defecto (`server.js`). Con los valores por defecto de `client/` y `server/` funcionan juntos en local. Si cambias `PORT`, define en el cliente `VITE_SERVER_URL=http://localhost:<PORT>/api`.
 
 Quién cambia cada variable en cada entorno: TBD (owner: curroga); solo existe el entorno local ([deployment.md](../architecture/deployment.md)).
 
 ## Open questions
 
-- ~~¿Qué puerto por defecto debe quedar, 5000 o 5005?~~ Decidido: se queda **5000**, el del cliente. Falta cambiar el `PORT` por defecto de `server.js` ([#21](https://github.com/curroga/el-gorrilla-server/issues/21)).
+- ~~¿Qué puerto por defecto debe quedar, 5000 o 5005?~~ Resuelto: queda **5005**; el cliente cambió su valor por defecto (fase 1, pulido S5). Sustituye la decisión anterior de quedarse con el 5000 ([#21](https://github.com/curroga/el-gorrilla-server/issues/21)).
 - ¿Se añade un `env/.env.example` con las variables (sin valores secretos)? (owner: curroga)
 - ¿Dónde se guardarán `TOKEN_SECRET` y `MONGODB_URI` en producción? (owner: curroga)

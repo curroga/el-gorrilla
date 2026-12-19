@@ -24,11 +24,11 @@ Puesta en marcha rápida (detalle en [local-setup](operations/local-setup.md)): 
 
 ```bash
 npm ci
-VITE_SERVER_URL=http://localhost:5005/api npm run dev   # abre http://localhost:3000
+npm run dev   # abre http://localhost:3000
 npm run test:run
 ```
 
-`VITE_SERVER_URL` hace falta porque el cliente apunta por defecto a `http://localhost:5000/api` y el servidor escucha por defecto en el 5005 (ver [configuración](operations/config.md)).
+No hace falta `VITE_SERVER_URL`: el cliente apunta por defecto a `http://localhost:5005/api`, el puerto por defecto del servidor (ver [configuración](operations/config.md)).
 
 ## Documentos del cliente
 

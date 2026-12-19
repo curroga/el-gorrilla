@@ -24,7 +24,8 @@
   **1 o 2**, **Varios** y **Ahora no**. La respuesta de aparcamiento trae
   `X-Preguntar-Huecos`: con `no` la pregunta no aparece y no consume la cuota
   local; con `si` el servidor, que conoce la edad exacta de los avisos, prevalece
-  sobre los minutos redondeados de la lectura pública. Solo si falta la cabecera
+  sobre los minutos redondeados de la lectura pública, pero no salta la cuota
+  diaria. Solo si falta la cabecera o trae otro valor (por ejemplo `SI`)
   se estima en el cliente: no aparece si el aviso público que ya existía al
   pulsar Confirmar tenía menos de 10 minutos, contando el tiempo transcurrido
   desde que se recibió ese dato. Se muestra como máximo una vez
@@ -39,6 +40,14 @@
   `habia_sitio` y `no_habia_sitio`) usan el `POST /api/calle/:calleId/eventos`
   autenticado. Un rechazo no registra ni da las gracias: se muestra el error
   y se puede reintentar sin repetir el aparcamiento.
+- Tras responder **¿Fuiste?**, la ficha mantiene **Respuesta registrada.**
+  mientras la lectura pública traiga el mismo aviso reciente, aunque sus minutos
+  aumenten al envejecer. Cada aviso se identifica por su nivel, tipo y valor y
+  por su momento estimado (hora de recepción menos sus minutos); dos lecturas
+  son el mismo aviso si esos momentos difieren 2 minutos o menos, por el
+  redondeo. Si un refresco trae otro aviso reciente para esa calle (otro tipo o
+  valor, o un momento estimado a más de 2 minutos), la pregunta vuelve a poder
+  responderse.
 - Al abrir el mapa con sesión, se comprueban los IDs de los coches propios en
   la lista autenticada de calles (`GET /api/calle`). No se muestran coches
   ajenos. Para cada coincidencia se pregunta **¿Te vas de [calle]?** o,
@@ -49,6 +58,10 @@
   el mapa; **Ahora no** y **Sigo aparcado** cierran el aviso sin cambios.
   Al notificarse un cambio de sesión
   desde otra pestaña, se descartan los avisos de salida anteriores.
+  Si falla cualquiera de las dos lecturas privadas, no se muestra ningún aviso
+  con una sola lectura: las dos se reintentan cuando la pestaña vuelve a estar
+  visible y cada vez que el mapa se refresca tras una acción. Tras una lectura
+  completa no se vuelve a consultar.
 - Leaflet carga las teselas estándar de OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`)
   y muestra su atribución. Los dos temas usan la misma URL: en oscuro solo
   se filtra la capa de teselas, no los controles ni los marcadores. Estos

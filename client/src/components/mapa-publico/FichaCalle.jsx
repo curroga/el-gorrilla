@@ -13,7 +13,7 @@ const RESPUESTAS_HUECOS = [
 ]
 
 export default function FichaCalle({
-  calle, autenticado, usuarioId, reanudar, minutosAviso, recibidaEn, alVolver, alAparcar, refrescar
+  calle, autenticado, usuarioId, reanudar, minutosAviso, aviso, recibidaEn, alVolver, alAparcar, refrescar
 }) {
   const titulo = useRef(null)
   const [accion, setAccion] = useState(null)
@@ -75,7 +75,7 @@ export default function FichaCalle({
         opciones={RESPUESTAS_HUECOS} exito="Gracias, tus vecinos lo verán en los próximos minutos"
         alCerrar={() => setPreguntarHuecos(false)} alEnviar={refrescar} />}
       <PreguntaVecinal calleId={calle.id} pregunta="¿Fuiste?" opciones={RESPUESTAS_LLEGADA}
-        visible={minutosAviso !== null} pendiente={reanudar} exito="Respuesta registrada."
+        visible={minutosAviso !== null} senal={aviso} pendiente={reanudar} exito="Respuesta registrada."
         alPedirCuenta={autenticado ? undefined : setAccion} alEnviar={refrescar} />
       <CuentaNecesaria abierta={accion !== null} alCerrar={() => setAccion(null)} accionPendiente={accion} />
     </section>

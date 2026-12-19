@@ -39,11 +39,14 @@ function AvisoAparcado({ aparcado, nombre, sesionVigente, alCerrar, alSalir }) {
   )
 }
 
-export default function AvisosAparcados({ calles, cochesMovidos, alSalir }) {
+export default function AvisosAparcados({ calles, cochesMovidos, alSalir, consulta }) {
   const [aparcados, setAparcados] = useState([])
   const sesionVigente = useRef(() => false)
+  const reintentar = useRef(() => {})
   useEffect(() => {
     let vigente = true
+    // pendiente → consultando → hecha; si falla una lectura vuelve a «fallida» y se puede reintentar.
+    let lectura = 'pendiente'
     sesionVigente.current = () => vigente
     const alCambiarSesion = ({ key }) => {
       if (key !== 'authToken' && key !== null) return
@@ -57,14 +60,34 @@ export default function AvisosAparcados({ calles, cochesMovidos, alSalir }) {
       const { data: privadas } = await getAllCallesService()
       if (vigente) setAparcados(aparcadosPropios(propios, privadas))
     }
-    consultar().catch(() => {
-      // Sin las dos lecturas no se puede afirmar dónde está un coche.
-    })
+    const lanzar = () => {
+      if (!vigente || lectura === 'consultando' || lectura === 'hecha') return
+      lectura = 'consultando'
+      consultar().then(() => {
+        lectura = 'hecha'
+      }, () => {
+        // Sin las dos lecturas no se puede afirmar dónde está un coche: se reintentan las dos más tarde.
+        lectura = 'fallida'
+      })
+    }
+    const alCambiarVisibilidad = () => {
+      if (document.visibilityState === 'visible') lanzar()
+    }
+    document.addEventListener('visibilitychange', alCambiarVisibilidad)
+    reintentar.current = lanzar
+    lanzar()
     return () => {
       vigente = false
+      reintentar.current = () => {}
       window.removeEventListener('storage', alCambiarSesion)
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad)
     }
   }, [])
+
+  useEffect(() => {
+    // Cada refresco del mapa reintenta las lecturas privadas si la última falló.
+    reintentar.current()
+  }, [consulta])
 
   return aparcados.map((aparcado) => {
     const { cocheId, calleId } = aparcado
