@@ -68,7 +68,8 @@ sequenceDiagram
         DB-->>M: documento guardado
         M->>M: pre init: si falta ocupadosExternos usa numOcupados antiguo
         M->>M: virtuals numOcupados y numLibres
-        R-->>U: 200 calle + coches + numOcupados + numLibres
+        R->>R: proyectar coches por dueño y rol vigente
+        R-->>U: 200 calle + coches visibles + numOcupados + numLibres
     end
 ```
 
@@ -89,8 +90,9 @@ sequenceDiagram
     R-->>U: 200 {message: "Calle añadida a favoritos"}
     U->>R: GET /favoritos
     R->>DB: User.findById(payload._id)
-    R->>DB: Calles.find(_id in favoritos)
-    R-->>U: 200 lista de calles
+    R->>DB: Calles.find(_id in favoritos) + populate("coches")
+    R->>R: proyectar coches sin cambiar los contadores
+    R-->>U: 200 lista de calles con coches visibles
     U->>R: DELETE /favoritos/:calleId
     R->>DB: User.findByIdAndUpdate($pull favoritos)
     R-->>U: 200 {message: "Calle eliminada de favoritos"}

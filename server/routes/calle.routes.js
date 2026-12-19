@@ -15,13 +15,26 @@ const LIMITE_CONSULTA_AVISOS_MS = 2000
 const {isAuthenticated, isAdmin} = require("../middlewares/auth.middlewares.js");
 
 
-// GET "/api/calle" => enviar los titulos de todas las calles
-router.get("/", isAuthenticated, async (req, res, next) => {
-  //1. buscar en la base de datos todas las calles
-  const response = await Calles.find().populate("coches")
+function callePrivada(calle, { _id: usuarioId, role }) {
+  // Serializar antes de filtrar mantiene los contadores de ocupación.
+  const response = calle.toJSON()
+  response.coches = calle.coches.flatMap((coche) => {
+    if (!coche) return []
+    if (coche.owner?.equals(usuarioId)) return [coche.toJSON()]
+    if (role !== "admin") return []
 
-  //2. enviarlos al cliente
-  res.status(200).json(response)
+    const { _id, modelo, color, matricula } = coche
+    const caracteres = Array.from(matricula?.trim() ?? "")
+    const sufijo = caracteres.length > 2 ? caracteres.slice(-2).join("") : ""
+    return [{ _id, modelo, color, matriculaParcial: `•••${sufijo}` }]
+  })
+  return response
+}
+
+// GET "/api/calle" => enviar todas las calles con los coches visibles para el usuario
+router.get("/", isAuthenticated, async (req, res, next) => {
+  const calles = await Calles.find().populate("coches")
+  res.status(200).json(calles.map((calle) => callePrivada(calle, req.payload)))
 })
 
 // GET "/api/calle/publico" => mapa público, SIN login (S7). Solo devuelve
@@ -61,8 +74,10 @@ router.get("/favoritos", isAuthenticated, async (req, res, next) => {
   const userId = req.payload._id
 
   const user = await User.findById(userId).populate("favoritos");
-  const response = await Calles.find({ _id: { $in: user.favoritos } });
-  res.status(200).json(response);
+  const calles = await Calles.find({ _id: { $in: user.favoritos } })
+    // Favoritos ya contaba las referencias sin coche; no se envían sus ids.
+    .populate({ path: "coches", retainNullValues: true });
+  res.status(200).json(calles.map((calle) => callePrivada(calle, req.payload)));
 });
 
 // POST "/api/calle" => recibe detalles de una nueva calle y lo crea en la DB
@@ -93,8 +108,7 @@ router.get("/:calleId", isAuthenticated, async (req, res, next) => {
     return;
   }
 
-  // 2. enviar el documento al cliente
-  res.status(200).json(response)
+  res.status(200).json(callePrivada(response, req.payload))
 })
 
 //DELETE "/api/calle/:calleId" borrar un documento de Calle de la BD por su id

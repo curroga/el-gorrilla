@@ -637,17 +637,20 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
     expect(await storedEvents()).toEqual(eventsBefore);
   });
 
-  it("an admin removing another user's car is cleanup and writes nothing", async () => {
+  it("an admin can use the projected car ID to clean up without writing an event", async () => {
     const { user: owner } = await loginAs({ username: "owner" });
     const { auth } = await loginAs({ username: "admin1", role: "admin" });
     const car = await ownCar(owner._id);
     const calle = await createCalle({ coches: [car._id] });
+    const path = `/api/calle/${calle._id}`;
+    const { body: before } = await api().get(path).set("Authorization", auth).expect(200);
+    expect(before.coches).toEqual([{ _id: String(car._id), modelo: "Ibiza", matriculaParcial: "•••BC" }]);
 
-    const res = await api().delete(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth);
+    await api().delete(`${path}/coches/${before.coches[0]._id}`).set("Authorization", auth)
+      .expect(200, { message: "Coche quitado de la calle" });
 
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ message: "Coche quitado de la calle" });
-    expect(await cochesOf(calle)).toEqual([]);
+    const { body: after } = await api().get(path).set("Authorization", auth).expect(200);
+    expect(after).toEqual({ ...before, coches: [], numOcupados: 0, numLibres: 10 });
     expect(await storedEvents()).toEqual([]);
   });
 

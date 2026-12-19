@@ -17,7 +17,7 @@ Catálogo de [calles](../../glossary.md) con su número de [plazas](../../glossa
 
 Casos de uso:
 
-- Listar todas las calles con sus coches aparcados (`routes/calle.routes.js:GET /`).
+- Listar todas las calles con los coches aparcados que el usuario puede ver (`routes/calle.routes.js:GET /`).
 - Ver una calle (`GET /:calleId`).
 - Crear, editar y borrar calles, solo admin (`POST /`, `PATCH /:calleId`, `DELETE /:calleId` con `isAdmin`).
 - Ajustar a mano las plazas ocupadas por coches que no usan la app (`ocupadosExternos`, solo en `PATCH /:calleId`).
@@ -54,12 +54,14 @@ flowchart TB
 
 | Componente | Responsabilidad | Código |
 |---|---|---|
-| CRUD de calles | Lista y detalle (con `populate("coches")`); alta, edición y borrado solo admin | `routes/calle.routes.js` (`GET /`, `GET /:calleId`, `POST /`, `PATCH /:calleId`, `DELETE /:calleId`) |
+| CRUD de calles | Lista y detalle con coches filtrados por usuario y rol vigente; alta, edición y borrado solo admin | `routes/calle.routes.js` (`GET /`, `GET /:calleId`, `POST /`, `PATCH /:calleId`, `DELETE /:calleId`) |
 | Validación de `ocupadosExternos` | Acepta un entero `>= 0` como número o como texto de dígitos; si no, `400 "ocupadosExternos debe ser un número entero mayor o igual que 0"` | `routes/calle.routes.js:PATCH /:calleId` |
 | Modelo `Calles` | Esquema, validación de `numAparcamientos`, virtuals de ocupación y lectura de calles antiguas | `models/Calles.model.js` |
 | Favoritos | `$addToSet` / `$pull` sobre `User.favoritos`; la lista se lee con `Calles.find({_id: {$in: user.favoritos}})` | `routes/calle.routes.js` (rutas `/favoritos`) |
 | Mensajes de validación | Textos compartidos con el manejador de errores | `models/messages.js` |
 | Manejador de errores | `ValidationError` y `CastError` de campo → `400`; id mal formado → `404 "Recurso no encontrado"` | `error-handling/index.js` |
+
+La lista, el detalle y los favoritos aplican la misma [proyección privada de coches](../../../Readme.md#calles-apicalle). El mapa público no devuelve coches.
 
 ## Ocupación calculada
 
@@ -90,7 +92,6 @@ La cuenta solo se muestra: aparcar ya no la comprueba ([ADR 0004](../../adr/0004
 - `F-CALLES-1`: borrar una calle (`DELETE /:calleId`) no quita su id de `User.favoritos`. `GET /favoritos` no la devuelve (el `$in` no encuentra nada), pero el id queda guardado en el usuario.
 - `F-CALLES-2`: `POST /favoritos/:calleId` no comprueba que la calle exista: un ObjectId válido de una calle inexistente se guarda en `favoritos` con `200`.
 - `F-CALLES-3`: el admin puede dejar `numAparcamientos` por debajo de `numOcupados` (o subir `ocupadosExternos`) sin aviso, y desde el [ADR 0004](../../adr/0004-avisos-como-eventos.md) también aparcar en una calle llena. El JSON mostrará `numOcupados > numAparcamientos` y `numLibres = 0`. Ver [estados](states.md).
-- `F-CALLES-4`: `GET /` y `GET /:calleId` hacen `populate("coches")` y devuelven los coches de **todos** los usuarios (`modelo`, `matricula`, `color`, `owner`), mientras que `GET /api/car/:carId` solo enseña un coche a su dueño (`routes/cars.routes.js`). Revisar si es intencionado.
 - `F-CALLES-5`: `POST /` no acepta `ocupadosExternos`: solo se puede fijar después con `PATCH`.
 - `F-CALLES-6`: `GET /favoritos` hace `populate("favoritos")` y luego vuelve a consultar las calles con `$in`; el `populate` no se usa.
 - `F-CALLES-7`: borrar una calle con coches aparcados los deja sin calle sin avisar a sus dueños. Sus eventos se quedan en `eventos` apuntando a una calle que ya no existe; el mapa público (`GET /api/calle/publico`) solo lee eventos de calles que existen, así que los ignora.
@@ -99,7 +100,6 @@ La cuenta solo se muestra: aparcar ya no la comprueba ([ADR 0004](../../adr/0004
 
 - ¿Debe el borrado de una calle limpiar los favoritos que la apuntan? (owner: curroga)
 - ¿Se permite que una calle quede sobreocupada al reducir `numAparcamientos`, o el `PATCH` debería rechazarlo? (owner: curroga)
-- ¿Deben ver todos los usuarios los coches aparcados de otros (matrícula, dueño)? (owner: curroga)
 - `positionMarker` no se valida en el servidor (longitud ni rango): ¿debe validarse? (owner: curroga)
 
 ## Ver también

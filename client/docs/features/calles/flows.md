@@ -52,7 +52,8 @@ sequenceDiagram
     participant API
     U->>D: abre /calles/:calleId/details
     D->>API: GET /calle/:calleId
-    API-->>D: calle con coches
+    API-->>D: calle con coches propios y, para admin, datos parciales de ajenos
+    Note over D,C: Solo los coches propios se pasan al control de aparcamiento
     C->>API: GET /car
     API-->>C: mis coches
     U->>C: Aparcar en un coche
