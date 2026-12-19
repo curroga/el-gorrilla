@@ -49,6 +49,9 @@ const contraste = (a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
+const mapaCss = readFileSync(resolve(process.cwd(), 'src/styles/mapa-publico.css'), 'utf8')
+const fondoHoverMapa = mapaCss.match(/\.mapa-lista button:hover\s*\{[^}]*?\bbackground(?:-color)?:\s*var\((--[\w-]+)\)/)?.[1]
+
 const PARES_TEXTO = [
   ['--color-texto', '--color-fondo'],
   ['--color-texto', '--color-tarjeta'],
@@ -70,6 +73,12 @@ const PARES_TEXTO = [
 ]
 
 describe.each(Object.keys(temas))('contraste de texto ≥ 4.5 (tema %s)', (tema) => {
+  it('el estado verde conserva el contraste al pasar sobre una calle', () => {
+    const vars = temas[tema]
+    expect(fondoHoverMapa).toBeDefined()
+    expect(contraste(solido('--estado-libre', vars), solido(fondoHoverMapa, vars))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it.each(PARES_TEXTO)('%s sobre %s', (texto, fondo) => {
     const vars = temas[tema]
     expect(contraste(solido(texto, vars), solido(fondo, vars))).toBeGreaterThanOrEqual(4.5)

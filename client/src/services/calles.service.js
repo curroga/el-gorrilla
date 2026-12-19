@@ -1,4 +1,10 @@
+import axios from 'axios';
 import service from './config.service';
+
+// La capa pública usa la misma API, sin el interceptor que añade la sesión.
+const getCallesPublicasService = (signal) => {
+  return axios.get("/calle/publico", { baseURL: service.defaults.baseURL, signal })
+}
 
 const getAllCallesService = () => {
   return service.get("/calle")
@@ -43,6 +49,7 @@ const deleteCallesFavoritasService = (calleId) => {
 }
 
 export {
+  getCallesPublicasService,
   getAllCallesService,
   createCallesService,
   getCallesDetailsService,
