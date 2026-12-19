@@ -14,7 +14,7 @@ status: current
 
 SPA en React 18 + Vite (React Router 6, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver calles en un mapa con sus plazas libres y ocupadas, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [`server/`](../../server/) y se publica como sitio estático en Netlify (`netlify.toml`).
 
-La documentación del sistema completo (contexto, contenedores, decisiones, seguridad y la API) vive en el repositorio del servidor; aquí solo está lo propio del cliente.
+La documentación del sistema completo (contexto, contenedores, decisiones, seguridad y la API) vive en la documentación del servidor (`server/docs`); aquí solo está lo propio del cliente.
 
 La **propuesta de producto** (visión, modelo de avisos y niveles de disponibilidad, roles y fases) está en [producto/propuesta.md](producto/propuesta.md), y los diseños que la acompañan en [`design/`](../design/) (`design/movil-primero/` es la dirección elegida).
 

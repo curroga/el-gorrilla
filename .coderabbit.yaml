@@ -31,7 +31,7 @@ reviews:
         and error states for API calls, and that admin-only views are guarded.
     - path: "client/src/services/**"
       instructions: >-
-        Axios services that consume el-gorrilla-server. Check error handling
+        Axios services that consume the API in server/. Check error handling
         and that request/response shapes match the server API.
     - path: "client/src/**/*.test.js"
       instructions: >-
@@ -56,7 +56,7 @@ reviews:
     - path: "server/models/**"
       instructions: >-
         Mongoose schemas. Flag changes that break existing stored documents
-        or the API contract consumed by el-gorrilla-client.
+        or the API contract consumed by the client in client/.
     - path: "server/tests/**"
       instructions: >-
         Vitest + supertest against mongodb-memory-server. Check that tests

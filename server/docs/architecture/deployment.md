@@ -2,7 +2,7 @@
 title: Despliegue
 owner: curroga
 sources:
-  - .github/workflows/**
+  - ../.github/workflows/server.yml
   - docker-compose.yml
   - package.json
   - server.js

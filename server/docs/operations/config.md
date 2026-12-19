@@ -39,7 +39,7 @@ Configuración fija en código (no se cambia por entorno): `app.set("trust proxy
 
 ## Hallazgo: el puerto por defecto del cliente no coincide
 
-El cliente llama por defecto a `http://localhost:5000/api` (`VITE_SERVER_URL || "http://localhost:5000/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), pero la API escucha por defecto en el puerto `5005` (`server.js`). Con los valores por defecto de los dos repositorios el cliente no llega a la API. Mientras no se unifique, hay que fijar uno de los dos:
+El cliente llama por defecto a `http://localhost:5000/api` (`VITE_SERVER_URL || "http://localhost:5000/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), pero la API escucha por defecto en el puerto `5005` (`server.js`). Con los valores por defecto de `client/` y `server/` el cliente no llega a la API. Mientras no se unifique, hay que fijar uno de los dos:
 
 - en el servidor, `PORT=5000` en `env/.env`; o
 - en el cliente, `VITE_SERVER_URL=http://localhost:5005/api`.

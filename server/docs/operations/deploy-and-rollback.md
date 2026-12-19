@@ -2,7 +2,7 @@
 title: Despliegue y vuelta atrás
 owner: curroga
 sources:
-  - .github/workflows/**
+  - ../.github/workflows/server.yml
   - package.json
   - server.js
   - db/index.js
@@ -17,7 +17,7 @@ status: current
 ## Desplegar
 
 1. API: TBD (owner: curroga).
-2. Cliente: Netlify construye con `npm run build` y publica `build` ([`netlify.toml`](../../../client/netlify.toml)); el procedimiento lo documenta el repositorio del cliente.
+2. Cliente: Netlify construye con `npm run build` y publica `build` ([`netlify.toml`](../../../client/netlify.toml)); el procedimiento está en [`client/docs/architecture/deployment.md`](../../../client/docs/architecture/deployment.md).
 
 Lo que cualquier despliegue de la API necesitará, según el código:
 
