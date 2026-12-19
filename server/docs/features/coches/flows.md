@@ -72,4 +72,6 @@ sequenceDiagram
 
 ## Ver y editar un coche propio
 
-`GET /:carId` y `PATCH /:carId` buscan el coche con `findById` y responden `404 "Coche no encontrado"` si no existe o si `owner` no coincide con `req.payload._id`; un id mal formado responde `404 {"errorMessage":"Recurso no encontrado"}` (`error-handling/index.js`). `PATCH` escribe después con `runValidators` y responde `200 "Coche actualizado"`; ver hallazgo `F-COCHES-2` en el [README](README.md#hallazgos).
+`GET /:carId` busca el coche con `findById` y comprueba el dueño. `PATCH /:carId` comprueba el dueño y actualiza `modelo`, `matricula` y `color` en una sola operación atómica con `findOneAndUpdate({ _id: carId, owner: req.payload._id }, ...)` y `runValidators`. Los campos omitidos no cambian; si se aplica la edición, devuelve `200 "Coche actualizado"`.
+
+Ambas rutas responden `404 "Coche no encontrado"` si el coche no existe o es ajeno. Si Mongoose rechaza los datos de `PATCH` antes de enviar la escritura, solo se comprueba si el coche es propio: se mantiene el `404` para un coche inexistente o ajeno y el `400` para datos inválidos de un coche propio. Un id mal formado responde `404 {"errorMessage":"Recurso no encontrado"}` (`error-handling/index.js`).
