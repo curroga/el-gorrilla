@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { api, Calles, Cars, connected, loginAs, mongoose } from "./helpers.mjs";
+import { api, Calles, Cars, connected, loginAs, mongoose, User } from "./helpers.mjs";
 
 beforeAll(connected);
 
@@ -14,6 +14,21 @@ describe("authentication on /api/car", () => {
 });
 
 describe("POST /api/car", () => {
+  it("rejects a deleted account with a valid token without creating a car", async () => {
+    const { user, auth } = await loginAs();
+    await User.deleteOne({ _id: user._id });
+
+    const res = await api().post("/api/car").set("Authorization", auth).send(carBody);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ errorMessage: "Token no valido o no hay token" });
+    // Once restored, the fixture account can check its car list through the API.
+    await User.create(user.toObject());
+    const cars = await api().get("/api/car").set("Authorization", auth);
+    expect(cars.status).toBe(200);
+    expect(cars.body).toEqual([]);
+  });
+
   it("creates a car owned by the logged-in user", async () => {
     const { user, auth } = await loginAs();
     const res = await api().post("/api/car").set("Authorization", auth).send(carBody);

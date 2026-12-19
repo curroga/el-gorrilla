@@ -48,7 +48,7 @@ A continuación se detallan los endpoints disponibles.
 | :----- | :-------- | :------------------------------------- | :--------------------- |
 | `POST` | `/signup` | Registra un nuevo usuario (409 si el username o el email ya existen). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
-| `GET`  | `/verify` | Verifica el token del usuario.         | **Sí**                 |
+| `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
 ### Calles (`/api/calle`)
 
@@ -163,8 +163,8 @@ En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado respo
 
 ## Middlewares
 
--   `isAuthenticated`: Verifica la validez del token JWT. Protege las rutas que requieren que un usuario esté autenticado.
--   `isAdmin`: Comprueba si el usuario autenticado tiene el rol de `admin`. Se usa para proteger rutas de acceso restringido.
+-   `isAuthenticated`: Valida el JWT y consulta la cuenta en cada petición protegida. Si ya no existe, devuelve `401` con `{ "errorMessage": "Token no valido o no hay token" }`, aunque el JWT siga vigente.
+-   `isAdmin`: Comprueba el rol vigente de la cuenta. Si se retira el rol `admin`, en la siguiente petición las rutas de solo admin devuelven `403` con `{ "errorMessage": "No eres Admin" }` sin esperar a que caduque el JWT. Las rutas públicas no usan estos middlewares.
 ## Mantenimiento
 
 ### Demo de la Macarena

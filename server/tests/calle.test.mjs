@@ -42,6 +42,19 @@ describe("POST /api/calle", () => {
     expect([...stored.positionMarker]).toEqual([40.42, -3.7]);
   });
 
+  it("rejects street creation on the next request after the admin role is removed", async () => {
+    const { user, auth } = await loginAs({ role: "admin" });
+    await User.updateOne({ _id: user._id }, { role: "user" });
+
+    const res = await api().post("/api/calle").set("Authorization", auth).send(newCalleBody);
+
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({ errorMessage: "No eres Admin" });
+    const streets = await api().get("/api/calle").set("Authorization", auth);
+    expect(streets.status).toBe(200);
+    expect(streets.body).toEqual([]);
+  });
+
   it("rejects a regular user with 403 and stores nothing", async () => {
     const { auth } = await loginAs();
     const res = await api().post("/api/calle").set("Authorization", auth).send(newCalleBody);
@@ -451,6 +464,25 @@ describe("unparking ownership (S5, S6)", () => {
     expect(await cochesOf(calle)).toEqual([]);
   });
 
+  it("does not unpark another user's car after the admin role is removed", async () => {
+    const { user: owner, auth: ownerAuth } = await loginAs({ username: "owner" });
+    const { user: admin, auth } = await loginAs({ username: "admin", role: "admin" });
+    const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", owner: owner._id });
+    const calle = await createCalle({ coches: [car._id] });
+    const street = () => api().get(`/api/calle/${calle._id}`).set("Authorization", ownerAuth);
+    const before = await street();
+    expect(before.status).toBe(200);
+
+    await User.updateOne({ _id: admin._id }, { role: "user" });
+    const res = await api().delete(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Coche no encontrado");
+    const after = await street();
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual(before.body);
+  });
+
   it("lets an admin remove a phantom car id whose car no longer exists", async () => {
     const { auth } = await loginAs({ role: "admin" });
     const phantom = unknownId();
@@ -852,16 +884,15 @@ describe("invalid street data (S7)", () => {
   });
 });
 
-// Express 5 forwards a rejected async handler to the central error handler
-// (the routes have no try/catch of their own): it must answer the generic 500.
-describe("async handler failures", () => {
-  it("GET favoritos with a valid token for a deleted user answers the generic 500", async () => {
+// A deleted account is rejected by authentication before favoritos can read it.
+describe("authentication after account deletion", () => {
+  it("GET favoritos with a valid token for a deleted user answers 401", async () => {
     const { user, auth } = await loginAs();
     await User.deleteOne({ _id: user._id });
 
     const res = await api().get("/api/calle/favoritos").set("Authorization", auth);
 
-    expect(res.status).toBe(500);
-    expect(res.body).toEqual({ message: "Internal server error. Check the server console" });
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ errorMessage: "Token no valido o no hay token" });
   });
 });

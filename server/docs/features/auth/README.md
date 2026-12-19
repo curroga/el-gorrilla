@@ -18,12 +18,12 @@ Casos de uso:
 
 - Registrarse con `username`, `email` y `password` (`routes/auth.routes.js:POST /signup`).
 - Iniciar sesión con `username` y `password` y recibir un `authToken` (`routes/auth.routes.js:POST /login`).
-- Comprobar que el token sigue siendo válido y obtener su payload (`routes/auth.routes.js:GET /verify`).
+- Comprobar que el token sigue siendo válido y la cuenta existe, y obtener el payload con el rol vigente (`routes/auth.routes.js:GET /verify`).
 - Restringir rutas a usuarios autenticados o a administradores (`middlewares/auth.middlewares.js:isAuthenticated`, `isAdmin`).
 
 Usuarios: cualquier visitante (registro e inicio de sesión) y el cliente web, que guarda el token y lo envía en cada petición.
 
-Dónde guarda el cliente el token se decide en el [ADR 0003](../../adr/0003-jwt-en-localstorage-con-cabecera-bearer.md); el servidor no lo condiciona, solo lee la cabecera `Authorization: Bearer <token>` (`middlewares/auth.middlewares.js:isAuthenticated`, `getToken`).
+Dónde guarda el cliente el token se decide en el [ADR 0003](../../adr/0003-jwt-en-localstorage-con-cabecera-bearer.md); el servidor no lo condiciona, solo lee la cabecera `Authorization: Bearer <token>` (`middlewares/auth.middlewares.js:validateToken`, opción `getToken`).
 
 Los endpoints y sus códigos de respuesta están en [Endpoints de la API](../../../Readme.md#endpoints-de-la-api); aquí no se repiten.
 
@@ -49,6 +49,7 @@ flowchart TB
     router --> bcrypt
     router -->|"firma el token"| jwt
     router -->|"GET /verify"| isAuth
+    isAuth -->|"busca la cuenta y lee role"| user
     isAuth -->|"req.payload"| other
     isAuth -->|"UnauthorizedError"| errh
     other --> isAdmin
@@ -57,7 +58,7 @@ flowchart TB
 | Componente | Responsabilidad | Código |
 |---|---|---|
 | Rutas de autenticación | Validan la entrada, crean el usuario con contraseña cifrada, emiten el token y devuelven el payload | `routes/auth.routes.js` |
-| `isAuthenticated` | Extrae el token de `Authorization: Bearer`, lo verifica con `TOKEN_SECRET` y algoritmo `HS256` y deja el payload en `req.payload` | `middlewares/auth.middlewares.js:isAuthenticated` |
+| `isAuthenticated` | Verifica el JWT de `Authorization: Bearer`, comprueba que la cuenta existe y pone su rol vigente en `req.payload.role` antes de continuar | `middlewares/auth.middlewares.js:isAuthenticated` |
 | `isAdmin` | Responde `403 {"errorMessage":"No eres Admin"}` si `req.payload.role !== "admin"` | `middlewares/auth.middlewares.js:isAdmin` |
 | Manejador de errores | Convierte `UnauthorizedError` en `401 {"errorMessage":"Token no valido o no hay token"}` | `error-handling/index.js` |
 | Modelo `User` | Esquema e índices únicos de `username` y `email` | `models/User.model.js` |
@@ -70,7 +71,8 @@ flowchart TB
 - Solo se aceptan textos en `username`, `email` y `password`: un objeto (p. ej. `{"$gt": ""}`) responde `400 "Formato de datos no válido"` para que no llegue a la consulta como filtro (signup y login).
 - El login devuelve el mismo `401 "Credenciales no validas"` para usuario inexistente y contraseña incorrecta.
 - El token se firma con `HS256`, caduca a las `3h` (`expiresIn: "3h"`) y su payload es `_id`, `username`, `email`, `role` (`routes/auth.routes.js:POST /login`). `jsonwebtoken` añade `iat` y `exp`.
-- `isAdmin` decide con el `role` **del token**, no con el de la base de datos. Un `role` enviado en la query o el body no cuenta (test `tests/calle.test.mjs` "ignores a role sent in the query or body and rejects a token signed with another secret").
+- En cada petición privada se consulta la cuenta tras validar el JWT. Una cuenta borrada recibe `401 {"errorMessage":"Token no valido o no hay token"}` incluso si el token no ha caducado.
+- `isAdmin` y las demás comprobaciones de permisos usan el `role` vigente de la cuenta, no el del token, de la query ni del body. Si se retira un permiso, se aplica en la siguiente petición privada.
 
 ## Depende de / lo usan
 
@@ -86,16 +88,13 @@ flowchart TB
 
 ## Hallazgos
 
-- `F-AUTH-1`: un cambio de `role` en la base de datos (que hoy solo puede hacerse a mano) no se aplica hasta que el usuario obtiene un token nuevo, porque `isAdmin` lee `req.payload.role`. Un token de admin sigue siendo admin hasta que caduca (`3h`).
 - `F-AUTH-2`: la expresión de email `/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/` limita el último dominio a 2–4 caracteres, así que rechaza direcciones válidas como `@ejemplo.online` (`routes/auth.routes.js:POST /signup`).
 - `F-AUTH-3`: `username` se guarda con `trim` (`models/User.model.js`), pero el login busca el texto tal cual llega (`User.findOne({ username })`): un `username` con espacios en los extremos no inicia sesión.
-- `F-AUTH-4`: un token válido de un usuario ya borrado sigue pasando `isAuthenticated`; en `GET /api/calle/favoritos` provoca un `500` (test fijado `tests/calle.test.mjs` "GET favoritos with a valid token for a deleted user answers the generic 500").
 
 ## Open questions
 
 - ¿Cómo se crean los administradores? No hay endpoint; ¿es un cambio manual en MongoDB? (owner: curroga)
 - ¿Es intencionada la caducidad de `3h` sin token de refresco? (owner: curroga)
-- ¿Se debe revocar el acceso al cambiar el `role` o borrar un usuario antes de que caduque el token? Política: TBD (owner: curroga)
 
 ## Ver también
 

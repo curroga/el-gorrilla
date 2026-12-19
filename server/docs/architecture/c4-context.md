@@ -28,7 +28,7 @@ flowchart LR
 | Actor o sistema | Rol | Integración | Owner |
 |---|---|---|---|
 | Usuario | Se registra, inicia sesión, gestiona sus coches, los aparca, mueve y libera, y marca calles favoritas. | Cliente web → API REST con JWT (`routes/auth.routes.js`, `routes/cars.routes.js`, `routes/calle.routes.js`) | — |
-| Admin | Además de lo anterior, crea, edita y borra calles, ajusta `ocupadosExternos` y libera coches de otros usuarios. | Mismo cliente; rol `admin` en el token (`middlewares/auth.middlewares.js:isAdmin`) | — |
+| Admin | Además de lo anterior, crea, edita y borra calles, ajusta `ocupadosExternos` y libera coches de otros usuarios. | Mismo cliente; rol `admin` vigente en la cuenta (`middlewares/auth.middlewares.js:isAuthenticated` e `isAdmin`) | — |
 | OpenStreetMap (teselas) | Proporciona las imágenes del mapa. Solo lo usa el navegador; la API no lo llama. | HTTPS directo desde Leaflet (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` en [`src/components/maps/MapView.jsx`](../../../client/src/components/maps/MapView.jsx)) | Externo |
 
 Los contenedores (cliente, API, base de datos) están en [c4-containers.md](c4-containers.md); quién puede hacer qué, en [auth.md](../security/auth.md).

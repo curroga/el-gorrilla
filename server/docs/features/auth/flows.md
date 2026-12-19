@@ -85,6 +85,7 @@ sequenceDiagram
     autonumber
     actor U as Usuario
     participant M as isAuthenticated
+    participant DB as MongoDB users
     participant A as isAdmin
     participant H as Handler de la ruta
     participant E as error-handling
@@ -93,21 +94,31 @@ sequenceDiagram
         M->>E: UnauthorizedError
         E-->>U: 401 "Token no valido o no hay token"
     else token válido
-        M->>M: req.payload = payload del token
-        opt ruta solo admin
-            M->>A: next()
-            alt req.payload.role distinto de "admin"
-                A-->>U: 403 "No eres Admin"
+        M->>DB: User.findById(req.payload._id).select("role")
+        alt cuenta borrada
+            M->>E: UnauthorizedError
+            E-->>U: 401 "Token no valido o no hay token"
+        else cuenta existente
+            M->>M: req.payload.role = rol vigente
+            alt ruta solo admin
+                M->>A: next()
+                alt rol vigente distinto de "admin"
+                    A-->>U: 403 "No eres Admin"
+                else rol vigente admin
+                    A->>H: next()
+                    H-->>U: respuesta de la ruta
+                end
+            else ruta sin isAdmin
+                M->>H: next() con req.payload
+                H-->>U: respuesta de la ruta
             end
         end
-        M->>H: next() con req.payload
-        H-->>U: respuesta de la ruta
     end
 ```
 
-`GET /api/auth/verify` es este mismo flujo sin `isAdmin`: el handler responde `200` con `req.payload` (incluye `iat` y `exp`).
+`GET /api/auth/verify` es este mismo flujo sin `isAdmin`: el handler responde `200` con `req.payload`, con el mismo formato (incluye `iat` y `exp`) y el `role` vigente. Si la cuenta ya no existe, ninguna ruta protegida llega a su handler, incluidos los endpoints de favoritos.
 
 ## Reintentos e idempotencia
 
 - Registro: no idempotente; repetirlo responde `409`.
-- Login: cada llamada emite un token nuevo; los anteriores siguen siendo válidos hasta caducar (no hay lista de revocación en el código).
+- Login: cada llamada emite un token nuevo. Emitir otro token no revoca los anteriores; las peticiones protegidas con cualquiera de ellos requieren una cuenta existente y usan sus permisos vigentes.
