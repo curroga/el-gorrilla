@@ -37,7 +37,7 @@ export default function SelectorCoche({ calleId, alCancelar, alConfirmar }) {
       setEnviando(false)
       return
     }
-    alConfirmar(cocheId, aparcadoEn, respuesta?.headers?.['x-preguntar-huecos'] !== 'no')
+    alConfirmar(cocheId, aparcadoEn, respuesta?.headers?.['x-preguntar-huecos'])
   }
 
   return (
