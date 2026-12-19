@@ -91,6 +91,7 @@ sequenceDiagram
         R-->>U: 404 "Calle no encontrada"
     else la calle existe
         R->>DB: User.findByIdAndUpdate($addToSet favoritos, session)
+        R->>DB: Restaurar la versión de la calle antes de confirmar
         R-->>U: 200 {message: "Calle añadida a favoritos"}
     end
     U->>R: GET /favoritos
@@ -110,4 +111,4 @@ sequenceDiagram
 
 `DELETE /api/calle/:calleId` solo borra si `coches` no contiene ninguna entrada. Si la calle no existe devuelve `404 "Calle no encontrada"`; si tiene coches responde `409` con `{ errorMessage: "Retira los coches aparcados antes de borrar la calle." }`, sin cambios. El admin debe retirar los coches por separado.
 
-En caso de éxito se borra la calle y se hace `$pull` de su id en todos los usuarios que la tienen en favoritos, en la misma transacción. Añadir un favorito escribe la misma calle (`$inc` de `__v`) para que una petición simultánea de borrado provoque un conflicto de escritura y se reintente: si gana el alta, el borrado retira ese favorito; si gana el borrado, el alta devuelve `404`. Cada `POST` exitoso, aunque el favorito ya existiera, incrementa `__v` (visible en las lecturas privadas de calles), sin cambiar `updatedAt` ni los contadores de ocupación.
+En caso de éxito se borra la calle y se hace `$pull` de su id en todos los usuarios que la tienen en favoritos, en la misma transacción. Añadir un favorito escribe la misma calle (`$inc` de `__v`) para que una petición simultánea de borrado provoque un conflicto de escritura y se reintente: si gana el alta, el borrado retira ese favorito; si gana el borrado, el alta devuelve `404`. La transacción restaura la versión original antes de confirmar. Añadir o repetir un favorito no modifica la ficha de la calle.

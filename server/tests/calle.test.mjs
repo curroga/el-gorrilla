@@ -263,6 +263,19 @@ describe("DELETE /api/calle/:calleId", () => {
 });
 
 describe("favoritos", () => {
+  it("keeps street details unchanged when adding or repeating a favorite", async () => {
+    const { auth } = await loginAs();
+    const calle = await createCalle();
+    const detail = `/api/calle/${calle._id}`;
+    const read = () => api().get(detail).set("Authorization", auth).expect(200);
+    const { body: before } = await read();
+    for (let i = 0; i < 2; i++) {
+      await api().post(`/api/calle/favoritos/${calle._id}`).set("Authorization", auth)
+        .expect(200, { message: "Calle añadida a favoritos" });
+      expect((await read()).body).toEqual(before);
+    }
+  });
+
   it("rejects a missing street without adding a favorite (S2)", async () => {
     const { user, auth } = await loginAs();
     const calle = await createCalle();

@@ -185,10 +185,15 @@ router.post("/favoritos/:calleId", isAuthenticated, async (req, res, next) => {
   const added = await mongoose.connection.transaction(async (session) => {
     // Escribir la versión de la calle (no solo leerla) fuerza un conflicto
     // si se borra a la vez. Al reintentar se ve si la calle aún existe.
-    const { matchedCount } = await Calles.updateOne({ _id: calleId }, { $inc: { __v: 1 } }, { session, timestamps: false });
-    if (!matchedCount) return false;
+    const anterior = await Calles.findOneAndUpdate(
+      { _id: calleId }, { $inc: { __v: 1 } }, { session, returnDocument: 'before' }
+    ).select('__v').lean();
+    if (!anterior) return false;
 
     await User.findByIdAndUpdate(userId, { $addToSet: { favoritos: calleId } }, { session });
+    // La reserva es interna a la transacción: no cambia la ficha de la calle.
+    const restaurar = anterior.__v === undefined ? { $unset: { __v: 1 } } : { $set: { __v: anterior.__v } };
+    await Calles.updateOne({ _id: calleId }, restaurar, { session });
     return true;
   });
   if (!added) {
