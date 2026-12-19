@@ -1,15 +1,8 @@
-import React, { useState } from 'react'
-
-function Search(props) {
-  const [searchInput, setSearchInput] = useState("")
-  const handleChange = (e) => {
-    setSearchInput(e.target.value)
-    props.filterCalles(e.target.value)
-  }
+function Search({ filterCalles }) {
   return (
-    <div>
-      <h3>Buscador</h3>
-      <input type="text" name='search' value={searchInput} onChange={handleChange} />
+    <div className="calles-campo">
+      <label htmlFor="calles-buscar">Buscar por nombre</label>
+      <input id="calles-buscar" name="search" type="text" onChange={(event) => filterCalles(event.target.value)} />
     </div>
   )
 }

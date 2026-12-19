@@ -33,9 +33,9 @@ function App() {
         {/* paginas privadas */}
         <Route path='/profile' element={ privadaAntigua(<Profile />) } />
 
-        <Route path='/calles' element={ privadaAntigua(<CallesList />) } />
-        <Route path='/calles/:calleId/details' element={ privadaAntigua(<CallesDetails />) } />
-        <Route path='/calles/:calleId/edit' element={ privadaAntigua(<CallesEdit />) } />
+        <Route path='/calles' element={<IsPrivate><CallesList /></IsPrivate>} />
+        <Route path='/calles/:calleId/details' element={<IsPrivate><CallesDetails /></IsPrivate>} />
+        <Route path='/calles/:calleId/edit' element={<IsPrivate><CallesEdit /></IsPrivate>} />
 
         <Route path='/cars' element={ privadaAntigua(<CarList />) } />
 

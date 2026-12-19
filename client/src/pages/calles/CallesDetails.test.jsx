@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, waitFor, fireEvent } from '@testing-library/react'
 import { render } from '../../test/utils'
+import { simularDialogoNativo } from './simularDialogoNativo.test-utils'
 import CallesDetails from './CallesDetails'
 import { mockCalle, mockCalleWithCars, mockUser } from '../../test/mocks/handlers'
 
@@ -51,6 +52,7 @@ import {
 } from '../../services/calles.service'
 
 describe('CallesDetails', () => {
+  simularDialogoNativo()
   beforeEach(() => {
     vi.clearAllMocks()
     getCallesFavoritas.mockResolvedValue({ data: [] })
@@ -67,7 +69,7 @@ describe('CallesDetails', () => {
       render(<CallesDetails />)
 
       const button = await screen.findByRole('button', { name: addLabel })
-      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+      expect(button).toHaveTextContent('Añadir a favoritos')
       expect(button).toBeEnabled()
       expect(getCallesFavoritas).toHaveBeenCalledTimes(1)
       expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
@@ -80,7 +82,7 @@ describe('CallesDetails', () => {
       render(<CallesDetails />)
 
       const button = await screen.findByRole('button', { name: removeLabel })
-      expect(button).toHaveTextContent('⭐ Quitar de favoritos')
+      expect(button).toHaveTextContent('Quitar de favoritos')
       expect(screen.queryByRole('button', { name: addLabel })).not.toBeInTheDocument()
     })
 
@@ -116,12 +118,12 @@ describe('CallesDetails', () => {
       expect(deleteCallesFavoritasService).not.toHaveBeenCalled()
       await waitFor(() => expect(button).toBeDisabled())
       // state only changes after success
-      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+      expect(button).toHaveTextContent('Añadir a favoritos')
 
       resolveAdd({ data: {} })
 
       const removeButton = await screen.findByRole('button', { name: removeLabel })
-      expect(removeButton).toHaveTextContent('⭐ Quitar de favoritos')
+      expect(removeButton).toHaveTextContent('Quitar de favoritos')
       expect(removeButton).toBeEnabled()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
@@ -139,7 +141,7 @@ describe('CallesDetails', () => {
       expect(deleteCallesFavoritasService).toHaveBeenCalledTimes(1)
       expect(deleteCallesFavoritasService).toHaveBeenCalledWith('calle123')
       expect(updateCallesFavoritasService).not.toHaveBeenCalled()
-      expect(addButton).toHaveTextContent('☆ Añadir a favoritos')
+      expect(addButton).toHaveTextContent('Añadir a favoritos')
       expect(addButton).toBeEnabled()
     })
 
@@ -155,7 +157,7 @@ describe('CallesDetails', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('La calle ya está en favoritos')
       const button = screen.getByRole('button', { name: addLabel })
-      expect(button).toHaveTextContent('☆ Añadir a favoritos')
+      expect(button).toHaveTextContent('Añadir a favoritos')
       expect(button).toBeEnabled()
       expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Calle Test')
@@ -182,7 +184,7 @@ describe('CallesDetails', () => {
 
     render(<CallesDetails />)
 
-    expect(document.querySelector('.spinner')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando calle…')
   })
 
   it('displays street details after loading', async () => {
@@ -197,28 +199,16 @@ describe('CallesDetails', () => {
     expect(screen.getByText('Detalles y gestión de aparcamiento')).toBeInTheDocument()
   })
 
-  it('displays parking statistics', async () => {
-    getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+  it.each([5, 0])('does not present the old counters as availability (%i libres)', async (numLibres) => {
+    getCallesDetailsService.mockResolvedValue({
+      data: { ...mockCalle, numAparcamientos: 5, numOcupados: 5 - numLibres, numLibres }
+    })
 
     render(<CallesDetails />)
 
-    await waitFor(() => {
-      expect(screen.getByText('📊 Estadísticas')).toBeInTheDocument()
-    })
-
-    expect(screen.getByText('Total plazas')).toBeInTheDocument()
-    expect(screen.getByText('Libres')).toBeInTheDocument()
-    expect(screen.getByText('Ocupadas')).toBeInTheDocument()
-  })
-
-  it('shows "Disponible" badge when spots are available', async () => {
-    getCallesDetailsService.mockResolvedValue({ data: mockCalle })
-
-    render(<CallesDetails />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Disponible')).toBeInTheDocument()
-    })
+    await screen.findByRole('heading', { name: /Calle Test/ })
+    expect(screen.queryAllByText(/^(Disponible|Completo|Libres|Ocupadas)$/)).toHaveLength(0)
+    expect(screen.getByText('Capacidad de la calle')).toBeInTheDocument()
   })
 
   it('shows admin controls for admin users', async () => {
@@ -254,6 +244,8 @@ describe('CallesDetails', () => {
     })
 
     expect(screen.queryByRole('button', { name: /Eliminar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ajuste admin/)).not.toBeInTheDocument()
   })
 
   it('opens delete confirmation modal when clicking delete', async () => {
@@ -267,10 +259,13 @@ describe('CallesDetails', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Eliminar/ }))
 
-    expect(screen.getByText('¿Eliminar esta calle?')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '¿Eliminar esta calle?' })).toBeInTheDocument()
     expect(screen.getByText(/Esta acción no se puede deshacer/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sí, eliminar' })).toBeInTheDocument()
+    expect(deleteCallesService).not.toHaveBeenCalled()
+    deleteCallesService.mockResolvedValue({})
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+    expect(deleteCallesService).toHaveBeenCalledExactlyOnceWith('calle123')
   })
 
   it('closes modal when clicking cancel', async () => {
@@ -290,6 +285,7 @@ describe('CallesDetails', () => {
     await waitFor(() => {
       expect(screen.queryByText('¿Eliminar esta calle?')).not.toBeInTheDocument()
     })
+    expect(deleteCallesService).not.toHaveBeenCalled()
   })
 
   it('displays parked cars section when cars are parked', async () => {
@@ -298,7 +294,7 @@ describe('CallesDetails', () => {
     render(<CallesDetails />)
 
     await waitFor(() => {
-      expect(screen.getByText('🚘 Coches aparcados')).toBeInTheDocument()
+      expect(screen.getByText('Coches aparcados')).toBeInTheDocument()
     })
   })
 

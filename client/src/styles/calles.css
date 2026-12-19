@@ -1,912 +1,228 @@
-/* Modern Calles List Styles */
-.calles-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+.calles-pagina {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  padding: var(--espacio-4);
+  display: grid;
+  gap: var(--espacio-4);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  overflow-wrap: anywhere;
 }
 
-/* Header Section */
-.calles-header {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 2rem;
+.calles-pagina :is(h1, h2, h3) {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  line-height: 1.15;
 }
 
-.header-content {
-  max-width: 1200px;
-  margin: 0 auto;
+.calles-pagina h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); }
+.calles-pagina h2 { font-size: 1.35rem; }
+.calles-pagina h3 { font-size: 1.1rem; }
+.calles-pagina :is(h1, h2) svg { vertical-align: middle; }
+.calles-pagina p { margin: 0; }
+
+.calles-cabecera, .calles-tarjeta, .calles-detalle, .calles-formulario {
+  display: grid;
+  gap: var(--espacio-3);
+  min-width: 0;
+}
+
+.calles-cabecera { justify-items: start; }
+.calles-cabecera p, .calles-pagina .calles-secundario, .calles-campo small { color: var(--color-texto-secundario); }
+
+.calles-columnas {
+  display: grid;
+  gap: var(--espacio-4);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.calles-pagina :is(.calles-tarjeta, .details-card) {
+  padding: var(--espacio-4);
+  background: var(--color-tarjeta);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+}
+
+.calles-pagina .calles-tarjeta[hidden] { display: none; }
+
+.calles-acciones {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 1.5rem;
+  gap: var(--espacio-2);
 }
 
-.title-section h1.page-title {
-  margin: 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.title-section .page-subtitle {
-  margin: 0.5rem 0 0 0;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 1.1rem;
-}
-
-.header-actions {
-  display: flex;
-  gap: 1rem;
-}
-
-.add-street-btn, .map-toggle-btn, .activate-map-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 50px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.add-street-btn {
-  background: rgba(34, 197, 94, 0.2);
-  color: white;
-}
-
-.add-street-btn:hover {
-  background: rgba(34, 197, 94, 0.3);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(34, 197, 94, 0.3);
-}
-
-.map-toggle-btn {
-  background: rgba(59, 130, 246, 0.2);
-  color: white;
-}
-
-.map-toggle-btn:hover, .map-toggle-btn.active {
-  background: rgba(59, 130, 246, 0.3);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
-}
-
-.btn-icon {
-  font-size: 1.1rem;
-}
-
-/* Main Content Layout */
-.calles-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-  display: grid;
-  grid-template-columns: 400px 1fr;
-  gap: 2rem;
-  min-height: calc(100vh - 200px);
-}
-
-/* Sidebar */
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.search-section {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  padding: 1.5rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.calles-list-container {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  padding: 1.5rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  flex: 1;
-  overflow: hidden;
-}
-
-.list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 2px solid #f1f5f9;
-}
-
-.list-header h3 {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.count-badge {
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  color: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 50px;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-/* Calles Grid */
-.calles-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-height: 500px;
-  overflow-y: auto;
-  padding-right: 0.5rem;
-}
-
-.calles-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.calles-grid::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 3px;
-}
-
-.calles-grid::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-
-.calles-grid::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-.calle-card {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-  background: white;
-  border-radius: 15px;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.calle-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-  text-decoration: none;
-  color: inherit;
-  border-color: #667eea;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.calle-name {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.availability-indicator {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.status-dot.available {
-  background: #22c55e;
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
-}
-
-.status-dot.full {
-  background: #ef4444;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
-}
-
-.status-text {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.card-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 0.5rem;
-  background: #f8fafc;
-  border-radius: 8px;
-}
-
-.stat-icon {
-  font-size: 1.2rem;
-  margin-bottom: 0.25rem;
-}
-
-.stat-value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.stat-label {
-  font-size: 0.7rem;
-  color: #64748b;
-  font-weight: 500;
-}
-
-/* Main Content Area */
-.main-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.map-container {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.map-header {
-  padding: 1.5rem;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: white;
-}
-
-.map-header h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
-.map-header p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.map-wrapper {
-  height: 500px;
-  position: relative;
-}
-
-/* Empty State */
-.empty-state {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  padding: 4rem 2rem;
-  text-align: center;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.empty-icon {
-  font-size: 4rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
-.empty-state h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.5rem;
-  color: #1e293b;
-}
-
-.empty-state p {
-  margin: 0 0 2rem 0;
-  color: #64748b;
-}
-
-.activate-map-btn {
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 50px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.activate-map-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-}
-
-/* Modal for Add Calles */
-.add-calles-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
-  display: flex;
+.calles-pagina :is(.calles-boton, .action-btn) {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
+  gap: var(--espacio-2);
+  min-width: var(--objetivo-minimo);
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.modal-content {
-  background: white;
-  border-radius: 20px;
-  padding: 0;
-  position: relative;
-  max-width: 800px;
+.calles-pagina :is(.calles-boton, .action-btn):hover:not(:disabled),
+.calles-pagina .calles-fila:hover { background: var(--color-superficie-hundida); }
+
+.calles-pagina :is(.calles-boton.principal, .park-btn) {
+  background: var(--color-accion);
+  border-color: var(--color-accion);
+  color: var(--color-accion-texto);
+}
+
+.calles-pagina :is(.calles-boton.principal, .park-btn):hover:not(:disabled) {
+  background: var(--color-accion-hover);
+  border-color: var(--color-accion-hover);
+}
+
+.calles-pagina :is(.calles-boton.peligro, .calles-aviso) { color: var(--estado-completo); }
+.calles-pagina :is(.calles-boton, .action-btn):disabled { opacity: 0.65; cursor: not-allowed; }
+
+.calles-pagina :focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.calles-campo { display: grid; gap: var(--espacio-1); }
+.calles-campo label { font-weight: 700; }
+.calles-campo input {
   width: 100%;
-  max-height: 90vh;
+  min-width: 0;
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-sm);
+  background: var(--color-campo-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.calles-lista, .calles-datos { margin: 0; padding: 0; list-style: none; }
+.calles-lista li + li, .calles-datos div + div { border-top: 1px solid var(--color-borde); }
+
+.calles-lista-cabecera, .calles-pagina .details-card-header, .calles-coche, .calles-datos div {
   display: flex;
-  flex-direction: column;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-}
-
-.close-modal {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: #64748b;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-}
-
-.close-modal:hover {
-  background: #f1f5f9;
-  color: #1e293b;
-}
-
-/* Responsive Design */
-@media (max-width: 1024px) {
-  .calles-content {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-  
-  .sidebar {
-    order: 2;
-  }
-  
-  .main-content {
-    order: 1;
-  }
-}
-
-@media (max-width: 768px) {
-  .header-content {
-    flex-direction: column;
-    text-align: center;
-  }
-  
-  .title-section h1.page-title {
-    font-size: 2rem;
-  }
-  
-  .calles-content {
-    padding: 1rem;
-    gap: 1rem;
-  }
-  
-  .calles-grid {
-    max-height: 400px;
-  }
-  
-  .map-wrapper {
-    height: 400px;
-  }
-  
-  .modal-content {
-    padding: 1.5rem;
-    margin: 0.5rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .calles-header {
-    padding: 1rem;
-  }
-
-  .title-section h1.page-title {
-    font-size: 1.5rem;
-  }
-
-  .header-actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .add-street-btn, .map-toggle-btn {
-    justify-content: center;
-  }
-
-  .card-stats {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-
-  .stat {
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 0.75rem;
-  }
-}
-
-/* ===================================
-   DETAILS PAGE STYLES
-   =================================== */
-
-/* Delete Button */
-.delete-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 50px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(239, 68, 68, 0.2);
-  color: white;
-}
-
-.delete-btn:hover {
-  background: rgba(239, 68, 68, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(239, 68, 68, 0.3);
-}
-
-/* Favourite Button */
-.favorite-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.favorite-error {
-  max-width: 1200px;
-  margin: 1rem auto 0;
-  padding: 0.75rem 1.5rem;
-  border-radius: 12px;
-  background: rgba(239, 68, 68, 0.15);
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-/* Details Content Layout */
-.details-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-  display: grid;
-  grid-template-columns: 400px 1fr;
-  gap: 2rem;
-  min-height: calc(100vh - 200px);
-}
-
-.details-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.details-main {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Details Cards */
-.details-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  padding: 1.5rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.details-card-header {
-  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.calles-coche, .calles-datos div { padding-block: var(--espacio-2); }
+.calles-datos dt { font-weight: 700; }
+.calles-datos dd { margin: 0; }
+
+.calles-fila {
+  display: flex;
   align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 2px solid #f1f5f9;
+  gap: var(--espacio-3);
+  min-height: 4.25rem;
+  padding: var(--espacio-2);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto);
+  text-decoration: none;
 }
 
-.details-card-header h3 {
-  margin: 0;
-  font-size: 1.2rem;
+.calles-fila svg { flex: none; color: var(--color-enlace); }
+.calles-fila small { display: block; color: var(--color-texto-secundario); }
+
+.calles-pagina :is(.count-badge, .parked-here-badge) {
+  padding: var(--espacio-1) var(--espacio-2);
+  border-radius: var(--radio-pildora);
+  background: var(--color-superficie-hundida);
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #1e293b;
 }
 
-/* Availability Badge */
-.availability-badge {
-  padding: 0.35rem 0.75rem;
-  border-radius: 50px;
-  font-size: 0.8rem;
-  font-weight: 600;
+.calles-pagina .calles-mapa {
+  width: 100%;
+  height: clamp(15rem, 50vh, 30rem);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-hundida);
+  isolation: isolate;
 }
 
-.availability-badge.available {
-  background: rgba(34, 197, 94, 0.15);
-  color: #16a34a;
-}
-
-.availability-badge.full {
-  background: rgba(239, 68, 68, 0.15);
-  color: #dc2626;
-}
-
-/* Stats Grid */
-.stats-grid {
+.calles-selector-mapa { display: grid; justify-items: start; gap: var(--espacio-2); }
+.calles-mapa-con-centro { width: 100%; position: relative; }
+.calles-mapa-centro {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 1.5rem;
+  height: 1.5rem;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  place-items: center;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-pildora);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  pointer-events: none;
 }
 
-.stat-item {
+/* Oscurece solo las teselas; los marcadores y controles conservan su contraste. */
+[data-theme='dark'] .calles-pagina:not(.pantalla-antigua *) .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85);
+}
+
+.calles-pagina :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-bar a, .leaflet-control-attribution) {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.calles-pagina .leaflet-bar a:is(:hover, :focus),
+.calles-pagina .leaflet-bar a.leaflet-disabled { background: var(--color-superficie-hundida); }
+.calles-pagina :is(.leaflet-control-attribution a, a.leaflet-popup-close-button) { color: var(--color-enlace); }
+.calles-pagina .leaflet-bar a { width: var(--objetivo-minimo); height: var(--objetivo-minimo); line-height: var(--objetivo-minimo); }
+.calles-pagina .leaflet-popup-content p { margin-top: var(--espacio-2); }
+
+.calles-dialogo {
+  width: min(calc(100% - var(--espacio-8)), 36rem);
+  max-height: calc(100dvh - var(--espacio-8));
+  padding: var(--espacio-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-lg);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  overflow: auto;
+}
+
+.calles-dialogo::backdrop { background: var(--color-velo); }
+.calles-dialogo-cabecera {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: #f8fafc;
-  border-radius: 12px;
-  transition: all 0.3s ease;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-4);
 }
 
-.stat-item:hover {
-  background: #f1f5f9;
-  transform: translateY(-2px);
+/* CarListNombre conserva su maquetación interna y las operaciones de coche. */
+.calles-pagina :is(.my-cars-list, .my-car-card, .my-car-details) { display: grid; gap: var(--espacio-2); }
+.calles-pagina .my-cars-list { margin-top: var(--espacio-3); }
+.calles-pagina .my-car-card {
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
 }
+.calles-pagina .my-car-info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.calles-pagina .my-car-details { flex: 1; min-width: 0; gap: 0; }
+.calles-pagina .my-car-name { font-weight: 700; }
+.calles-pagina .my-car-plate { color: var(--color-texto-secundario); }
+.calles-pagina .action-btn { width: 100%; }
+.calles-pagina :is(.loading-container, .empty-cars-message) { padding-block: var(--espacio-4); }
 
-.stat-icon-large {
-  font-size: 1.8rem;
-}
-
-.stat-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-number {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.stat-number.available-number {
-  color: #16a34a;
-}
-
-/* Parked Cars Section */
-.parked-cars-section {
-  border-top: 2px solid #f1f5f9;
-  padding-top: 1.5rem;
-}
-
-.parked-cars-section h4 {
-  margin: 0 0 1rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.parked-cars-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.parked-car-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: #f8fafc;
-  border-radius: 10px;
-}
-
-.car-icon {
-  font-size: 1.2rem;
-}
-
-.car-name {
-  flex: 1;
-  font-weight: 500;
-  color: #1e293b;
-}
-
-.my-car-badge {
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  color: white;
-  padding: 0.2rem 0.6rem;
-  border-radius: 50px;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-/* My Cars Card */
-.my-cars-card {
-  flex: 1;
-}
-
-.my-cars-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.my-car-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  background: #f8fafc;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  transition: all 0.3s ease;
-}
-
-.my-car-card.parked {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: #667eea;
-}
-
-.my-car-info {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.my-car-icon {
-  font-size: 1.5rem;
-}
-
-.my-car-details {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.my-car-name {
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.my-car-plate {
-  font-size: 0.85rem;
-  color: #64748b;
-}
-
-.parked-here-badge {
-  background: #667eea;
-  color: white;
-  padding: 0.2rem 0.6rem;
-  border-radius: 50px;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.my-car-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.action-btn {
-  flex: 1;
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.park-btn {
-  background: linear-gradient(45deg, #22c55e, #16a34a);
-  color: white;
-}
-
-.park-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
-}
-
-.leave-btn {
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  color: white;
-}
-
-.leave-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-}
-
-.action-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Details Map */
-.details-map {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.details-map .map-wrapper {
-  flex: 1;
-  min-height: 400px;
-}
-
-/* Loading Container */
-.loading-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 3rem;
-}
-
-/* Empty Cars Message */
-.empty-cars-message {
-  text-align: center;
-  padding: 2rem;
-  color: #64748b;
-}
-
-/* Delete Modal */
-.delete-modal {
-  max-width: 400px;
-  padding: 2rem;
-}
-
-.delete-modal-content {
-  text-align: center;
-}
-
-.delete-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.delete-modal-content h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.3rem;
-  color: #1e293b;
-}
-
-.delete-modal-content p {
-  margin: 0 0 1.5rem 0;
-  color: #64748b;
-}
-
-.delete-modal-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-}
-
-.cancel-btn {
-  padding: 0.75rem 1.5rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 10px;
-  background: white;
-  color: #64748b;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.cancel-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
-
-.confirm-delete-btn {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(45deg, #ef4444, #dc2626);
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.confirm-delete-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
-}
-
-/* Details Page Responsive */
-@media (max-width: 1024px) {
-  .details-content {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  .details-main {
-    order: 1;
-  }
-
-  .details-sidebar {
-    order: 2;
-  }
-}
-
-@media (max-width: 768px) {
-  .details-content {
-    padding: 1rem;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .details-map .map-wrapper {
-    min-height: 300px;
-  }
-}
-
-@media (max-width: 480px) {
-  .delete-modal-actions {
-    flex-direction: column;
-  }
-
-  .my-car-card {
-    padding: 0.75rem;
-  }
+@media (min-width: 48rem) {
+  .calles-pagina { padding: var(--espacio-6); }
+  .calles-columnas { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }

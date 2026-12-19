@@ -12,7 +12,7 @@ status: current
 
 # Flujos de calles
 
-Lo que pasa en el servidor en cada llamada (transacciones al aparcar, cálculo de ocupación) está en los flujos del servidor: [calles](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/calles/README.md) y [aparcamiento](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md). En ningún flujo hay reintentos automáticos ni timeout configurado (`src/services/config.service.js`).
+Lo que pasa en el servidor en cada llamada (transacciones al aparcar, cálculo de ocupación) está en los flujos del servidor: [calles](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/calles/README.md) y [aparcamiento](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md). El botón «Aparcar» no consulta la capacidad ni los recuentos de ocupación. En ningún flujo hay reintentos automáticos ni timeout configurado (`src/services/config.service.js`).
 
 ## Ver la lista y el mapa
 
@@ -32,7 +32,7 @@ sequenceDiagram
         L-->>U: filtra en memoria por prefijo
         U->>L: Ver Mapa
         L->>OSM: teselas
-        L-->>U: marcadores con total y libres
+        L-->>U: marcadores con nombre y capacidad
     else error
         API-->>L: error
         L-->>U: spinner indefinido
@@ -117,7 +117,7 @@ sequenceDiagram
     participant L as CallesList
     participant F as AddCalles
     participant API
-    A->>L: Añadir Calle
+    A->>L: Añadir calle
     L-->>A: modal con AddCalles
     A->>F: nombre y plazas, Continuar
     alt nombre vacío o plazas menor o igual que 0
@@ -125,7 +125,7 @@ sequenceDiagram
     else válido
         F-->>A: paso 2, mapa
     end
-    A->>F: clic en el mapa, Crear Calle
+    A->>F: selecciona ubicación al tocar el mapa o usar su centro, Crear calle
     F->>API: POST /calle
     alt 2xx
         API-->>F: ok
@@ -138,7 +138,7 @@ sequenceDiagram
     end
 ```
 
-Código: `src/components/calles/AddCalles.jsx:nextStep`, `handleSubmit`; `src/pages/calles/CallesList.jsx:getData`. El modal no se cierra tras crear.
+Código: `src/components/calles/AddCalles.jsx:handleSubmit`; `src/pages/calles/CallesList.jsx:getData`. El modal no se cierra tras crear.
 
 ## Editar y borrar una calle (admin)
 
@@ -152,7 +152,7 @@ sequenceDiagram
     A->>E: abre /calles/:calleId/edit
     E->>API: GET /calle/:calleId
     API-->>E: datos y positionMarker
-    A->>E: cambia campos y arrastra el marcador
+    A->>E: cambia campos y arrastra el marcador o usa el centro del mapa
     E->>API: PATCH /calle/:calleId
     alt 2xx
         E-->>A: navigate al detalle
