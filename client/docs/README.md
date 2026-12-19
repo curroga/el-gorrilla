@@ -12,7 +12,7 @@ status: current
 
 # El Gorrilla Client — documentación
 
-SPA en React 18 + Vite (React Router 6, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver calles en un mapa con sus plazas libres y ocupadas, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [el-gorrilla-server](https://github.com/curroga/el-gorrilla-server) y se publica como sitio estático en Netlify (`netlify.toml`).
+SPA en React 18 + Vite (React Router 6, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver calles en un mapa con sus plazas libres y ocupadas, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [`server/`](../../server/) y se publica como sitio estático en Netlify (`netlify.toml`).
 
 La documentación del sistema completo (contexto, contenedores, decisiones, seguridad y la API) vive en el repositorio del servidor; aquí solo está lo propio del cliente.
 
@@ -53,13 +53,13 @@ Ninguna funcionalidad del cliente tiene `data.md`: el modelo de datos es del ser
 
 ## Documentación del servidor (sistema)
 
-- [Índice de la documentación del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/README.md)
-- [Contexto (C4 nivel 1)](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-context.md) · [Contenedores (C4 nivel 2)](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-containers.md)
-- [Glosario](https://github.com/curroga/el-gorrilla-server/blob/master/docs/glossary.md)
-- [Decisiones (ADR)](https://github.com/curroga/el-gorrilla-server/blob/master/docs/adr/)
-- [Autenticación y roles](https://github.com/curroga/el-gorrilla-server/blob/master/docs/security/auth.md)
-- Funcionalidades del servidor: [auth](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/auth/README.md) · [calles](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/calles/README.md) · [coches](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/coches/README.md) · [aparcamiento](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md)
-- [Contrato de la API (endpoints)](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api)
+- [Índice de la documentación del servidor](../../server/docs/README.md)
+- [Contexto (C4 nivel 1)](../../server/docs/architecture/c4-context.md) · [Contenedores (C4 nivel 2)](../../server/docs/architecture/c4-containers.md)
+- [Glosario](../../server/docs/glossary.md)
+- [Decisiones (ADR)](../../server/docs/adr/)
+- [Autenticación y roles](../../server/docs/security/auth.md)
+- Funcionalidades del servidor: [auth](../../server/docs/features/auth/README.md) · [calles](../../server/docs/features/calles/README.md) · [coches](../../server/docs/features/coches/README.md) · [aparcamiento](../../server/docs/features/aparcamiento/README.md)
+- [Contrato de la API (endpoints)](../../server/Readme.md#endpoints-de-la-api)
 
 ## Mantenerla al día
 

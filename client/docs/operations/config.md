@@ -12,7 +12,7 @@ status: current
 
 # Configuración
 
-El cliente tiene una sola variable de entorno. La configuración del servidor (`PORT`, `ORIGIN`, base de datos, JWT) está en la [configuración del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/operations/config.md).
+El cliente tiene una sola variable de entorno. La configuración del servidor (`PORT`, `ORIGIN`, base de datos, JWT) está en la [configuración del servidor](../../../server/docs/operations/config.md).
 
 | Variable / ajuste | Valor por defecto | Efecto | Necesaria en | ¿Secreta? | Se lee en |
 |---|---|---|---|---|---|
@@ -27,14 +27,14 @@ Cómo definirla: en un fichero `.env` en la raíz (lo indica `README.md`, y `.gi
 
 ## Estado del navegador
 
-No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `src/components/shell/AppShell.jsx:handleLogout`. La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/adr/).
+No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `src/components/shell/AppShell.jsx:handleLogout`. La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](../../../server/docs/adr/).
 
 ## Hallazgos: valores por defecto entre cliente y servidor
 
 | Ajuste | Cliente | Servidor | Resultado sin configurar nada |
 |---|---|---|---|
-| Puerto de la API | `baseURL` por defecto `http://localhost:5000/api` (`src/services/config.service.js`) | `PORT` por defecto `5005` (`el-gorrilla-server/server.js`) | **No coinciden**: el cliente llama al puerto 5000 y el servidor escucha en el 5005; todas las peticiones fallan con error de red. Arréglalo con `VITE_SERVER_URL=http://localhost:5005/api` (ver [puesta en marcha](local-setup.md)) o cambiando uno de los dos valores por defecto. |
-| Origen permitido por CORS | la SPA se sirve en `http://localhost:3000` (`vite.config.js:server.port`) | `ORIGIN` por defecto `http://localhost:3000` (`el-gorrilla-server/config/index.js:FRONTEND_URL`) | Coinciden. |
+| Puerto de la API | `baseURL` por defecto `http://localhost:5000/api` (`src/services/config.service.js`) | `PORT` por defecto `5005` (`server/server.js`) | **No coinciden**: el cliente llama al puerto 5000 y el servidor escucha en el 5005; todas las peticiones fallan con error de red. Arréglalo con `VITE_SERVER_URL=http://localhost:5005/api` (ver [puesta en marcha](local-setup.md)) o cambiando uno de los dos valores por defecto. |
+| Origen permitido por CORS | la SPA se sirve en `http://localhost:3000` (`vite.config.js:server.port`) | `ORIGIN` por defecto `http://localhost:3000` (`server/config/index.js:FRONTEND_URL`) | Coinciden. |
 
 > Inferred: `vite.config.js` no fija `server.strictPort`, así que si el puerto 3000 está ocupado Vite arranca en otro puerto y el servidor rechazará las peticiones por CORS mientras `ORIGIN` siga en `http://localhost:3000`.
 

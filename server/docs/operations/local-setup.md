@@ -9,7 +9,7 @@ sources:
   - config/index.js
   - routes/index.routes.js
   - vitest.config.mjs
-  - .github/workflows/ci.yml
+  - ../.github/workflows/server.yml
 verified: 5b04d6c
 status: current
 ---
@@ -22,9 +22,9 @@ Objetivo: de un clon limpio a la app funcionando en menos de 15 minutos. Los pas
 
 | Herramienta | Versión | Fuente |
 |---|---|---|
-| Node.js | 22 (la de CI); `npm run clean:phantom-cars` necesita 22.9 o superior | `.github/workflows/ci.yml` (`node-version: 22`); `Readme.md`, "Limpiar coches fantasma". `package.json` no fija `engines`. |
+| Node.js | 22 (la de CI); `npm run clean:phantom-cars` necesita 22.9 o superior | `.github/workflows/server.yml` en la raíz del repositorio (`node-version: 22`); `Readme.md`, "Limpiar coches fantasma". `package.json` no fija `engines`. |
 | Docker con Compose | TBD (owner: curroga) | `docker-compose.yml` |
-| Cliente (opcional) | Node 24 | [`netlify.toml`](https://github.com/curroga/el-gorrilla-client/blob/master/netlify.toml) y CI del cliente |
+| Cliente (opcional) | Node 24 | [`netlify.toml`](../../../client/netlify.toml) y CI del cliente |
 
 ## Pasos
 
@@ -45,7 +45,7 @@ npm run dev
 
 Las variables y sus valores por defecto están en [config.md](config.md). La primera vez, el healthcheck de Docker inicia la réplica (`rs.initiate()` en `docker-compose.yml`).
 
-Para usar el cliente ([el-gorrilla-client](https://github.com/curroga/el-gorrilla-client)), arráncalo con `npm run dev` en su repositorio (Vite en el puerto 3000, el origen que la API acepta por defecto) y antes resuelve la diferencia de puertos: el cliente llama por defecto a `http://localhost:5000/api` y la API escucha en `5005`, así que arranca el cliente con `VITE_SERVER_URL=http://localhost:5005/api` o pon `PORT=5000` en `env/.env` (detalle en [Problemas habituales](#problemas-habituales) y [config.md](config.md)).
+Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run dev` en su carpeta (Vite en el puerto 3000, el origen que la API acepta por defecto) y antes resuelve la diferencia de puertos: el cliente llama por defecto a `http://localhost:5000/api` y la API escucha en `5005`, así que arranca el cliente con `VITE_SERVER_URL=http://localhost:5005/api` o pon `PORT=5000` en `env/.env` (detalle en [Problemas habituales](#problemas-habituales) y [config.md](config.md)).
 
 ## Comprobar que funciona
 
@@ -58,7 +58,7 @@ Para usar el cliente ([el-gorrilla-client](https://github.com/curroga/el-gorrill
 
 | Síntoma | Solución |
 |---|---|
-| El cliente no llega a la API (error de red a `localhost:5000`) | **Hallazgo:** el cliente usa por defecto `http://localhost:5000/api` ([`src/services/config.service.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/services/config.service.js)) y la API escucha en `5005` (`server.js`). Pon `PORT=5000` en `env/.env` o `VITE_SERVER_URL=http://localhost:5005/api` en el cliente ([config.md](config.md)). |
+| El cliente no llega a la API (error de red a `localhost:5000`) | **Hallazgo:** el cliente usa por defecto `http://localhost:5000/api` ([`src/services/config.service.js`](../../../client/src/services/config.service.js)) y la API escucha en `5005` (`server.js`). Pon `PORT=5000` en `env/.env` o `VITE_SERVER_URL=http://localhost:5005/api` en el cliente ([config.md](config.md)). |
 | La API no arranca con ``RangeError: express-jwt: `secret` is a required option`` | Falta `TOKEN_SECRET` en `env/.env` ([config.md](config.md)). |
 | `npm run dev` falla porque no encuentra `env/.env` | Crea el archivo: `start` y `dev` usan `--env-file`, que lo exige (`package.json`). |
 | Error de CORS en el navegador | El cliente no se sirve desde `ORIGIN` (por defecto `http://localhost:3000`, `config/index.js`). |

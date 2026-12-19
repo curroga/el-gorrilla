@@ -14,7 +14,7 @@ status: current
 
 # Despliegue
 
-**La API no está desplegada todavía:** solo se ejecuta en local. No hay Dockerfile de la API, ni configuración de hosting, ni workflow de despliegue en este repositorio (`.github/workflows/` solo contiene `ci.yml`). El cliente sí tiene configuración de Netlify en su repositorio.
+**La API no está desplegada todavía:** solo se ejecuta en local. No hay Dockerfile de la API, ni configuración de hosting, ni workflow de despliegue (el único workflow del servidor es `.github/workflows/server.yml`, en la raíz del repositorio, y solo ejecuta los tests). El cliente sí tiene configuración de Netlify en `client/`.
 
 ```mermaid
 flowchart TB
@@ -40,17 +40,17 @@ flowchart TB
 
 | Entorno | URL | Dónde se ejecuta | Desplegado por | Datos |
 |---|---|---|---|---|
-| Local | API: `http://localhost:5005` (o `PORT`); SPA: `http://localhost:3000` | Máquina del desarrollador: API con Node (`package.json`, scripts `dev`/`start`), MongoDB en Docker (`docker-compose.yml`), SPA con Vite ([`vite.config.js`](https://github.com/curroga/el-gorrilla-client/blob/master/vite.config.js), `server.port: 3000`) | A mano ([local-setup.md](../operations/local-setup.md)) | Los del volumen Docker `mongo-data` |
+| Local | API: `http://localhost:5005` (o `PORT`); SPA: `http://localhost:3000` | Máquina del desarrollador: API con Node (`package.json`, scripts `dev`/`start`), MongoDB en Docker (`docker-compose.yml`), SPA con Vite ([`vite.config.js`](../../../client/vite.config.js), `server.port: 3000`) | A mano ([local-setup.md](../operations/local-setup.md)) | Los del volumen Docker `mongo-data` |
 | CI | — | GitHub Actions, `ubuntu-latest`, Node 22 (servidor) / Node 24 (cliente) | `push` a `master` y `pull_request` | Servidor: MongoDB en memoria temporal (`tests/setup.mjs`, `MongoMemoryReplSet`) |
-| Producción, cliente | TBD (owner: curroga) | Netlify: `npm run build`, publica `build`, `NODE_VERSION = "24"`, redirección SPA `/*` → `/index.html` ([`netlify.toml`](https://github.com/curroga/el-gorrilla-client/blob/master/netlify.toml)) | Netlify | — |
+| Producción, cliente | TBD (owner: curroga) | Netlify: `npm run build`, publica `build`, `NODE_VERSION = "24"`, redirección SPA `/*` → `/index.html` ([`netlify.toml`](../../../client/netlify.toml)) | Netlify | — |
 | Producción, API | — (no desplegada) | TBD (owner: curroga) | TBD (owner: curroga) | TBD (owner: curroga) |
 
 ## Integración continua
 
 | Repositorio | Workflow | Disparadores | Pasos | Límite |
 |---|---|---|---|---|
-| Servidor | `.github/workflows/ci.yml` (job `test`) | `pull_request`; `push` a `master` | `actions/checkout@v5` sin credenciales persistidas → Node 22 → `npm ci --no-audit --no-fund` → `npm run test:run` | `timeout-minutes: 15` |
-| Cliente | [`.github/workflows/ci.yml`](https://github.com/curroga/el-gorrilla-client/blob/master/.github/workflows/ci.yml) (job `test-and-build`) | `pull_request`; `push` a `master` | checkout → Node 24 → `npm ci --no-audit --no-fund` → `npm run test:run` → `npm run build` | `timeout-minutes: 15` |
+| Servidor | `.github/workflows/server.yml` (job `test`) | `pull_request` y `push` a `master` que cambien `server/` | `actions/checkout@v5` sin credenciales persistidas → Node 22 → `npm ci --no-audit --no-fund` → `npm run test:run` | `timeout-minutes: 15` |
+| Cliente | [`.github/workflows/client.yml`](../../../.github/workflows/client.yml) (job `test-and-build`) | `pull_request` y `push` a `master` que cambien `client/` | checkout → Node 24 → `npm ci --no-audit --no-fund` → `npm run test:run` → `npm run build` | `timeout-minutes: 15` |
 
 Ambos tienen `permissions: contents: read` y cancelan la ejecución anterior del mismo PR (`concurrency`).
 
@@ -67,5 +67,5 @@ Pasos de despliegue y vuelta atrás: [deploy-and-rollback.md](../operations/depl
 ## Open questions
 
 - ¿Dónde y cómo se desplegará la API (hosting, proxy, HTTPS)? (owner: curroga)
-- ¿Cuál es la URL del sitio del cliente en Netlify y qué valor tiene allí `VITE_SERVER_URL`? Sin esa variable el cliente llama a `http://localhost:5000/api` ([`src/services/config.service.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/services/config.service.js)). (owner: curroga)
+- ¿Cuál es la URL del sitio del cliente en Netlify y qué valor tiene allí `VITE_SERVER_URL`? Sin esa variable el cliente llama a `http://localhost:5000/api` ([`src/services/config.service.js`](../../../client/src/services/config.service.js)). (owner: curroga)
 - ¿Qué base de datos usará producción? (owner: curroga)

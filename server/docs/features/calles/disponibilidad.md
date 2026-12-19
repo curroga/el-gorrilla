@@ -15,7 +15,7 @@ status: current
 
 El servidor calcula al leer cuánto sitio suele haber en una calle a partir de sus [eventos](../aparcamiento/data.md) (avisos de vecinos, [ADR 0004](../../adr/0004-avisos-como-eventos.md)). El cálculo está en `services/disponibilidad.js`: son funciones puras, sin acceso a la base de datos, y reciben los eventos ya leídos de **una** calle.
 
-Origen: propuesta de producto §3 ([`docs/producto/propuesta.md` del cliente](https://github.com/curroga/el-gorrilla-client/blob/master/docs/producto/propuesta.md)).
+Origen: propuesta de producto §3 ([`docs/producto/propuesta.md` del cliente](../../../../client/docs/producto/propuesta.md)).
 
 ## Uso
 

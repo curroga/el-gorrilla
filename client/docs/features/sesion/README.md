@@ -19,7 +19,7 @@ status: current
 
 # Sesión (UI)
 
-Registro, login, logout, protección de rutas privadas y página de perfil. La parte del servidor (JWT, roles, `/api/auth`) está en [auth del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/auth/README.md) y en [security/auth.md del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/security/auth.md).
+Registro, login, logout, protección de rutas privadas y página de perfil. La parte del servidor (JWT, roles, `/api/auth`) está en [auth del servidor](../../../../server/docs/features/auth/README.md) y en [security/auth.md del servidor](../../../../server/docs/security/auth.md).
 
 La pestaña **Mapa** abre `/` con o sin sesión. La portada «Calles de la Macarena» todavía no carga el mapa público. **Mis coches** y **Perfil** llevan a `/cars` y `/profile`; si falta la sesión, se pide entrar y se conserva la ruta solicitada.
 
@@ -36,7 +36,7 @@ La marca vuelve a la portada. Sin sesión, la cabecera ofrece «Entrar» y el me
 | todas | Barra de navegación | — | ninguna directa; el logout llama a `authenticaUser` → `GET /auth/verify` | `src/components/shell/AppShell.jsx:handleLogout` |
 | todas | Validación de sesión al arrancar | — | `GET /auth/verify` | `src/context/auth.context.js:authenticaUser` |
 
-Las rutas son relativas a `baseURL` (`.../api`), ver [configuración](../../operations/config.md). El contrato de cada endpoint está en el [Readme del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api).
+Las rutas son relativas a `baseURL` (`.../api`), ver [configuración](../../operations/config.md). El contrato de cada endpoint está en el [Readme del servidor](../../../../server/Readme.md#endpoints-de-la-api).
 
 ## Componentes (C4 nivel 3)
 
@@ -89,7 +89,7 @@ El flag `isAdminIn` solo cambia la UI (botones de administración en [calles](..
 
 ## Ver también
 
-[Flujos](flows.md) · [Estados](states.md) · [Componentes del cliente](../../architecture/components.md) · [Errores en la UI](../../operations/errors.md) · Decisión de guardar el JWT en `localStorage`: [ADR del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/adr/)
+[Flujos](flows.md) · [Estados](states.md) · [Componentes del cliente](../../architecture/components.md) · [Errores en la UI](../../operations/errors.md) · Decisión de guardar el JWT en `localStorage`: [ADR del servidor](../../../../server/docs/adr/)
 
 ## Hallazgos
 

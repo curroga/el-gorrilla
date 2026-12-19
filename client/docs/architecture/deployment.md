@@ -6,18 +6,18 @@ sources:
   - public/_redirects
   - vite.config.js
   - package.json
-  - .github/workflows/ci.yml
+  - ../.github/workflows/client.yml
 verified: 580de48
 status: current
 ---
 
 # Despliegue y CI
 
-El cliente se publica como sitio estático en Netlify (`netlify.toml`). La CI de GitHub Actions ejecuta tests y build en cada PR y en cada push a `master` (`.github/workflows/ci.yml`). El despliegue del servidor está documentado en su repositorio: [deployment del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/deployment.md).
+El cliente se publica como sitio estático en Netlify (`netlify.toml`). La CI de GitHub Actions ejecuta tests y build en cada PR y en cada push a `master` que cambie `client/` (`.github/workflows/client.yml`, en la raíz del repositorio). El despliegue del servidor está documentado en `server/`: [deployment del servidor](../../../server/docs/architecture/deployment.md).
 
 ```mermaid
 flowchart LR
-    dev["Desarrollador"] -->|"push o PR"| gh["GitHub: el-gorrilla-client"]
+    dev["Desarrollador"] -->|"push o PR"| gh["GitHub: el-gorrilla"]
     gh -->|"pull_request, push a master"| ci["GitHub Actions: CI test-and-build"]
     gh -->|"disparador TBD"| netlify["Netlify: npm run build"]
     netlify -->|"publica build/"| cdn["Sitio estático Netlify"]
@@ -46,14 +46,14 @@ La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/
 | local | `http://localhost:3000` (`vite.config.js:server.port`) | `npm run dev` | el desarrollador | ver [configuración](../operations/config.md) |
 | producción | TBD (owner: curroga) | Netlify | TBD (owner: curroga) | TBD (owner: curroga) |
 
-## CI (`.github/workflows/ci.yml`)
+## CI (`.github/workflows/client.yml`)
 
 | Paso | Detalle |
 |---|---|
-| Disparadores | `pull_request` (cualquier rama) y `push` a `master` |
+| Disparadores | `pull_request` (cualquier rama) y `push` a `master`, solo si cambian `client/**` o el propio workflow |
 | Permisos | `contents: read` |
-| Concurrencia | grupo `ci-<ref>` en PRs (cancela la ejecución anterior) y `ci-<sha>` en pushes a `master` |
-| Runner | `ubuntu-latest`, `timeout-minutes: 15` |
+| Concurrencia | grupo `client-ci-<ref>` en PRs (cancela la ejecución anterior) y `client-ci-<sha>` en pushes a `master` |
+| Runner | `ubuntu-latest`, `timeout-minutes: 15`, comandos en `client/` (`defaults.run.working-directory`) |
 | Checkout | `actions/checkout@v5` con `persist-credentials: false` |
 | Node | `actions/setup-node@v5`, `node-version: 24` (npm 10 de Node 22 falla resolviendo peer dependencies, según el comentario del workflow) |
 | Instalación | `npm ci --no-audit --no-fund` |

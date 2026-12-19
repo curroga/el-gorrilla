@@ -12,7 +12,7 @@ status: current
 
 # Flujos de calles
 
-Lo que pasa en el servidor en cada llamada (transacciones al aparcar, cálculo de ocupación) está en los flujos del servidor: [calles](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/calles/README.md) y [aparcamiento](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md). El botón «Aparcar» no consulta la capacidad ni los recuentos de ocupación. En ningún flujo hay reintentos automáticos ni timeout configurado (`src/services/config.service.js`).
+Lo que pasa en el servidor en cada llamada (transacciones al aparcar, cálculo de ocupación) está en los flujos del servidor: [calles](../../../../server/docs/features/calles/README.md) y [aparcamiento](../../../../server/docs/features/aparcamiento/README.md). El botón «Aparcar» no consulta la capacidad ni los recuentos de ocupación. En ningún flujo hay reintentos automáticos ni timeout configurado (`src/services/config.service.js`).
 
 ## Ver la lista y el mapa
 

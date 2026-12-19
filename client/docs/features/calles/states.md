@@ -10,7 +10,7 @@ status: current
 
 # Estados de la UI de calles
 
-La calle no tiene un campo de estado en el servidor; su ocupación se calcula al leer (ver [calles en el servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/calles/README.md)). Aquí solo se documentan los ciclos de vida de la UI.
+La calle no tiene un campo de estado en el servidor; su ocupación se calcula al leer (ver [calles en el servidor](../../../../server/docs/features/calles/README.md)). Aquí solo se documentan los ciclos de vida de la UI.
 
 ## Botón de favorito (`CallesDetails`)
 

@@ -19,12 +19,12 @@ status: current
 ## Context
 
 - La API es REST y sin estado: no guarda sesiones (`package.json` no incluye ningún almacén de sesiones).
-- El cliente es una SPA alojada aparte de la API ([deployment.md](../architecture/deployment.md)), que llama a la API con axios ([`src/services/config.service.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/services/config.service.js)).
+- El cliente es una SPA alojada aparte de la API ([deployment.md](../architecture/deployment.md)), que llama a la API con axios ([`src/services/config.service.js`](../../../client/src/services/config.service.js)).
 
 ## Decision
 
 - **Servidor:** `POST /api/auth/login` firma un JWT HS256 con `TOKEN_SECRET`, `expiresIn: "3h"` y payload `{ _id, username, email, role }`, y lo devuelve en el cuerpo como `{ authToken }` (`routes/auth.routes.js`). Las rutas protegidas solo leen el token de la cabecera `Authorization: Bearer <token>` (`middlewares/auth.middlewares.js:isAuthenticated`, `getToken`); no se usan cookies.
-- **Cliente:** guarda el token con `localStorage.setItem("authToken", ...)` tras el login ([`src/components/Login.jsx`](https://github.com/curroga/el-gorrilla-client/blob/master/src/components/Login.jsx)), lo añade a cada petición en un interceptor de axios ([`src/services/config.service.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/services/config.service.js)), lo valida al arrancar con `GET /api/auth/verify` ([`src/context/auth.context.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/context/auth.context.js)) y lo borra al cerrar sesión ([`src/components/Navbar.jsx`](https://github.com/curroga/el-gorrilla-client/blob/master/src/components/Navbar.jsx)).
+- **Cliente:** guarda el token con `localStorage.setItem("authToken", ...)` tras el login ([`src/components/Login.jsx`](../../../client/src/components/Login.jsx)), lo añade a cada petición en un interceptor de axios ([`src/services/config.service.js`](../../../client/src/services/config.service.js)), lo valida al arrancar con `GET /api/auth/verify` ([`src/context/auth.context.js`](../../../client/src/context/auth.context.js)) y lo borra al cerrar sesión ([`src/components/Navbar.jsx`](../../../client/src/components/Navbar.jsx)).
 
 ## Alternatives considered
 

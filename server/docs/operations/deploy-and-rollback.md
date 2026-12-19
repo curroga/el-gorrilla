@@ -12,12 +12,12 @@ status: current
 
 # Despliegue y vuelta atrás
 
-**La API no está desplegada.** No hay procedimiento de despliegue ni de vuelta atrás para el servidor: el único workflow (`.github/workflows/ci.yml`) ejecuta los tests y no despliega. Entornos y CI: [deployment.md](../architecture/deployment.md).
+**La API no está desplegada.** No hay procedimiento de despliegue ni de vuelta atrás para el servidor: el único workflow (`.github/workflows/server.yml`, en la raíz del repositorio) ejecuta los tests y no despliega. Entornos y CI: [deployment.md](../architecture/deployment.md).
 
 ## Desplegar
 
 1. API: TBD (owner: curroga).
-2. Cliente: Netlify construye con `npm run build` y publica `build` ([`netlify.toml`](https://github.com/curroga/el-gorrilla-client/blob/master/netlify.toml)); el procedimiento lo documenta el repositorio del cliente.
+2. Cliente: Netlify construye con `npm run build` y publica `build` ([`netlify.toml`](../../../client/netlify.toml)); el procedimiento lo documenta el repositorio del cliente.
 
 Lo que cualquier despliegue de la API necesitará, según el código:
 

@@ -12,7 +12,7 @@ status: current
 
 # Flujos de coches
 
-Sin reintentos ni timeout configurado (`src/services/config.service.js`). La validación y la propiedad del coche las hace el servidor: [coches en el servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/coches/README.md).
+Sin reintentos ni timeout configurado (`src/services/config.service.js`). La validación y la propiedad del coche las hace el servidor: [coches en el servidor](../../../../server/docs/features/coches/README.md).
 
 ## Añadir un coche
 
@@ -79,4 +79,4 @@ sequenceDiagram
 
 Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`. Borrar no pide confirmación.
 
-Qué pasa en el servidor al borrar un coche aparcado lo decide el servidor; el cliente no vuelve a pedir ninguna calle. Ver [aparcamiento en el servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md).
+Qué pasa en el servidor al borrar un coche aparcado lo decide el servidor; el cliente no vuelve a pedir ninguna calle. Ver [aparcamiento en el servidor](../../../../server/docs/features/aparcamiento/README.md).
