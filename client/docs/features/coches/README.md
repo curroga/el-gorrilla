@@ -11,7 +11,7 @@ status: current
 
 # Coches (UI)
 
-Gestión de los vehículos del usuario: listar, añadir, editar y borrar. Aparcar un coche en una calle se hace desde el detalle de la calle, ver [calles](../calles/README.md). El modelo `Cars` y las reglas de propiedad están en [coches en el servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/coches/README.md).
+Gestión de los vehículos del usuario: listar, añadir, editar y borrar. Aparcar un coche en una calle se hace desde el detalle de la calle, ver [calles](../calles/README.md). El modelo `Cars` y las reglas de propiedad están en [coches en el servidor](../../../../server/docs/features/coches/README.md).
 
 - Ver mis vehículos (modelo, matrícula, color).
 - Añadir un vehículo con modelo y matrícula obligatorios.
@@ -26,7 +26,7 @@ Gestión de los vehículos del usuario: listar, añadir, editar y borrar. Aparca
 | diálogo en `CarList` | «Agregar Nuevo Vehículo»; se cierra con «Cerrar» o Escape | `POST /car` | `src/components/cars/AddCars.jsx` |
 | tarjeta | Vista y edición en línea de un coche | — (delegan en `CarList`) | `src/components/cars/InfoCard.jsx` |
 
-`src/services/cars.service.js` también exporta `getCarsDetailsService` (`GET /car/:carId`), que ningún componente usa. Contrato: [Readme del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api).
+`src/services/cars.service.js` también exporta `getCarsDetailsService` (`GET /car/:carId`), que ningún componente usa. Contrato: [Readme del servidor](../../../../server/Readme.md#endpoints-de-la-api).
 
 ## Componentes (C4 nivel 3)
 

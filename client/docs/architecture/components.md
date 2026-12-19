@@ -15,7 +15,7 @@ status: current
 
 # Componentes de la SPA (C4 nivel 3)
 
-El cliente es un único contenedor: una SPA React 18 que se compila con Vite (`package.json:scripts.build`) y habla con la API REST de `el-gorrilla-server` por HTTP con Axios (`src/services/config.service.js:service`). El contexto del sistema (niveles 1 y 2) está documentado en el repositorio del servidor: [contexto](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-context.md) y [contenedores](https://github.com/curroga/el-gorrilla-server/blob/master/docs/architecture/c4-containers.md).
+El cliente es un único contenedor: una SPA React 18 que se compila con Vite (`package.json:scripts.build`) y habla con la API REST de `server/` por HTTP con Axios (`src/services/config.service.js:service`). El contexto del sistema (niveles 1 y 2) está documentado en la documentación del servidor (`server/docs`): [contexto](../../../server/docs/architecture/c4-context.md) y [contenedores](../../../server/docs/architecture/c4-containers.md).
 
 ## Rutas → páginas → servicios → API
 
@@ -110,8 +110,8 @@ El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails
 
 ## Dependencias externas
 
-- API REST: contrato en [Readme del servidor, Endpoints de la API](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#endpoints-de-la-api).
-- Autenticación (JWT, roles): [security/auth.md del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/security/auth.md).
+- API REST: contrato en [Readme del servidor, Endpoints de la API](../../../server/Readme.md#endpoints-de-la-api).
+- Autenticación (JWT, roles): [security/auth.md del servidor](../../../server/docs/security/auth.md).
 - Teselas de OpenStreetMap, cargadas directamente desde el navegador (`src/components/maps/MapView.jsx:MapView`).
 
 ## Hallazgos

@@ -12,7 +12,7 @@ status: current
 
 # Contexto del sistema
 
-El Gorrilla ayuda a los usuarios a encontrar plazas de aparcamiento en zonas concurridas de una ciudad (`Readme.md`, "Descripción del Proyecto"). Cada usuario registra sus coches y los aparca o libera en [calles](../glossary.md) con un número fijo de plazas; la app muestra cuántas quedan libres. Un admin da de alta las calles y ajusta las plazas ocupadas por coches que no usan la app. El sistema son dos repositorios: este servidor (API) y el cliente web [el-gorrilla-client](https://github.com/curroga/el-gorrilla-client).
+El Gorrilla ayuda a los usuarios a encontrar plazas de aparcamiento en zonas concurridas de una ciudad (`Readme.md`, "Descripción del Proyecto"). Cada usuario registra sus coches y los aparca o libera en [calles](../glossary.md) con un número fijo de plazas; la app muestra cuántas quedan libres. Un admin da de alta las calles y ajusta las plazas ocupadas por coches que no usan la app. El sistema son dos carpetas del repositorio `curroga/el-gorrilla`: este servidor (API, `server/`) y el cliente web [`client/`](../../../client/).
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
 |---|---|---|---|
 | Usuario | Se registra, inicia sesión, gestiona sus coches, los aparca, mueve y libera, y marca calles favoritas. | Cliente web → API REST con JWT (`routes/auth.routes.js`, `routes/cars.routes.js`, `routes/calle.routes.js`) | — |
 | Admin | Además de lo anterior, crea, edita y borra calles, ajusta `ocupadosExternos` y libera coches de otros usuarios. | Mismo cliente; rol `admin` en el token (`middlewares/auth.middlewares.js:isAdmin`) | — |
-| OpenStreetMap (teselas) | Proporciona las imágenes del mapa. Solo lo usa el navegador; la API no lo llama. | HTTPS directo desde Leaflet (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` en [`src/components/maps/MapView.jsx`](https://github.com/curroga/el-gorrilla-client/blob/master/src/components/maps/MapView.jsx)) | Externo |
+| OpenStreetMap (teselas) | Proporciona las imágenes del mapa. Solo lo usa el navegador; la API no lo llama. | HTTPS directo desde Leaflet (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` en [`src/components/maps/MapView.jsx`](../../../client/src/components/maps/MapView.jsx)) | Externo |
 
 Los contenedores (cliente, API, base de datos) están en [c4-containers.md](c4-containers.md); quién puede hacer qué, en [auth.md](../security/auth.md).
 

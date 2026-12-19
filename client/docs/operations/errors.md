@@ -12,7 +12,7 @@ status: current
 
 # Tratamiento de errores en la UI
 
-El cliente no define códigos de error propios: reacciona al estado HTTP y al campo `errorMessage` que devuelve la API. Los códigos y mensajes del servidor están en el [Readme del servidor, «Datos no válidos (400)»](https://github.com/curroga/el-gorrilla-server/blob/master/Readme.md#datos-no-válidos-400) y en su [catálogo de errores](https://github.com/curroga/el-gorrilla-server/blob/master/docs/operations/errors.md). Esta tabla dice qué ve el usuario en cada pantalla.
+El cliente no define códigos de error propios: reacciona al estado HTTP y al campo `errorMessage` que devuelve la API. Los códigos y mensajes del servidor están en el [Readme del servidor, «Datos no válidos (400)»](../../../server/Readme.md#datos-no-válidos-400) y en su [catálogo de errores](../../../server/docs/operations/errors.md). Esta tabla dice qué ve el usuario en cada pantalla.
 
 | Acción | Error | Qué ve el usuario | ¿Reintentable desde la UI? | Código |
 |---|---|---|---|---|

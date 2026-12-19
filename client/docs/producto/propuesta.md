@@ -26,7 +26,7 @@
 ## 1. Situación actual y problema
 
 - La primera pantalla es un login: quien llega no ve de qué va la app.
-- La disponibilidad se calcula como `libres = total − coches de la app − ocupadosExternos` (`models/Calles.model.js` del repo `el-gorrilla-server`). Esa cuenta solo es correcta si se conocen **todos** los coches de la calle. Con usuarios avisando nunca habrá esa cobertura: quien no usa la app aparca y se va sin dejar rastro.
+- La disponibilidad se calcula como `libres = total − coches de la app − ocupadosExternos` (`server/models/Calles.model.js`). Esa cuenta solo es correcta si se conocen **todos** los coches de la calle. Con usuarios avisando nunca habrá esa cobertura: quien no usa la app aparca y se va sin dejar rastro.
 - `ocupadosExternos` lo fija el admin a mano y no caduca: el dato envejece sin que se note.
 - Bug conocido: `src/pages/calles/CallesList.jsx` recalcula las plazas libres mezclando campos (`numAparcamientos − coches − numOcupados + numLibres`) en lugar de usar `numLibres`, que ya calcula el servidor.
 

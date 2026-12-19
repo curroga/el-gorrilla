@@ -1,0 +1,22 @@
+# Local-only work and agent state (never published)
+/odd/
+/.pi/
+/.engram/
+/.atl/
+
+# Temporary legacy checkouts: remove after T8
+/el-gorrilla-client/
+/el-gorrilla-server/
+
+# Dependencies
+node_modules/
+
+# Secrets: env files anywhere (safety net on top of client/ and server/ .gitignore)
+.env
+.env.*
+env/
+
+# Agent files anywhere
+CLAUDE.md
+GEMINI.md
+.claude/

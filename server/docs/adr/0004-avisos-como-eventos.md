@@ -15,7 +15,7 @@ status: current
 - **Date:** 2026-12-18 (fase 1, rama `feat/fase-1-avisos`)
 - **Deciders:** curroga
 - **Affects:** [aparcamiento](../features/aparcamiento/README.md), [calles](../features/calles/README.md)
-- **Propuesta de producto:** [`docs/producto/propuesta.md` §3 del cliente](https://github.com/curroga/el-gorrilla-client/blob/master/docs/producto/propuesta.md) (el archivo llega a `master` cuando se fusione la rama del cliente `feat/fase-1-rediseno`).
+- **Propuesta de producto:** [`docs/producto/propuesta.md` §3 del cliente](../../../client/docs/producto/propuesta.md) (el archivo llega a `master` cuando se fusione la rama del cliente `feat/fase-1-rediseno`).
 
 ## Context
 

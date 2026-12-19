@@ -9,8 +9,8 @@ Usa **React 18 + Vite**, React Router 6, CSS con temas claro y oscuro, Leaflet
 
 ## Requirements
 
-- Node.js 20 (same version Netlify uses)
-- The API from `el-gorrilla-server` running locally or deployed
+- Node.js 24 (same version CI and Netlify use)
+- The API from [`server/`](../server/) in this repo (`curroga/el-gorrilla`) running locally or deployed
 
 ## Setup
 

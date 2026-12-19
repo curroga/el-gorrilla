@@ -1,0 +1,66 @@
+# CodeRabbit configuration: https://docs.coderabbit.ai/reference/configuration
+language: es-ES
+tone_instructions: "Directo y técnico. Prioriza bugs, seguridad, accesibilidad y los contratos y el consumo correcto de la API sobre el estilo."
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!client/build/**"
+    - "!client/node_modules/**"
+    - "!client/package-lock.json"
+    - "!server/node_modules/**"
+    - "!server/package-lock.json"
+  path_instructions:
+    # client/: React frontend
+    - path: "client/src/**/*.js"
+      instructions: >-
+        React 18 + Vite + react-router 6 + react-bootstrap (JSX also lives in
+        .js files). Check hook rules, effect dependencies and cleanup, loading
+        and error states for API calls, and that admin-only views are guarded.
+    - path: "client/src/**/*.jsx"
+      instructions: >-
+        React 18 + Vite + react-router 6 + react-bootstrap (JSX also lives in
+        .js files). Check hook rules, effect dependencies and cleanup, loading
+        and error states for API calls, and that admin-only views are guarded.
+    - path: "client/src/services/**"
+      instructions: >-
+        Axios services that consume the API in server/. Check error handling
+        and that request/response shapes match the server API.
+    - path: "client/src/**/*.test.js"
+      instructions: >-
+        Vitest + Testing Library. Prefer queries by role/label and assert
+        user-visible behavior, not implementation details.
+    - path: "client/src/**/*.test.jsx"
+      instructions: >-
+        Vitest + Testing Library. Prefer queries by role/label and assert
+        user-visible behavior, not implementation details.
+    # server/: Express API
+    - path: "server/routes/**"
+      instructions: >-
+        Express 5 + Mongoose API. Check input validation, NoSQL injection
+        (never pass raw req.body/req.query objects into queries), that
+        protected routes use the auth and admin middlewares, and that the
+        status codes are correct (400 invalid input, 401 unauthenticated,
+        403 forbidden, 404 unknown id).
+    - path: "server/middlewares/**"
+      instructions: >-
+        Authentication and authorization code (express-jwt). Treat any change
+        as security-sensitive: token verification, secrets, and role checks.
+    - path: "server/models/**"
+      instructions: >-
+        Mongoose schemas. Flag changes that break existing stored documents
+        or the API contract consumed by the client in client/.
+    - path: "server/tests/**"
+      instructions: >-
+        Vitest + supertest against mongodb-memory-server. Check that tests
+        assert status codes and response bodies, and cover error cases.
+
+chat:
+  auto_reply: true

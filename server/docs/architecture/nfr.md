@@ -6,7 +6,7 @@ sources:
   - models/Calles.model.js
   - db/**
   - server.js
-  - .github/workflows/ci.yml
+  - ../.github/workflows/server.yml
 verified: 5b04d6c
 status: current
 ---

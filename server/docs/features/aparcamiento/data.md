@@ -11,7 +11,7 @@ status: current
 
 # Modelo de datos: Eventos
 
-Cada acción de un vecino sobre una calle se guarda como un evento inmutable. Decisión: [ADR 0004](../../adr/0004-avisos-como-eventos.md). Propuesta de producto: [§3 de `docs/producto/propuesta.md` del cliente](https://github.com/curroga/el-gorrilla-client/blob/master/docs/producto/propuesta.md).
+Cada acción de un vecino sobre una calle se guarda como un evento inmutable. Decisión: [ADR 0004](../../adr/0004-avisos-como-eventos.md). Propuesta de producto: [§3 de `docs/producto/propuesta.md` del cliente](../../../../client/docs/producto/propuesta.md).
 
 ```mermaid
 erDiagram

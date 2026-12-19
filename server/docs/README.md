@@ -13,7 +13,7 @@ status: current
 
 # El Gorrilla — documentación
 
-El Gorrilla ayuda a encontrar aparcamiento en calles concurridas: cada calle tiene un número de plazas, los usuarios aparcan en ella sus coches registrados y la app muestra cuántas plazas quedan libres (`Readme.md`, "Descripción del Proyecto"). Este repositorio es la API (Express 5 + MongoDB con Mongoose, `package.json`); el frontend es un repositorio aparte, [el-gorrilla-client](https://github.com/curroga/el-gorrilla-client), con su propia documentación en [`docs/`](https://github.com/curroga/el-gorrilla-client/blob/master/docs/README.md).
+El Gorrilla ayuda a encontrar aparcamiento en calles concurridas: cada calle tiene un número de plazas, los usuarios aparcan en ella sus coches registrados y la app muestra cuántas plazas quedan libres (`Readme.md`, "Descripción del Proyecto"). Esta carpeta, `server/`, es la API (Express 5 + MongoDB con Mongoose, `package.json`); el frontend está en [`client/`](../../client/README.md), con su propia documentación en [`docs/`](../../client/docs/README.md).
 
 Aquí está la documentación de todo el sistema (contexto, contenedores, decisiones, seguridad) y la de la API. El contrato de los endpoints no se repite: está en [Readme.md, "Endpoints de la API"](../Readme.md#endpoints-de-la-api).
 

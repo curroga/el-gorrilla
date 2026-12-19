@@ -41,7 +41,7 @@ sequenceDiagram
     end
 ```
 
-Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET /verify`), `middlewares/auth.middlewares.js` (`isAuthenticated`, `isAdmin`), `error-handling/index.js` (`UnauthorizedError` → 401). En el cliente: [`Login.jsx`](https://github.com/curroga/el-gorrilla-client/blob/master/src/components/Login.jsx), [`config.service.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/services/config.service.js), [`auth.context.js`](https://github.com/curroga/el-gorrilla-client/blob/master/src/context/auth.context.js).
+Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET /verify`), `middlewares/auth.middlewares.js` (`isAuthenticated`, `isAdmin`), `error-handling/index.js` (`UnauthorizedError` → 401). En el cliente: [`Login.jsx`](../../../client/src/components/Login.jsx), [`config.service.js`](../../../client/src/services/config.service.js), [`auth.context.js`](../../../client/src/context/auth.context.js).
 
 ## Registro y credenciales
 

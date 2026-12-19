@@ -16,7 +16,7 @@ status: current
 
 # Flujos de sesión
 
-Los flujos del lado del servidor (emisión y verificación del JWT) están en los [flujos de auth del servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/auth/README.md).
+Los flujos del lado del servidor (emisión y verificación del JWT) están en los [flujos de auth del servidor](../../../../server/docs/features/auth/README.md).
 
 ## Arranque de la app y acceso a una ruta privada
 
