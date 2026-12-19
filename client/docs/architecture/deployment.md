@@ -3,7 +3,6 @@ title: Cliente — despliegue y CI
 owner: curroga
 sources:
   - netlify.toml
-  - public/_redirects
   - vite.config.js
   - package.json
   - ../.github/workflows/client.yml
@@ -32,12 +31,10 @@ flowchart LR
 | Comando | `npm run build` (→ `vite build`) | `netlify.toml:[build].command`, `package.json:scripts.build` |
 | Directorio publicado | `build` | `netlify.toml:[build].publish`, `vite.config.js:build.outDir` |
 | Versión de Node | `24` | `netlify.toml:[build.environment].NODE_VERSION` |
-| Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` y `public/_redirects` |
+| Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` |
 | `VITE_SERVER_URL` en producción | TBD (owner: curroga) | no está en el repositorio |
 
-La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla está duplicada: en `netlify.toml` y en `public/_redirects`.
-
-> Inferred: `public/_redirects` llega a `build/` porque Vite copia `public/` al directorio de salida; con la regla ya en `netlify.toml`, uno de los dos sobra.
+La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
 
 > Inferred: `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`), así que hay que definirla en el entorno de build de Netlify; si falta, el bundle de producción apunta a `http://localhost:5005/api` (`src/services/config.service.js`).
 
@@ -72,4 +69,3 @@ La CI no despliega: solo valida. No hay paso de lint ni de cobertura.
 - ¿Cuál es la URL de producción del sitio en Netlify y qué dispara el despliegue (integración Git de Netlify, deploy manual)? (owner: curroga)
 - ¿Qué valor tiene `VITE_SERVER_URL` en el entorno de build de Netlify? (owner: curroga)
 - ¿Hay deploy previews de PR en Netlify? (owner: curroga)
-- ¿Se elimina la regla duplicada de `public/_redirects` o la de `netlify.toml`? (owner: curroga)

@@ -32,7 +32,7 @@
     ```bash
     npm run dev
     ```
-    Esto iniciará el servidor con `nodemon`, que reinicia automáticamente el servidor al cambiar los archivos.
+    Esto iniciará el servidor con `node --watch`, que lo reinicia automáticamente al cambiar los archivos (no hace falta `nodemon`).
 
 4.  **Ejecutar en Modo Producción:**
     ```bash
