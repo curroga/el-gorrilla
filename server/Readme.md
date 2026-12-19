@@ -59,9 +59,9 @@ A continuación se detallan los endpoints disponibles.
 | `GET`    | `/publico`                  | Mapa público, **sin login**: `[{_id, name, positionMarker, disponibilidad, historico}]` por calle ([niveles](docs/features/calles/disponibilidad.md)). Nunca devuelve coches, dueños, usuarios, `ocupadosExternos`, plazas ni favoritos. Ignora la cabecera `Authorization`. | No                     | No         |
 | `GET`    | `/:calleId`                 | Obtiene los detalles de una calle.         | **Sí**                 | No         |
 | `PATCH`  | `/:calleId`                 | Actualiza una calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
-| `DELETE` | `/:calleId`                 | Elimina una calle.                         | **Sí**                 | **Sí**     |
+| `DELETE` | `/:calleId`                 | Elimina una calle vacía y la quita de favoritos. Con coches aparcados responde 409. | **Sí**                 | **Sí**     |
 | `GET`    | `/favoritos`                | Obtiene las calles favoritas del usuario.  | **Sí**                 | No         |
-| `POST`   | `/favoritos/:calleId`       | Añade una calle a favoritos (400 si el id no es válido). | **Sí**                 | No         |
+| `POST`   | `/favoritos/:calleId`       | Añade una calle a favoritos (400 si el id no es válido, 404 si no existe). | **Sí**                 | No         |
 | `DELETE` | `/favoritos/:calleId`       | Elimina una calle de favoritos (400 si el id no es válido). | **Sí**                 | No         |
 | `POST`   | `/:calleId/coches/:cocheId` | Aparca un coche propio en la calle; si estaba en otra, lo mueve. Solo el dueño. No se bloquea aunque la calle esté llena (sin `409`). Guarda un evento `aparcado` si el coche no estaba ya en esa calle. | **Sí**                 | No         |
 | `DELETE` | `/:calleId/coches/:cocheId` | Quita un coche de una calle (liberar). El dueño o un admin. Si es el dueño y el coche estaba ahí, guarda un evento `hueco_libre`. | **Sí**                 | No         |

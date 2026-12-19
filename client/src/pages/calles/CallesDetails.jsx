@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import {
   getCallesDetailsService,
   deleteCallesService,
+  deleteCochesEnCallesService,
   getCallesFavoritas,
   updateCallesFavoritasService,
   deleteCallesFavoritasService,
@@ -27,6 +28,9 @@ function CallesDetails() {
   const [details, setDetails] = useState(null);
   const [isFetching, setIsFetching] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [cocheParaRetirar, setCocheParaRetirar] = useState(null);
+  const [retirandoCoche, setRetirandoCoche] = useState(false);
+  const [errorAdmin, setErrorAdmin] = useState("");
   const [isFavorite, setIsFavorite] = useState(null);
   const [isFavoriteUpdating, setIsFavoriteUpdating] = useState(false);
   const [favoriteError, setFavoriteError] = useState("");
@@ -90,17 +94,44 @@ function CallesDetails() {
     return <div className="calles-pagina"><p role="status">Cargando calle…</p></div>;
   }
 
+  const cerrarBorrado = () => setShowDeleteConfirm(false);
+
   const handleDelete = async () => {
+    setErrorAdmin("");
     try {
       await deleteCallesService(calleId);
       navigate("/calles");
     } catch (error) {
+      if (error.response?.status === 409) {
+        cerrarBorrado();
+        setErrorAdmin(
+          error.response.data?.errorMessage || "Retira los coches aparcados antes de borrar la calle."
+        );
+        return;
+      }
       console.log(error);
       navigate("/error");
     }
   };
 
-  const cerrarBorrado = () => setShowDeleteConfirm(false);
+  const cerrarRetirada = () => {
+    if (!retirandoCoche) setCocheParaRetirar(null);
+  };
+
+  const retirarCoche = async () => {
+    setRetirandoCoche(true);
+    setErrorAdmin("");
+    try {
+      await deleteCochesEnCallesService(calleId, cocheParaRetirar.id);
+      await getData();
+    } catch {
+      setErrorAdmin("No se pudo retirar el coche. Inténtalo de nuevo.");
+    } finally {
+      setRetirandoCoche(false);
+      setCocheParaRetirar(null);
+    }
+  };
+
   const esPropio = (car) => Boolean(user?._id && car.owner === user._id);
   const coches = details.coches ?? [];
   const cochesPropios = coches.filter(esPropio);
@@ -138,6 +169,7 @@ function CallesDetails() {
       </header>
 
       {favoriteError && <p className="calles-aviso" role="alert">{favoriteError}</p>}
+      {isAdminIn && errorAdmin && <p className="calles-aviso" role="alert">{errorAdmin}</p>}
 
       {isAdminIn && showDeleteConfirm && (
         <DialogoCalle tituloId="calles-titulo-borrado" onClose={cerrarBorrado}>
@@ -147,6 +179,19 @@ function CallesDetails() {
             <div className="calles-acciones">
               <button type="button" className="calles-boton" onClick={cerrarBorrado}>Cancelar</button>
               <button type="button" className="calles-boton peligro" onClick={handleDelete}>Sí, eliminar</button>
+            </div>
+          </div>
+        </DialogoCalle>
+      )}
+
+      {isAdminIn && cocheParaRetirar && (
+        <DialogoCalle tituloId="calles-titulo-retirada" onClose={cerrarRetirada}>
+          <div className="calles-formulario">
+            <h2 id="calles-titulo-retirada"><IconoAlerta tamano={22} /> ¿Retirar este coche?</h2>
+            <p>Se retirará de la calle: {cocheParaRetirar.etiqueta}.</p>
+            <div className="calles-acciones">
+              <button type="button" className="calles-boton" onClick={cerrarRetirada} disabled={retirandoCoche}>Cancelar</button>
+              <button type="button" className="calles-boton peligro" onClick={retirarCoche} disabled={retirandoCoche}>Sí, retirar</button>
             </div>
           </div>
         </DialogoCalle>
@@ -172,13 +217,28 @@ function CallesDetails() {
               <>
                 <h3>Coches aparcados</h3>
                 <ul className="calles-lista">
-                  {cochesVisibles.map((car) => (
-                    <li key={car._id} className="calles-coche">
-                      {esPropio(car) ? (
-                        <>{car.modelo}<span className="count-badge">Tu coche</span></>
-                      ) : [car.modelo, car.color, car.matriculaParcial].filter(Boolean).join(" · ")}
-                    </li>
-                  ))}
+                  {cochesVisibles.map((car) => {
+                    const etiqueta = [car.modelo, car.color, car.matriculaParcial].filter(Boolean).join(" · ");
+                    return (
+                      <li key={car._id} className="calles-coche">
+                        {esPropio(car) ? (
+                          <>{car.modelo}<span className="count-badge">Tu coche</span></>
+                        ) : (
+                          <>
+                            <span>{etiqueta}</span>
+                            <button
+                              type="button"
+                              className="calles-boton peligro"
+                              aria-label={`Retirar coche: ${etiqueta}`}
+                              onClick={() => setCocheParaRetirar({ id: car._id, etiqueta })}
+                            >
+                              Retirar coche
+                            </button>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}

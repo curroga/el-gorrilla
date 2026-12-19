@@ -165,9 +165,13 @@ sequenceDiagram
     D->>API: DELETE /calle/:calleId
     alt 2xx
         D-->>A: navigate /calles
-    else error
+    else 409 con coches aparcados
+        D-->>A: cierra el diálogo y muestra el aviso sin salir del detalle
+    else otro error
         D-->>A: navigate /error
     end
 ```
 
-Código: `src/pages/calles/CallesEdit.jsx:getData`, `handleUpdate`; `src/pages/calles/CallesDetails.jsx:handleDelete`.
+Si hay coches aparcados, el aviso es «Retira los coches aparcados antes de borrar la calle.». En «Coches aparcados», el administrador puede elegir «Retirar coche» junto a un coche ajeno y confirmar «Sí, retirar». El diálogo solo muestra el mismo modelo, color y matrícula parcial del listado. La confirmación envía `DELETE /calle/:calleId/coches/:cocheId` solo para ese coche; si se retira, se vuelve a cargar el detalle. Si falla la retirada, se muestra un aviso y se mantiene el detalle anterior. Los coches propios se siguen gestionando en «Mis Vehículos». Borrar la calle requiere otra acción explícita con su propia confirmación.
+
+Código: `src/pages/calles/CallesEdit.jsx:getData`, `handleUpdate`; `src/pages/calles/CallesDetails.jsx:handleDelete`, `retirarCoche`.

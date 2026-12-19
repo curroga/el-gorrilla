@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor, fireEvent } from '@testing-library/react'
+import { screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { render } from '../../test/utils'
 import { simularDialogoNativo } from './simularDialogoNativo.test-utils'
 import CallesDetails from './CallesDetails'
 import { mockCalle, mockCalleWithCars, mockUser } from '../../test/mocks/handlers'
+
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 
 // Mock react-router-dom hooks
 vi.mock('react-router-dom', async () => {
@@ -11,7 +13,7 @@ vi.mock('react-router-dom', async () => {
   return {
     ...actual,
     useParams: () => ({ calleId: 'calle123' }),
-    useNavigate: () => vi.fn()
+    useNavigate: () => navigate
   }
 })
 
@@ -19,6 +21,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('../../services/calles.service', () => ({
   getCallesDetailsService: vi.fn(),
   deleteCallesService: vi.fn(),
+  deleteCochesEnCallesService: vi.fn(),
   getCallesFavoritas: vi.fn(),
   updateCallesFavoritasService: vi.fn(),
   deleteCallesFavoritasService: vi.fn()
@@ -47,10 +50,14 @@ vi.mock('react-leaflet', () => ({
 import {
   getCallesDetailsService,
   deleteCallesService,
+  deleteCochesEnCallesService,
   getCallesFavoritas,
   updateCallesFavoritasService,
   deleteCallesFavoritasService
 } from '../../services/calles.service'
+
+const cocheAjeno = { _id: 'car2', modelo: 'Ford Focus', color: 'Rojo', matriculaParcial: '•••EF' }
+const avisoCalleOcupada = 'Retira los coches aparcados antes de borrar la calle.'
 
 describe('CallesDetails', () => {
   simularDialogoNativo()
@@ -244,7 +251,7 @@ describe('CallesDetails', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Calle Test')
     })
 
-    expect(screen.queryByRole('button', { name: /Eliminar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Eliminar|Retirar coche/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Ajuste admin/)).not.toBeInTheDocument()
   })
@@ -267,6 +274,83 @@ describe('CallesDetails', () => {
     deleteCallesService.mockResolvedValue({})
     fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
     expect(deleteCallesService).toHaveBeenCalledExactlyOnceWith('calle123')
+    await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith('/calles'))
+    expect(deleteCochesEnCallesService).not.toHaveBeenCalled()
+  })
+
+  it('keeps details and parked cars on a 409 without removing anything', async () => {
+    getCallesDetailsService.mockResolvedValue({ data: { ...mockCalle, coches: [cocheAjeno] } })
+    getCallesFavoritas.mockResolvedValue({ data: [mockCalle] })
+    deleteCallesService.mockRejectedValueOnce({
+      response: { status: 409, data: { errorMessage: avisoCalleOcupada } }
+    })
+    render(<CallesDetails />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(avisoCalleOcupada)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Calle Test' })).toBeInTheDocument()
+    expect(screen.getByText('Ford Focus · Rojo · •••EF')).toBeInTheDocument()
+    expect(screen.getByText('10 plazas')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos' })).toBeEnabled()
+    expect(deleteCallesService).toHaveBeenCalledExactlyOnceWith('calle123')
+    expect(deleteCochesEnCallesService).not.toHaveBeenCalled()
+    expect(getCallesDetailsService).toHaveBeenCalledTimes(1)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('only removes the selected car after confirmation and refreshes without deleting the street', async () => {
+    const [propio] = mockCalleWithCars.coches
+    const otro = { _id: 'car3', modelo: 'Seat León', color: 'Azul', matriculaParcial: '•••GH' }
+    getCallesDetailsService
+      .mockResolvedValueOnce({ data: { ...mockCalle, coches: [propio, cocheAjeno, otro] } })
+      .mockResolvedValueOnce({ data: { ...mockCalle, coches: [propio, otro] } })
+    deleteCochesEnCallesService.mockResolvedValueOnce({ data: {} })
+    render(<CallesDetails />)
+
+    const action = await screen.findByRole('button', { name: 'Retirar coche: Ford Focus · Rojo · •••EF' })
+    fireEvent.click(action)
+    const dialog = screen.getByRole('dialog', { name: '¿Retirar este coche?' })
+    expect(within(dialog).getByText(/Ford Focus · Rojo · •••EF/)).toBeInTheDocument()
+    expect(deleteCochesEnCallesService).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(deleteCochesEnCallesService).not.toHaveBeenCalled()
+    expect(getCallesDetailsService).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(action)
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, retirar' }))
+
+    await waitFor(() => expect(action).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(deleteCochesEnCallesService).toHaveBeenCalledExactlyOnceWith('calle123', 'car2')
+    expect(getCallesDetailsService).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Seat León · Azul · •••GH')).toBeInTheDocument()
+    expect(screen.getByText('Tu coche')).toBeInTheDocument()
+    expect(screen.getByTestId('car-list-nombre')).toHaveTextContent('Parked: 1')
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
+    expect(deleteCallesService).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows a removal failure without refreshing, deleting or removing the displayed car', async () => {
+    getCallesDetailsService.mockResolvedValue({ data: { ...mockCalle, coches: [cocheAjeno] } })
+    deleteCochesEnCallesService.mockRejectedValueOnce(new Error('Network Error'))
+    render(<CallesDetails />)
+
+    const action = await screen.findByRole('button', { name: 'Retirar coche: Ford Focus · Rojo · •••EF' })
+    fireEvent.click(action)
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, retirar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo retirar el coche. Inténtalo de nuevo.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(action).toBeEnabled()
+    expect(deleteCochesEnCallesService).toHaveBeenCalledExactlyOnceWith('calle123', 'car2')
+    expect(getCallesDetailsService).toHaveBeenCalledTimes(1)
+    expect(deleteCallesService).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('closes modal when clicking cancel', async () => {
@@ -307,6 +391,7 @@ describe('CallesDetails', () => {
     expect(await screen.findByText('Tu coche')).toBeInTheDocument()
     expect(screen.getByTestId('map-view-details')).toHaveTextContent(`Tus coches:${propio.modelo}`)
     expect(screen.getByTestId('car-list-nombre')).toHaveTextContent('Parked: 1')
+    expect(screen.queryByRole('button', { name: /Retirar coche/ })).not.toBeInTheDocument()
   })
 
   it('shows only the projected fields of other cars to an admin and keeps own-car controls separate', async () => {
