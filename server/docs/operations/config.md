@@ -40,7 +40,7 @@ Configuración fija en código (no se cambia por entorno): `app.set("trust proxy
 
 ## Límite de inicio de sesión (demo)
 
-`POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal.
+`POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal. Cada validación en curso reserva un intento: si entre fallos y validaciones se alcanza el límite, las nuevas peticiones reciben `429`. Al terminar se libera la reserva y solo se contabilizan los fallos de credenciales.
 
 El contador está en memoria, caduca por IP y se pierde al reiniciar. Es para una demo de un solo proceso con conexiones directas: usa la IP del socket e ignora las cabeceras reenviadas, sin cambiar `trust proxy` global. Detrás de un proxy compartirían el límite todas las conexiones que lleguen desde su IP; antes del despliegue hay que revisar la topología de proxies de confianza y la forma de identificar la IP del cliente.
 

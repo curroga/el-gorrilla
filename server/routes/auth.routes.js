@@ -72,7 +72,7 @@ router.post("/signup", async (req, res, next) => {
 })
 
 //POST "/api/auth/login" => validar credenciales del usuario
-router.post("/login", limitLogin, async (req, res) => {
+router.post("/login", limitLogin(async (req, res) => {
 
   const { username, password } = req.body
 
@@ -112,7 +112,7 @@ router.post("/login", limitLogin, async (req, res) => {
 
   // enviar el token al cliente
   res.status(200).json({ authToken: authToken})
-})
+}))
 
 //GET "/api/auth/verify" => para que el BE le diga al FE si el ususuario ya ha sido validado
 router.get("/verify", isAuthenticated, (req, res, next) => {

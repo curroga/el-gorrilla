@@ -44,6 +44,27 @@ it("limits completed credential failures per socket IP for 15 minutes without ex
       expectFailure(await login(i % 2 === 0 ? badPassword : unknown));
     }
 
+    // With nine failures, one pending validation reserves the last slot.
+    let release, started;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const pending = new Promise((resolve) => { started = resolve; });
+    const original = User.findOne.bind(User);
+    const lookup = vi.spyOn(User, "findOne").mockImplementationOnce(async (...args) => {
+      started();
+      await gate;
+      return original(...args);
+    });
+    const first = login(valid).then(expectSuccess);
+    try {
+      await pending;
+      expectBlocked(await login(valid));
+      expect(lookup).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+      lookup.mockRestore();
+      await first;
+    }
+
     clock.mockReturnValue(start + 14 * 60_000);
     expectSuccess(await login(valid));
     const malformed = await login({ username: valid.username });

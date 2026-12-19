@@ -21,11 +21,25 @@ function tooManyFailures(res) {
   });
 }
 
-function limitLogin(req, res, next) {
-  if (activeWindow(peerIp(req), Date.now())?.failures >= MAX_FAILURES) {
-    return tooManyFailures(res);
-  }
-  next();
+// Pending checks stay reserved even if the failure window expires mid-request.
+const pendingByIp = new Map();
+
+function limitLogin(validate) {
+  return async (req, res) => {
+    const ip = peerIp(req);
+    const pending = pendingByIp.get(ip) ?? 0;
+    const failures = activeWindow(ip, Date.now())?.failures ?? 0;
+    if (failures + pending >= MAX_FAILURES) return tooManyFailures(res);
+
+    pendingByIp.set(ip, pending + 1);
+    try {
+      return await validate(req, res);
+    } finally {
+      const remaining = pendingByIp.get(ip) - 1;
+      if (remaining === 0) pendingByIp.delete(ip);
+      else pendingByIp.set(ip, remaining);
+    }
+  };
 }
 
 function rejectInvalidCredentials(req, res) {
@@ -39,10 +53,6 @@ function rejectInvalidCredentials(req, res) {
     failuresByIp.set(ip, window);
   }
 
-  // Another request from this IP may have reached the limit during credential validation.
-  if (window.failures >= MAX_FAILURES) {
-    return tooManyFailures(res);
-  }
   window.failures++;
   return res.status(401).json({ errorMessage: "Credenciales no validas" });
 }
