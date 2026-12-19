@@ -101,12 +101,14 @@ describe('Rutas (S2)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeInTheDocument()
   })
 
-  it.each(['/cars', '/profile', '/calles', '/calles/abc/details', '/calles/abc/edit'])(
-    'la ruta privada %s sin sesión lleva a /login',
+  it.each(['/cars', '/profile', '/profile/apariencia', '/calles', '/calles/abc/details', '/calles/abc/edit'])(
+    'la ruta privada %s sin sesión lleva a /login y conserva el destino',
     (ruta) => {
       montar(ruta)
       expect(rutaActual()).toBe('/login')
       expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeInTheDocument()
+      expect(JSON.parse(screen.getByTestId('estado-ruta').textContent)).toMatchObject({ volverA: ruta })
+      expect(getAllCarsService).not.toHaveBeenCalled()
     }
   )
 
@@ -304,44 +306,61 @@ describe('Rutas (S2)', () => {
     expect(teselas()[0]).toBe(primera)
     comprobarCapas()
   })
-
-  it('una ruta desconocida muestra NotFound', () => {
-    montar('/no-existe')
-    expect(screen.getByText('NotFound')).toBeInTheDocument()
-  })
 })
 
-describe('Pantallas antiguas en claro (transición)', () => {
+describe('Las pantallas siguen el tema elegido (S10)', () => {
   beforeEach(() => {
     localStorage.clear()
     mockSistemaOscuro(false)
   })
 
-  it('las privadas antiguas van dentro de .pantalla-antigua', async () => {
-    const { container } = montar('/cars', { conSesion: true })
-    const envoltorio = container.querySelector('.pantalla-antigua')
-    expect(envoltorio).not.toBeNull()
-    await waitFor(() => expect(within(envoltorio).getByText(/Mis Vehículos/)).toBeInTheDocument())
+  const elegirOscuro = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+    const tema = within(screen.getByRole('group', { name: 'Menú' })).getByRole('radio', { name: 'Oscuro' })
+    fireEvent.click(tema)
+    expect(tema).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  }
+
+  const comprobarTemaHeredado = (elemento) => {
+    expect(elemento.closest('[data-theme]')).toBe(document.documentElement)
+    expect(elemento.closest('.pantalla-antigua')).toBeNull()
+  }
+
+  it('Mis coches conserva la sesión y hereda el tema oscuro elegido', async () => {
+    montar('/cars', { conSesion: true })
+    const contenido = within(screen.getByRole('main'))
+    expect(await contenido.findByText('No tienes vehículos registrados')).toBeVisible()
+    elegirOscuro()
+    comprobarTemaHeredado(contenido.getByRole('heading', { level: 1, name: 'Mis coches' }))
+    expect(rutaActual()).toBe('/cars')
   })
 
-  it.each(['/error', '/no-existe'])('la página de error %s va dentro de .pantalla-antigua', (ruta) => {
-    const { container } = montar(ruta)
-    expect(container.querySelector('.pantalla-antigua')).not.toBeNull()
+  it.each([
+    ['/error', 'Algo ha salido mal'],
+    ['/no-existe', 'Página no encontrada']
+  ])('%s muestra «%s», hereda el tema y enlaza al mapa', (ruta, nombre) => {
+    montar(ruta)
+    elegirOscuro()
+    const contenido = within(screen.getByRole('main'))
+    const titulo = contenido.getByRole('heading', { level: 1, name: nombre })
+    expect(titulo).toBeVisible()
+    comprobarTemaHeredado(titulo)
+    expect(contenido.getByRole('link', { name: 'Volver al mapa' })).toHaveAttribute('href', '/')
+    expect(rutaActual()).toBe(ruta)
   })
 
-  it.each(['/', '/login', '/signup'])('%s y la barra de la app siguen el tema (sin .pantalla-antigua)', (ruta) => {
-    const { container } = montar(ruta)
-    expect(container.querySelector('.pantalla-antigua')).toBeNull()
-    expect(container.querySelector('.App')).not.toHaveClass('pantalla-antigua')
+  it.each(['/', '/login', '/signup'])('%s y la barra de la app heredan el tema elegido', (ruta) => {
+    montar(ruta)
+    elegirOscuro()
+    comprobarTemaHeredado(screen.getByRole('main'))
+    comprobarTemaHeredado(screen.getByRole('banner'))
   })
 
-  it('tokens.css da a .pantalla-antigua los valores del tema claro y App.css ya no fuerza .App', () => {
-    const tokens = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8')
-    const selectorClaro = tokens.slice(tokens.indexOf(':root,'), tokens.indexOf('{', tokens.indexOf(':root,')))
-    expect(selectorClaro).toContain("[data-theme='light']")
-    expect(selectorClaro).toContain('.pantalla-antigua')
-    const appCss = readFileSync(resolve(process.cwd(), 'src/App.css'), 'utf8')
-    const reglaApp = appCss.match(/\.App\s*\{[^}]*\}/)
-    expect(reglaApp?.[0] ?? '').not.toMatch(/color-scheme|paleta/)
+  it('los estilos no conservan la excepción de tema claro', () => {
+    for (const archivo of ['styles/tokens.css', 'styles/calles.css', 'App.css']) {
+      const css = readFileSync(resolve(process.cwd(), 'src', archivo), 'utf8')
+      expect(css.includes('.pantalla-antigua'), archivo).toBe(false)
+    }
   })
 })

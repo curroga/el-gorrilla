@@ -1,149 +1,79 @@
-import React, { useState } from "react";
-import { carFormError } from "../../utils/carValidation";
+import { useId, useState } from 'react'
+import { carFormError } from '../../utils/carValidation'
+import { IconoAlerta, IconoCheck, IconoCoche } from '../iconos'
 
-function InfoCard({ item, onUpdate, onDelete }) {
-  const [isEdit, setIsEdit] = useState(false)
+function FormEdit({ item, onUpdate, cancelar }) {
+  const id = useId()
+  const [modelo, setModelo] = useState(item.modelo)
+  const [matricula, setMatricula] = useState(item.matricula)
+  const [color, setColor] = useState(item.color ?? '')
+  const [errorMessage, setErrorMessage] = useState('')
 
-  function FormEdit(){
-    const [modeloInput, setModeloInput] = useState(item.modelo)
-    const [matriculaInput, setMatriculaInput] = useState(item.matricula)
-    const [colorInput, setColorInput] = useState(item.color)
-    const [errorMessage, setErrorMessage] = useState("")
-
-    function handleSubmit(e) {
-      e.preventDefault();
-    }
-
-    const handleModeloChange = (e) => setModeloInput(e.target.value)
-    const handleMatricula = (e) => setMatriculaInput(e.target.value)
-    const handleColor = (e) => setColorInput(e.target.value)
-
-    const newCar = {
-      modelo: modeloInput,
-      matricula: matriculaInput,
-      color: colorInput
-    }
-
-    const handleClickUpdateCar = () => {
-      const formError = carFormError(newCar)
-      setErrorMessage(formError)
-      if (formError) return
-      onUpdate(item._id, newCar)
-      setIsEdit(false)
-    }
-
-    return (
-      <div className='edit-form-container'>
-        <div className='edit-form-header'>
-          <h4>✏️ Editar Vehículo</h4>
-          <button className='cancel-edit-btn' onClick={() => setIsEdit(false)}>
-            ✕
-          </button>
-        </div>
-        
-        <form className='edit-form' onSubmit={handleSubmit}>
-          <div className='form-group'>
-            <label htmlFor="modelo">🚙 Modelo:</label>
-            <input 
-              type="text" 
-              name='modelo' 
-              onChange={handleModeloChange} 
-              value={modeloInput}
-              placeholder="Ej: Toyota Corolla"
-            />
-          </div>
-
-          <div className='form-group'>
-            <label htmlFor="color">🎨 Color:</label>
-            <input 
-              type="text" 
-              name='color' 
-              onChange={handleColor} 
-              value={colorInput}
-              placeholder="Ej: Rojo"
-            />
-          </div>
-          
-          <div className='form-group'>
-            <label htmlFor="matricula">🔢 Matrícula:</label>
-            <input 
-              type="text" 
-              name='matricula' 
-              onChange={handleMatricula} 
-              value={matriculaInput}
-              placeholder="Ej: 1234ABC"
-            />
-          </div>
-          
-          {errorMessage !== "" ? <p className='error-message'>{errorMessage}</p> : null}
-
-          <div className='form-actions'>
-            <button type='button' className='save-btn' onClick={handleClickUpdateCar}>
-              <span>✔️</span>
-              Guardar Cambios
-            </button>
-            <button type='button' className='cancel-btn' onClick={() => setIsEdit(false)}>
-              <span>❌</span>
-              Cancelar
-            </button>
-          </div>
-        </form>
-      </div>
-    );
-  }
-  function InfoElement(){
-    return (
-      <div className='car-card'>
-        <div className='car-card-header'>
-          <div className='car-icon'>🚗</div>
-          <div className='car-title'>
-            <h4 className='car-model'>{item.modelo}</h4>
-            <span className='car-plate'>{item.matricula}</span>
-          </div>
-        </div>
-        
-        <div className='car-details'>
-          <div className='detail-item'>
-            <span className='detail-icon'>🎨</span>
-            <div className='detail-info'>
-              <span className='detail-label'>Color</span>
-              <span className='detail-value'>{item.color}</span>
-            </div>
-          </div>
-          
-          <div className='detail-item'>
-            <span className='detail-icon'>🔢</span>
-            <div className='detail-info'>
-              <span className='detail-label'>Matrícula</span>
-              <span className='detail-value'>{item.matricula}</span>
-            </div>
-          </div>
-          
-          <div className='detail-item'>
-            <span className='detail-icon'>📅</span>
-            <div className='detail-info'>
-              <span className='detail-label'>Estado</span>
-              <span className='detail-value status-active'>Activo</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className='car-actions'>
-          <button className='edit-btn' onClick={() => setIsEdit(true)}>
-            <span>✏️</span>
-            Editar
-          </button>
-          <button className='delete-btn' onClick={() => onDelete(item._id)}>
-            <span>🗑️</span>
-            Eliminar
-          </button>
-        </div>
-      </div>
-    )
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    const newCar = { modelo, matricula, color }
+    const formError = carFormError(newCar)
+    setErrorMessage(formError)
+    if (formError) return
+    onUpdate(item._id, newCar)
+    cancelar()
   }
 
-  return <div>{isEdit ? <FormEdit /> : <InfoElement />}</div>    
-  
+  return (
+    <form className="coches-formulario" aria-label={`Editar ${item.modelo}`} onSubmit={handleSubmit}>
+      <div className="campo">
+        <label className="campo-etiqueta" htmlFor={`${id}-modelo`}>Modelo</label>
+        <input className="campo-entrada" id={`${id}-modelo`} name="modelo" type="text"
+          value={modelo} onChange={(event) => setModelo(event.target.value)} />
+      </div>
+      <div className="campo">
+        <label className="campo-etiqueta" htmlFor={`${id}-color`}>Color</label>
+        <input className="campo-entrada" id={`${id}-color`} name="color" type="text"
+          value={color} onChange={(event) => setColor(event.target.value)} />
+      </div>
+      <div className="campo">
+        <label className="campo-etiqueta" htmlFor={`${id}-matricula`}>Matrícula</label>
+        <input className="campo-entrada" id={`${id}-matricula`} name="matricula" type="text"
+          value={matricula} onChange={(event) => setMatricula(event.target.value)} />
+      </div>
+      {errorMessage && (
+        <p className="formulario-error" role="alert"><IconoAlerta tamano={20} /> {errorMessage}</p>
+      )}
+      <div className="coches-acciones">
+        <button type="submit" className="boton boton-primario"><IconoCheck tamano={18} /> Guardar Cambios</button>
+        <button type="button" className="boton boton-secundario" onClick={cancelar}>Cancelar</button>
+      </div>
+    </form>
+  )
 }
 
-export default InfoCard;
+function InfoCard({ item, onUpdate, onDelete, enPerfil = false }) {
+  const [isEdit, setIsEdit] = useState(false)
+  const Titulo = enPerfil ? 'h3' : 'h2'
+  return (
+    <article className="coches-tarjeta">
+      <header className="coches-tarjeta-cabecera">
+        <IconoCoche />
+        <Titulo>{item.modelo}</Titulo>
+      </header>
+      {isEdit ? (
+        <FormEdit item={item} onUpdate={onUpdate} cancelar={() => setIsEdit(false)} />
+      ) : (
+        <>
+          <dl className="coches-datos">
+            <div><dt>Matrícula</dt><dd>{item.matricula}</dd></div>
+            <div><dt>Color</dt><dd>{item.color || 'Sin indicar'}</dd></div>
+          </dl>
+          <div className="coches-acciones">
+            <button type="button" className="boton boton-secundario" onClick={() => setIsEdit(true)}
+              aria-label={`Editar ${item.modelo}, ${item.matricula}`}>Editar</button>
+            <button type="button" className="boton boton-secundario coches-eliminar" onClick={() => onDelete(item._id)}
+              aria-label={`Eliminar ${item.modelo}, ${item.matricula}`}>Eliminar</button>
+          </div>
+        </>
+      )}
+    </article>
+  )
+}
+
+export default InfoCard

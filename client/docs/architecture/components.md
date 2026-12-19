@@ -31,6 +31,7 @@ flowchart TB
         login["Login  /login"]
         signup["Signup  /signup"]
         profile["Profile  /profile"]
+        appearance["ProfileApariencia  /profile/apariencia"]
         clist["CallesList  /calles"]
         cdet["CallesDetails  /calles/:calleId/details"]
         cedit["CallesEdit  /calles/:calleId/edit"]
@@ -56,6 +57,8 @@ flowchart TB
     shell --> errs
     shell --> private
     private --> profile
+    private --> appearance
+    theme --> appearance
     private --> clist
     private --> cdet
     private --> cedit
@@ -83,10 +86,10 @@ flowchart TB
 | Arranque | Carga `styles/tokens.css` y `index.css` (base global) y monta `ThemeWrapper` → `BrowserRouter` → `AuthWrapper` → `App`. Antes, un script en línea de `index.html` ya ha puesto `data-theme`. | `src/index.js`, `index.html` |
 | `ThemeWrapper` / `useTheme` | Preferencia de tema `auto`/`light`/`dark` guardada en `localStorage` (`gorrilla-tema`); expone `{preferencia, temaEfectivo, setPreferencia}`, mantiene `data-theme` y `meta theme-color` y sigue al sistema en automático. Ver [estilos y temas](estilos-y-temas.md). | `src/context/theme.context.jsx`, `src/utils/tema.js` |
 | `AuthWrapper` / `AuthContext` | Valida el token al arrancar con `GET /auth/verify` y expone `isLoggedIn`, `isAdminIn`, `user` y `authenticaUser`. Mientras valida, sustituye toda la app por un spinner. | `src/context/auth.context.js:AuthWrapper` |
-| `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/login`, `/signup`, `/error` y `*` son públicas; `/profile`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
+| `App` | Tabla de rutas (`react-router-dom` 6). `/`, `/login`, `/signup`, `/error` y `*` son públicas; `/profile`, `/profile/apariencia`, `/calles`, `/calles/:calleId/details`, `/calles/:calleId/edit` y `/cars` van envueltas en `IsPrivate`. | `src/App.js:App` |
 | `IsPrivate` | Si `isLoggedIn` no es `true`, sustituye la ruta por `/login` y guarda el destino en `location.state.volverA`. Ver [flujos de sesión](../features/sesion/flows.md). | `src/components/IsPrivate.jsx:IsPrivate` |
 | `AppShell` | Rodea las rutas con cabecera, menú de cuenta y tema, enlace «Saltar al contenido» y pestañas Mapa · Mis coches · Perfil. | `src/components/shell/AppShell.jsx`, `src/components/shell/ControlTema.jsx` |
-| `PantallaAntigua` | Mantiene en claro el contenido de las rutas privadas y de `/error` y `*`, sin afectar a las barras. | `src/components/PantallaAntigua.jsx`, `src/App.css` |
+| `ProfileApariencia` | Selector de tema con tarjetas de vista previa. Usa el mismo `ThemeWrapper` que el menú de la cabecera. | `src/pages/ProfileApariencia.jsx`, `src/components/profile/VistaTema.jsx` |
 | Páginas | Una por ruta; ver cada funcionalidad abajo. | `src/pages/**`, `src/components/cars/CarList.jsx` (la ruta `/cars` monta un componente, no una página) |
 | Servicios | Una función por endpoint; todas usan la misma instancia Axios. | `src/services/auth.service.js`, `src/services/calles.service.js`, `src/services/cars.service.js` |
 | `config.service` | Instancia Axios con `baseURL` = `VITE_SERVER_URL` o `http://localhost:5000/api`; un interceptor de petición añade `authorization: Bearer <authToken>` si hay token en `localStorage`. | `src/services/config.service.js:service` |
@@ -103,6 +106,7 @@ El diagrama resume el uso de mapas con la flecha de `CallesList`; `CallesDetails
 | [sesion](../features/sesion/README.md) | AppShell, Login, Signup, IsPrivate, CuentaNecesaria (pendiente de integrar), Profile |
 | [calles](../features/calles/README.md) | CallesList (lista y mapa), CallesDetails (favoritos, aparcar), CallesEdit, AddCalles |
 | [coches](../features/coches/README.md) | CarList, AddCars, InfoCard |
+| [perfil](../features/perfil/README.md) | Profile, ProfileApariencia |
 
 ## Dependencias externas
 

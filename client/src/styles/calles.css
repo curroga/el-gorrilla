@@ -171,7 +171,7 @@
 }
 
 /* Oscurece solo las teselas; los marcadores y controles conservan su contraste. */
-[data-theme='dark'] .calles-pagina:not(.pantalla-antigua *) .leaflet-tile-pane {
+[data-theme='dark'] .calles-pagina .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.85);
 }
 

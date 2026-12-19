@@ -96,6 +96,37 @@ export const IconoDispositivo = (p) => (
   </Icono>
 )
 
+export const IconoApariencia = (p) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 4v16" />
+  </Icono>
+)
+
+export const IconoFavorito = (p) => (
+  <Icono {...p}>
+    <path d="M18 21l-6-4-6 4V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2Z" />
+  </Icono>
+)
+
+export const IconoVolver = (p) => (
+  <Icono {...p}>
+    <path d="m15 5-7 7 7 7" />
+  </Icono>
+)
+
+export const IconoMas = (p) => (
+  <Icono {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icono>
+)
+
+export const IconoCerrar = (p) => (
+  <Icono {...p}>
+    <path d="m6 6 12 12M18 6 6 18" />
+  </Icono>
+)
+
 // Marca: cuadrado con la «P»; colores desde los tokens (ver .logo-* en styles/shell.css).
 export function Logo({ tamano = 28 }) {
   return (

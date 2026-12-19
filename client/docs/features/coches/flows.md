@@ -77,6 +77,6 @@ sequenceDiagram
     end
 ```
 
-Código: `src/components/cars/InfoCard.jsx:handleClickUpdateCar`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`. Borrar no pide confirmación.
+Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`. Borrar no pide confirmación.
 
 Qué pasa en el servidor al borrar un coche aparcado lo decide el servidor; el cliente no vuelve a pedir ninguna calle. Ver [aparcamiento en el servidor](https://github.com/curroga/el-gorrilla-server/blob/master/docs/features/aparcamiento/README.md).
