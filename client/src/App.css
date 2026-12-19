@@ -1,35 +1,6 @@
-/* Transición (fase 1): las pantallas antiguas usan colores fijos pensados para fondo
-   claro. Hasta que T8-T10 las rediseñen con los tokens, se quedan siempre en claro aunque
-   el tema efectivo sea oscuro, para que su texto no desaparezca. Solo afecta a lo que va
-   dentro de <PantallaAntigua> (src/components/PantallaAntigua.jsx); tokens.css le da los
-   valores del tema claro. La barra de la app, el mapa, Entrar y Crear cuenta siguen el tema. */
-.pantalla-antigua {
-  min-height: 100%;
-  background-color: var(--color-fondo);
-  color: var(--color-texto);
-}
+/* Indicador de carga compartido por sesión y favoritos. */
 .spinner {
   display: flex;
   justify-content: center;
-  /* align-items: center; */
   margin-top: 50vh;
-}
-
-.calles-container-body{
-  padding: 0;
-  margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
-
-  display: flex; 
-  justify-content: space-evenly;
-  flex-Wrap:wrap;  
-
-  height: 100vh;
-
-  background: url(/fondo-calle.jpg) no-repeat center center fixed;
-  background-size: cover;
-  
-
-  color: rgb(87, 87, 240);
-
 }

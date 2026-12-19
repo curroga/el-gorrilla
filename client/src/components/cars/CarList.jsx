@@ -1,166 +1,113 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import AddCars from './AddCars'
 import InfoCard from './InfoCard'
+import { IconoCerrar, IconoCoche, IconoMas } from '../iconos'
 import { updateCarsService, deleteCarsService, getAllCarsService } from '../../services/cars.service'
-import { useNavigate } from 'react-router-dom'
-import { ClimbingBoxLoader } from "react-spinners"
+import '../../styles/formulario.css'
 import '../../styles/cars.css'
 
-
-
-
-function CarList() { 
-
+function CarList({ enPerfil = false }) {
   const navigate = useNavigate()
-
-  //1. creamos el estado que almacena la data de la API
+  const dialogo = useRef(null)
+  const tituloDialogo = useId()
   const [list, setList] = useState([])
   const [isFetching, setIsFetching] = useState(true)
   const [mostrarAddCars, setMostrarAddCars] = useState(false)
-
-  //2. LLamar a la API
-  useEffect(() => {
-    getData()
-  }, [])
+  const Titulo = enPerfil ? 'h2' : 'h1'
 
   const getData = async () => {
     try {
       const response = await getAllCarsService()
-      console.log(response)
-      //3. guardar la info en el estado      
-        setList(response.data)
-        setIsFetching(false)
-      
-
+      setList(response.data)
+      setIsFetching(false)
     } catch (error) {
-      console.log(error)
+      console.error(error)
     }
   }
 
+  useEffect(() => { getData() }, [])
 
-  //4. clausula de guardia
-  if (isFetching === true){ 
-    return(
-       <div className="App"> 
-        <div className="spinner">
-          <ClimbingBoxLoader size={25} color={"#36d7b7"} />
-        </div>
-      </div>
-    )
-  }
+  useLayoutEffect(() => {
+    if (!mostrarAddCars) return undefined
+    const modal = dialogo.current
+    modal.showModal()
+    return () => { if (modal.open) modal.close() }
+  }, [mostrarAddCars])
 
-  const handleClick = () => setMostrarAddCars(!mostrarAddCars)
-  
+  const cerrar = () => setMostrarAddCars(false)
+  const abrir = () => setMostrarAddCars(true)
+
   const handleDelete = async (id) => {
     try {
       await deleteCarsService(id)
-      console.log("elemento borrado")
-      const temp = list.filter(item => item._id !== id)
-      setList(temp)
-      
+      setList((coches) => coches.filter((coche) => coche._id !== id))
     } catch (error) {
-      console.log(error)
-      navigate("/error")
+      console.error(error)
+      navigate('/error')
     }
-    
   }
 
   const handleUpdate = async (id, newCar) => {
-
     try {
       await updateCarsService(id, newCar)
-      console.log("elemento actualizado")
-
-      const copy = [...list]
-      
-      const item = copy.find(item => item._id === id)
-      
-      item.modelo = newCar.modelo
-      item.matricula = newCar.matricula
-      item.color = newCar.color  
-      
-      setList(copy)
-
+      setList((coches) => coches.map((coche) => coche._id === id ? { ...coche, ...newCar } : coche))
     } catch (error) {
-      console.log(error)
-      navigate("/error")
+      console.error(error)
+      navigate('/error')
     }
   }
 
-  //5. renderizamos
   return (
-    <div className='cars-container'>
-      <div className='cars-header'>
-        <div className='header-content'>
-          <div className='title-section'>
-            <h1 className='page-title'>🚗 Mis Vehículos</h1>
-            <p className='page-subtitle'>Gestiona tu flota de vehículos registrados</p>
-          </div>
-          
-          <div className='header-actions'>
-            <button className='add-car-btn' onClick={handleClick}>
-              <span className='btn-icon'>➕</span>
-              Agregar Vehículo
-            </button>
-          </div>
+    <section className={enPerfil ? 'coches' : 'coches coches-pagina'}>
+      <header className="coches-cabecera">
+        <div>
+          <Titulo>{enPerfil ? 'Mis Vehículos' : 'Mis coches'}</Titulo>
+          {!isFetching && <p>Vehículos registrados: {list.length}</p>}
         </div>
-      </div>
+        {!isFetching && (
+          <button type="button" className="boton boton-primario" onClick={abrir} aria-haspopup="dialog">
+            <IconoMas tamano={20} /> Agregar Vehículo
+          </button>
+        )}
+      </header>
 
       {mostrarAddCars && (
-        <div className='add-cars-modal'>
-          <div className='modal-content'>
-            <button className='close-modal' onClick={() => setMostrarAddCars(false)}>
-              ✕
+        <dialog ref={dialogo} className="coches-dialogo" aria-labelledby={tituloDialogo}
+          onCancel={(event) => {
+            event.preventDefault()
+            cerrar()
+          }}>
+          <div className="coches-dialogo-cabecera">
+            <h2 id={tituloDialogo}>Agregar Nuevo Vehículo</h2>
+            <button type="button" className="boton-icono" aria-label="Cerrar" onClick={cerrar}>
+              <IconoCerrar />
             </button>
-            <AddCars actualizarLista={getData} />
           </div>
-        </div>
+          <AddCars actualizarLista={getData} />
+        </dialog>
       )}
 
-      <div className='cars-content'>
-        {list.length === 0 ? (
-          <div className='empty-state'>
-            <div className='empty-icon'>🚗</div>
-            <h3>No tienes vehículos registrados</h3>
-            <p>Comienza agregando tu primer vehículo para gestionar tu flota</p>
-            <button className='add-first-car-btn' onClick={handleClick}>
-              Agregar Mi Primer Vehículo
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className='cars-stats'>
-              <div className='stat-card'>
-                <div className='stat-icon'>🚙</div>
-                <div className='stat-info'>
-                  <span className='stat-value'>{list.length}</span>
-                  <span className='stat-label'>Vehículos totales</span>
-                </div>
-              </div>
-              
-              <div className='stat-card'>
-                <div className='stat-icon'>🔑</div>
-                <div className='stat-info'>
-                  <span className='stat-value'>{list.length}</span>
-                  <span className='stat-label'>Activos</span>
-                </div>
-              </div>
-            </div>
-            
-            <div className='cars-grid'>
-              {list.map((eachCar) => (
-                <InfoCard 
-                  key={eachCar._id} 
-                  item={eachCar} 
-                  onUpdate={handleUpdate} 
-                  onDelete={handleDelete} 
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+      {isFetching ? (
+        <p role="status">Cargando vehículos…</p>
+      ) : list.length === 0 ? (
+        <div className="coches-vacio">
+          <IconoCoche />
+          <p>No tienes vehículos registrados</p>
+          <button type="button" className="boton boton-secundario" onClick={abrir} aria-haspopup="dialog">
+            Agregar Mi Primer Vehículo
+          </button>
+        </div>
+      ) : (
+        <ul className="coches-lista">
+          {list.map((coche) => (
+            <li key={coche._id}>
+              <InfoCard item={coche} onUpdate={handleUpdate} onDelete={handleDelete} enPerfil={enPerfil} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

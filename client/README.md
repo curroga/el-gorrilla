@@ -51,7 +51,11 @@ La barra inferior enlaza a **Mapa**, **Mis coches** (`/cars`) y **Perfil** (`/pr
 Sin sesión, las rutas privadas llevan a `/login`. Al entrar o crear una cuenta
 (`/signup`) se recupera el destino solicitado o, por defecto, `/`.
 
-[Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Temas](docs/architecture/estilos-y-temas.md)
+En **Perfil › Apariencia** (`/profile/apariencia`) puedes elegir **Automático**,
+**Claro** u **Oscuro**. Sin cuenta, usa **Menú › Tema**. La elección se guarda
+solo en este dispositivo.
+
+[Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Perfil](docs/features/perfil/README.md) · [Mis coches](docs/features/coches/README.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
 ## Deployment
 

@@ -48,4 +48,4 @@ El cliente no define códigos de error propios: reacciona al estado HTTP y al ca
   > Inferred: con un token caducado en mitad de la sesión, las pantallas acaban en `/error` o en el spinner, no en el login.
 
 - `Signup` trata el 409 (usuario o email repetido) como error genérico y navega a `/error`, aunque el servidor envía un `errorMessage` legible.
-- Las páginas `/error` y `*` solo muestran el texto «Error» y «NotFound» (`src/pages/errores/Error.jsx`, `src/pages/errores/NotFound.jsx`).
+- `/error` muestra «Algo ha salido mal» y las rutas desconocidas, «Página no encontrada». Ambas ofrecen «Volver al mapa» (`/`) y respetan el tema elegido.

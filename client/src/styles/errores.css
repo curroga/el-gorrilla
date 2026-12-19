@@ -1,0 +1,19 @@
+.pagina-error {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-8) var(--espacio-5);
+  color: var(--color-texto);
+  text-align: center;
+}
+
+.pagina-error h1 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+}
+
+.pagina-error p {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
