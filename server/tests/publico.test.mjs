@@ -185,6 +185,26 @@ describe("GET /api/calle/publico availability (S6, S7, S14)", () => {
   });
 });
 
+// fase-1-pulido S6: un fallo de la base de datos responde el 500 genérico sin detalles
+describe("GET /api/calle/publico when the database fails (S6)", () => {
+  const failingQuery = () => ({ lean: () => Promise.reject(new Error("simulated db failure mongodb://secret-host")) });
+
+  it.each([
+    ["the street query", () => vi.spyOn(Calles, "find").mockImplementationOnce(failingQuery)],
+    ["the event query", () => vi.spyOn(Eventos, "find").mockImplementationOnce(failingQuery)],
+  ])("answers 500 with the generic body when %s rejects", async (_case, fail) => {
+    await sensitiveFixture();
+    const spy = fail();
+
+    const res = await api().get(PATH);
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: "Internal server error. Check the server console" });
+    expect(res.text).not.toMatch(/simulated|secret-host|mongodb/);
+    expect(spy).toHaveBeenCalledOnce();
+  });
+});
+
 describe("GET /api/calle/publico reads events in one bounded query (R4-001)", () => {
   it("one lean, projected query over the existing calles within the last 8 weeks", async () => {
     freezeAt(TUESDAY_10);

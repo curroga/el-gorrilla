@@ -10,6 +10,8 @@ const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/di
 
 // un usuario no puede repetir el mismo aviso en la misma calle hasta pasados estos minutos (S14)
 const ESPERA_AVISO_REPETIDO_MIN = 10
+// la consulta opcional de X-Preguntar-Huecos no puede retrasar el aparcamiento más de esto
+const LIMITE_CONSULTA_AVISOS_MS = 2000
 const {isAuthenticated, isAdmin} = require("../middlewares/auth.middlewares.js");
 
 
@@ -234,14 +236,24 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
     let preguntar = false
     if (!result.yaEstaba) {
       // S5: consultar los avisos después de confirmar el aparcamiento.
+      // Acotada a 2 s: maxTimeMS corta la consulta en MongoDB y el temporizador
+      // responde aunque la consulta no llegue a contestar.
+      let temporizador
       try {
-        preguntar = !(await Eventos.exists({
+        const consulta = Eventos.exists({
           calle: calleId,
           fecha: { $gt: new Date(Date.now() - 10 * 60 * 1000) },
           tipo: { $in: ["hueco_libre", "huecos_vistos"] }
-        }))
+        }, { maxTimeMS: LIMITE_CONSULTA_AVISOS_MS })
+        const limite = new Promise((resolve, reject) => {
+          temporizador = setTimeout(() => reject(new Error("consulta de avisos agotada")), LIMITE_CONSULTA_AVISOS_MS)
+        })
+        preguntar = !(await Promise.race([Promise.resolve(consulta), limite]))
       } catch {
         // La indicación es opcional; el aparcamiento ya se ha confirmado.
+        preguntar = false
+      } finally {
+        clearTimeout(temporizador)
       }
     }
     res.set(cabecera, preguntar ? "si" : "no")

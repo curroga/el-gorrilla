@@ -49,14 +49,15 @@ sequenceDiagram
         end
     end
     opt llegada nueva confirmada
-        R->>E: comprobar si hay avisos recientes de huecos en esa calle
+        R->>E: comprobar si hay avisos recientes de huecos en esa calle (exists con maxTimeMS 2000, máximo 2 s)
     end
     R-->>U: status y body de la transacción; cabecera X-Preguntar-Huecos solo en 200
 ```
 
 - Solo el `200` de este POST autenticado incluye `X-Preguntar-Huecos`, expuesta por CORS en esa misma respuesta. El JSON sigue siendo `{"message":"Coche añadido a la calle"}` y la API pública no cambia.
 - `si` indica una llegada nueva sin eventos `hueco_libre` ni `huecos_vistos` en esa calle de hace estrictamente menos de 10 minutos. Un aviso de hace exactamente 10 minutos y el evento `aparcado` no cuentan. Se consultan los eventos con el índice de calle y fecha, no el nivel de disponibilidad público, que puede ocultar un aviso más reciente.
-- `no` indica que no se debe preguntar: hay un aviso reciente, el coche ya estaba en esa calle o falló la consulta. La consulta se hace tras confirmar la transacción, así que su fallo no deshace ni cambia la respuesta de aparcamiento. La cabecera no contiene datos personales; el límite de una encuesta diaria se aplica en el dispositivo.
+- `no` indica que no se debe preguntar: hay un aviso reciente, el coche ya estaba en esa calle, falló la consulta o tardó más de 2 s. La consulta se hace tras confirmar la transacción, así que su fallo no deshace ni cambia la respuesta de aparcamiento.
+- La consulta está acotada a 2 s por dos vías: `maxTimeMS: 2000` hace que MongoDB la corte, y un temporizador de 2 s en la ruta responde aunque la consulta se quede atascada sin contestar. En ambos casos se responde `200` con el mismo body y `X-Preguntar-Huecos: no` (tests "answers after 2 s with the park stored and no survey when checking reports stalls" y "keeps the parking and suppresses the survey when the lookup exceeds maxTimeMS"). La cabecera no contiene datos personales; el límite de una encuesta diaria se aplica en el dispositivo.
 - No hay comprobación de plazas: se aparca aunque la cuenta diga que la calle está llena ([ADR 0004](../../adr/0004-avisos-como-eventos.md)).
 - Los `404` se devuelven desde dentro de la función de la transacción sin lanzar error, así que la transacción se confirma; como ninguna escritura de calle ni de evento ha ocurrido, nada cambia. Si la calle no existe, el `$inc` de `parkVersion` ya hecho sí se confirma (contador interno, no se envía al cliente).
 - Un `cocheId` mal formado provoca un `CastError` en `_id` y el manejador responde `404 {"errorMessage":"Recurso no encontrado"}` sin cambios (test "answers 404 for a malformed car id on park and changes nothing").

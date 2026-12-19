@@ -330,6 +330,62 @@ describe("X-Preguntar-Huecos (S5)", () => {
       spy.mockRestore();
     }
   });
+
+  // fase-1-pulido S4: una consulta de avisos atascada no puede retrasar la respuesta más de 2 s
+  it("answers after 2 s with the park stored and no survey when checking reports stalls", async () => {
+    const { user, auth } = await loginAs();
+    const car = await ownCar(user._id);
+    const calle = await createCalle();
+    let lookupStarted;
+    const started = new Promise((resolve) => { lookupStarted = resolve; });
+    const spy = vi.spyOn(Eventos, "exists").mockImplementationOnce(() => {
+      lookupStarted();
+      return new Promise(() => {});
+    });
+    // solo los temporizadores globales: el driver de MongoDB usa los del módulo timers
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answered = false;
+      const pending = api().post(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth)
+        .then((res) => { answered = true; return res; });
+      await started;
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(answered).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const res = await pending;
+      vi.useRealTimers();
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(parked);
+      expect(res.headers["x-preguntar-huecos"]).toBe("no");
+      expect(res.headers["access-control-expose-headers"]).toBe("X-Preguntar-Huecos");
+      const street = await api().get(`/api/calle/${calle._id}`).set("Authorization", auth).expect(200);
+      expect(street.body.coches.map((c) => c._id)).toEqual([car._id.toString()]);
+      expect((await myCars(auth))[0].aparcadoDesde).toEqual(expect.any(String));
+      expect((await storedEvents()).map((e) => e.tipo)).toEqual(["aparcado"]);
+    } finally {
+      vi.useRealTimers();
+      spy.mockRestore();
+    }
+  });
+
+  it("keeps the parking and suppresses the survey when the lookup exceeds maxTimeMS", async () => {
+    const { user, auth } = await loginAs();
+    const car = await ownCar(user._id);
+    const calle = await createCalle();
+    const expired = Object.assign(new Error("operation exceeded time limit"), { name: "MongoServerError", code: 50 });
+    const spy = vi.spyOn(Eventos, "exists").mockRejectedValueOnce(expired);
+    try {
+      const res = await api().post(`/api/calle/${calle._id}/coches/${car._id}`)
+        .set("Authorization", auth).expect(200, parked).expect("X-Preguntar-Huecos", "no");
+      expect(JSON.stringify(res.body)).not.toContain("time limit");
+      const street = await api().get(`/api/calle/${calle._id}`).set("Authorization", auth).expect(200);
+      expect(street.body.coches.map((c) => c._id)).toEqual([car._id.toString()]);
+      expect((await storedEvents()).map((e) => e.tipo)).toEqual(["aparcado"]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("event writes fail or race safely (S3, S4)", () => {
@@ -525,6 +581,59 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
 
     await api().get(streetPath).set("Authorization", owner).expect(200, streetBefore);
     expect(await myCars(owner)).toEqual(carsBefore);
+    expect(await storedEvents()).toEqual(eventsBefore);
+  });
+
+  // fase-1-pulido S6: las formas raras del parámetro no impiden al dueño avisar de su salida
+  it.each([
+    ["repeated", "soloPropietario=1&soloPropietario=1"],
+    ["empty", "soloPropietario="],
+    ["other value", "soloPropietario=true"],
+  ])("soloPropietario %s still lets the owner unpark with one hueco_libre (S6)", async (_caso, query) => {
+    const { user, auth: owner } = await loginAs({ username: "owner" });
+    const car = await ownCar(user._id);
+    const calle = await createCalle();
+    const streetPath = `/api/calle/${calle._id}`;
+    const parkPath = `${streetPath}/coches/${car._id}`;
+    await api().post(parkPath).set("Authorization", owner).expect(200);
+    const eventsBefore = await storedEvents();
+
+    await api().delete(`${parkPath}?${query}`).set("Authorization", owner)
+      .expect(200, { message: "Coche quitado de la calle" });
+
+    const street = await api().get(streetPath).set("Authorization", owner).expect(200);
+    expect(street.body.coches).toEqual([]);
+    expect((await myCars(owner))[0]).not.toHaveProperty("aparcadoDesde");
+    const eventsAfter = await storedEvents();
+    expect(eventsAfter).toHaveLength(2);
+    expect(eventsAfter[0]).toEqual(eventsBefore[0]);
+    const huecos = eventsAfter.filter((event) => event.tipo === "hueco_libre");
+    expect(huecos).toHaveLength(1);
+    expect(huecos[0]).toMatchObject({ calle: calle._id, usuario: user._id, fuente: "vecino" });
+  });
+
+  it("after the fail-closed soloPropietario cases, an admin without the parameter still cleans up another user's car (S6)", async () => {
+    const { user, auth: owner } = await loginAs({ username: "owner" });
+    const { auth: admin } = await loginAs({ username: "admin1", role: "admin" });
+    const car = await ownCar(user._id);
+    const calle = await createCalle();
+    const streetPath = `/api/calle/${calle._id}`;
+    const parkPath = `${streetPath}/coches/${car._id}`;
+    await api().post(parkPath).set("Authorization", owner).expect(200);
+    const streetBefore = (await api().get(streetPath).set("Authorization", owner).expect(200)).body;
+    const eventsBefore = await storedEvents();
+
+    for (const query of ["soloPropietario=1", "soloPropietario=1&soloPropietario=1", "soloPropietario=", "soloPropietario=true"]) {
+      await api().delete(`${parkPath}?${query}`).set("Authorization", admin).expect(404, '"Coche no encontrado"');
+    }
+    await api().get(streetPath).set("Authorization", owner).expect(200, streetBefore);
+    expect(await storedEvents()).toEqual(eventsBefore);
+
+    await api().delete(parkPath).set("Authorization", admin).expect(200, { message: "Coche quitado de la calle" });
+
+    const street = await api().get(streetPath).set("Authorization", owner).expect(200);
+    expect(street.body.coches).toEqual([]);
+    expect((await myCars(owner))[0]).not.toHaveProperty("aparcadoDesde");
     expect(await storedEvents()).toEqual(eventsBefore);
   });
 
