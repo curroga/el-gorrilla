@@ -274,6 +274,20 @@ it('S5: el servidor puede suprimir la pregunta sin consumir la cuota local diari
   expect(postPrivado.mock.calls).toEqual([[parkUrl], [parkUrl]])
 })
 
+it('S5: un si explícito del servidor prevalece sobre la edad redondeada de la API pública', async () => {
+  const reloj = vi.spyOn(Date, 'now').mockReturnValue(lunes)
+  const redondeado = { ...feria, disponibilidad: { ...feria.disponibilidad, minutos: 9 } }
+  datosPropios([coche])
+  publico.mockResolvedValueOnce({ data: [redondeado] }).mockResolvedValue({ data: [feria] })
+  postPrivado.mockResolvedValueOnce({ headers: { 'x-preguntar-huecos': 'si' } })
+  montar(true)
+  await abrirFeria()
+  reloj.mockReturnValue(lunes + 2_000)
+  await confirmarAparcamiento()
+  expect(screen.getByText(preguntaHuecos)).toBeVisible()
+  expect(postPrivado.mock.calls).toEqual([[parkUrl]])
+})
+
 it('S5: Ahora no no escribe un evento y consume el día local solo para esa persona', async () => {
   const reloj = vi.spyOn(Date, 'now').mockReturnValue(lunes)
   datosPropios([coche])

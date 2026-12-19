@@ -21,10 +21,13 @@
   para reintentar; si se confirma, vuelve a leer la disponibilidad pública.
   La portada no reserva plazas ni exige responder ninguna pregunta para aparcar.
 - Tras confirmar, **¿Viste más sitios libres en [calle]?** muestra **Ninguno**,
-  **1 o 2**, **Varios** y **Ahora no**. No aparece si el aviso público que ya
-  existía al pulsar Confirmar tenía menos de 10 minutos, contando el tiempo
-  transcurrido desde que se recibió ese dato. El servidor también puede
-  suprimirla al confirmar, sin consumir la cuota local. Se muestra como máximo una vez
+  **1 o 2**, **Varios** y **Ahora no**. La respuesta de aparcamiento trae
+  `X-Preguntar-Huecos`: con `no` la pregunta no aparece y no consume la cuota
+  local; con `si` el servidor, que conoce la edad exacta de los avisos, prevalece
+  sobre los minutos redondeados de la lectura pública. Solo si falta la cabecera
+  se estima en el cliente: no aparece si el aviso público que ya existía al
+  pulsar Confirmar tenía menos de 10 minutos, contando el tiempo transcurrido
+  desde que se recibió ese dato. Se muestra como máximo una vez
   por día local, por cuenta y dispositivo, incluso si se cierra sin responder.
   Si el almacenamiento no está disponible, se omite la pregunta. Al enviar
   con éxito: **Gracias, tus vecinos lo verán en los próximos minutos**.

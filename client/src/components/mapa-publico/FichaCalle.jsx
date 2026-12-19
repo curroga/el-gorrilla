@@ -55,11 +55,14 @@ export default function FichaCalle({
       <p role="status">{confirmado ? 'Aparcamiento registrado.' : ''}</p>
       {conSelector ? (
         <SelectorCoche calleId={calle.id} alCancelar={() => setSelectorAbierto(false)}
-          alConfirmar={(cocheId, aparcadoEn, permitePregunta) => {
+          alConfirmar={(cocheId, aparcadoEn, indicacion) => {
             if (titulo.current) {
               setSelectorAbierto(false)
               setConfirmado(true)
-              setPreguntarHuecos(permitePregunta && reservarPreguntaHuecos(usuarioId, minutosAviso, recibidaEn, aparcadoEn))
+              // El servidor ve la edad exacta: su «si» prevalece sobre los minutos redondeados.
+              // Sin cabecera se estima con la lectura pública; la cuota diaria se aplica siempre.
+              const minutos = indicacion === 'si' ? null : minutosAviso
+              setPreguntarHuecos(indicacion !== 'no' && reservarPreguntaHuecos(usuarioId, minutos, recibidaEn, aparcadoEn))
             }
             alAparcar(cocheId)
           }} />
