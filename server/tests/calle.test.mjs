@@ -133,7 +133,7 @@ describe("GET /api/calle/:calleId", () => {
     const { auth } = await loginAs();
     const res = await api().get(`/api/calle/${unknownId()}`).set("Authorization", auth);
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
   });
 
   it("answers 404 for a malformed id", async () => {
@@ -149,7 +149,7 @@ describe("unknown street on admin routes", () => {
     const { auth } = await loginAs({ role: "admin" });
     const res = await api().patch(`/api/calle/${unknownId()}`).set("Authorization", auth).send({ name: "Alcalá" });
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await Calles.countDocuments()).toBe(0);
   });
 
@@ -158,7 +158,7 @@ describe("unknown street on admin routes", () => {
     await createCalle();
     const res = await api().delete(`/api/calle/${unknownId()}`).set("Authorization", auth);
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await Calles.countDocuments()).toBe(1);
   });
 
@@ -223,7 +223,7 @@ describe("DELETE /api/calle/:calleId", () => {
 
     const path = `/api/calle/${calle._id}`;
     await api().delete(path).set("Authorization", auth).expect(200, '"todo bien, documento borrado"');
-    await api().get(path).set("Authorization", auth).expect(404, '"Calle no encontrada"');
+    await api().get(path).set("Authorization", auth).expect(404, { errorMessage: "Calle no encontrada" });
     for (const [account, token] of [[admin, auth], [user, viewer]]) {
       const { body } = await api().get("/api/calle/favoritos").set("Authorization", token).expect(200);
       expect(body.map(street => street._id)).toEqual([String(other._id)]);
@@ -283,7 +283,7 @@ describe("favoritos", () => {
     await api().post(`${path}/${calle._id}`).set("Authorization", auth).expect(200);
     const { body: before } = await api().get(path).set("Authorization", auth).expect(200);
 
-    await api().post(`${path}/${unknownId()}`).set("Authorization", auth).expect(404, '"Calle no encontrada"');
+    await api().post(`${path}/${unknownId()}`).set("Authorization", auth).expect(404, { errorMessage: "Calle no encontrada" });
 
     await api().get(path).set("Authorization", auth).expect(200, before);
     expect((await User.findById(user._id)).favoritos.map(String)).toEqual([String(calle._id)]);
@@ -302,7 +302,7 @@ describe("favoritos", () => {
     ]);
 
     expect([200, 404]).toContain(add.status);
-    expect(add.body).toEqual(add.status === 200 ? { message: "Calle añadida a favoritos" } : "Calle no encontrada");
+    expect(add.body).toEqual(add.status === 200 ? { message: "Calle añadida a favoritos" } : { errorMessage: "Calle no encontrada" });
     await api().get(path).set("Authorization", auth).expect(200, []);
     expect((await User.findById(user._id)).favoritos).toEqual([]);
   });
@@ -503,7 +503,7 @@ describe("parking ownership and moving (S3, S4)", () => {
     const res = await api().post(`/api/calle/${calleB._id}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await cochesOf(calleA)).toEqual([car._id.toString()]);
     expect(await cochesOf(calleB)).toEqual([]);
   });
@@ -515,7 +515,7 @@ describe("parking ownership and moving (S3, S4)", () => {
     const res = await api().post(`/api/calle/${calle._id}/coches/${unknownId()}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await cochesOf(calle)).toEqual([]);
   });
 
@@ -527,7 +527,7 @@ describe("parking ownership and moving (S3, S4)", () => {
     const res = await api().post(`/api/calle/${unknownId()}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await cochesOf(calleA)).toEqual([car._id.toString()]);
   });
 
@@ -576,7 +576,7 @@ describe("unparking ownership (S5, S6)", () => {
     const res = await api().delete(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await cochesOf(calle)).toEqual([car._id.toString()]);
   });
 
@@ -606,7 +606,7 @@ describe("unparking ownership (S5, S6)", () => {
     const res = await api().delete(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     const after = await street();
     expect(after.status).toBe(200);
     expect(after.body).toEqual(before.body);
@@ -632,7 +632,7 @@ describe("unparking ownership (S5, S6)", () => {
     const res = await api().delete(`/api/calle/${unknownId()}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await cochesOf(calleA)).toEqual([car._id.toString()]);
   });
 });
@@ -663,7 +663,7 @@ describe("park/unpark guards: malformed ids, admin and forged tokens", () => {
     const res = await api().post(`/api/calle/${calle._id}/coches/${car._id}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect((await Calles.findById(calle._id)).coches).toHaveLength(0);
   });
 
@@ -679,7 +679,7 @@ describe("park/unpark guards: malformed ids, admin and forged tokens", () => {
     const forged = await api().delete(path).set("Authorization", `Bearer ${await forgedAdminToken()}`);
 
     expect(viaBody.status).toBe(404);
-    expect(viaBody.body).toBe("Coche no encontrado");
+    expect(viaBody.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(forged.status).toBe(401);
     expect(forged.body).toEqual({ errorMessage: "Token no valido o no hay token" });
     expect(await snapshot()).toBe(before);
@@ -691,7 +691,7 @@ describe("park/unpark guards: malformed ids, admin and forged tokens", () => {
     const res = await api().delete(`/api/calle/${unknownId()}/coches/${unknownId()}`).set("Authorization", auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
   });
 
   it("answers 404 for malformed ids on unpark, for users and admins, and changes nothing", async () => {
@@ -705,7 +705,7 @@ describe("park/unpark guards: malformed ids, admin and forged tokens", () => {
       const badCar = await api().delete(`/api/calle/${calle._id}/coches/bad`).set("Authorization", who);
       const badStreet = await api().delete(`/api/calle/bad/coches/${car._id}`).set("Authorization", who);
       expect([badCar.status, badStreet.status]).toEqual([404, 404]);
-      expect(badCar.body).toBe("Coche no encontrado");
+      expect(badCar.body).toEqual({ errorMessage: "Coche no encontrado" });
       expect(badStreet.body).toEqual({ errorMessage: "Recurso no encontrado" });
     }
     expect(await snapshot()).toBe(before);
@@ -780,7 +780,7 @@ describe("park/move/delete races (S10)", () => {
       expect(delRes.status).toBe(200);
       expect(delRes.body).toBe("Coche borrado");
       expect([200, 404]).toContain(park.status);
-      if (park.status === 404) expect(park.body).toBe("Coche no encontrado");
+      if (park.status === 404) expect(park.body).toEqual({ errorMessage: "Coche no encontrado" });
       expect(await Cars.exists({ _id: car._id })).toBeNull();
       expect(await streetsWith(car._id)).toEqual([]);
     }
@@ -1121,7 +1121,7 @@ describe("ocupadosExternos no puede superar las plazas (S6, S7)", () => {
     const { auth } = await loginAs({ role: "admin" });
     const res = await api().patch(`/api/calle/${unknownId()}`).set("Authorization", auth).send({ numAparcamientos: 1, ocupadosExternos: 2 });
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await Calles.countDocuments()).toBe(0);
   });
 

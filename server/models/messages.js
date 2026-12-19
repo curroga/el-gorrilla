@@ -15,6 +15,10 @@ const VALOR_SOLO_HUECOS_MSG = "Solo los eventos huecos_vistos llevan valor"
 // mismo usuario, mismo tipo y misma calle en los últimos minutos (S14)
 const AVISO_REPETIDO_MSG = "Ya has avisado hace poco en esta calle"
 
+// 404 de rutas: el recurso no existe o no es del usuario (siempre como { errorMessage })
+const CALLE_NO_ENCONTRADA_MSG = "Calle no encontrada"
+const COCHE_NO_ENCONTRADO_MSG = "Coche no encontrado"
+
 // Para un valor del tipo equivocado sin mensaje propio: nunca se envía el texto de
 // Mongoose ("Cast to ... failed for value ..."), que está en inglés y repite la entrada
 const FORMATO_NO_VALIDO_MSG = "Formato de datos no válido"
@@ -33,6 +37,8 @@ module.exports = {
   VALOR_EVENTO_MSG,
   VALOR_SOLO_HUECOS_MSG,
   AVISO_REPETIDO_MSG,
+  CALLE_NO_ENCONTRADA_MSG,
+  COCHE_NO_ENCONTRADO_MSG,
   FORMATO_NO_VALIDO_MSG,
   CUSTOM_CAST_MESSAGES
 }

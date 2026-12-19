@@ -72,7 +72,7 @@ describe("aparcadoDesde (S9)", () => {
     expect(cars.find(c => c.modelo === "Ibiza")).not.toHaveProperty("aparcadoDesde");
     expect(cars.find(c => c.modelo === "León").aparcadoDesde).toEqual(expect.any(String));
     expect(await myCars(admin)).toEqual([]);
-    await api().get(`/api/car/${car._id}`).set("Authorization", admin).expect(404, '"Coche no encontrado"');
+    await api().get(`/api/car/${car._id}`).set("Authorization", admin).expect(404, { errorMessage: "Coche no encontrado" });
     for (const url of ["/api/calle", `/api/calle/${calle._id}`, "/api/calle/publico"]) {
       const req = api().get(url);
       if (!url.endsWith("/publico")) req.set("Authorization", admin);
@@ -137,7 +137,7 @@ describe("aparcadoDesde (S9)", () => {
     await api().delete(park).set("Authorization", admin).expect(200, { message: "Coche quitado de la calle" });
     expect((await myCars(auth))[0]).not.toHaveProperty("aparcadoDesde");
     await api().delete(path).set("Authorization", admin).expect(200, '"todo bien, documento borrado"');
-    await api().get(path).set("Authorization", auth).expect(404, '"Calle no encontrada"');
+    await api().get(path).set("Authorization", auth).expect(404, { errorMessage: "Calle no encontrada" });
     await api().get(favorites).set("Authorization", auth).expect(200, []);
     expect(await storedEvents()).toEqual(eventsBefore);
   });
@@ -217,9 +217,9 @@ describe("park writes an aparcado event (S3)", () => {
 
     expect(responses.map((r) => r.status)).toEqual([404, 404, 404, 404]);
     expect(responses.map((r) => r.body)).toEqual([
-      "Coche no encontrado",
-      "Coche no encontrado",
-      "Calle no encontrada",
+      { errorMessage: "Coche no encontrado" },
+      { errorMessage: "Coche no encontrado" },
+      { errorMessage: "Calle no encontrada" },
       { errorMessage: "Recurso no encontrado" },
     ]);
     for (const res of responses) {
@@ -545,7 +545,7 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
     const carsBefore = await myCars(owner);
     const eventsBefore = await storedEvents();
 
-    await api().delete(leavePath).set("Authorization", admin).expect(404, '"Coche no encontrado"');
+    await api().delete(leavePath).set("Authorization", admin).expect(404, { errorMessage: "Coche no encontrado" });
     await api().get(streetPath).set("Authorization", owner).expect(200, streetBefore);
     expect(await myCars(owner)).toEqual(carsBefore);
     expect(await storedEvents()).toEqual(eventsBefore);
@@ -578,7 +578,7 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
     const carsBefore = await myCars(owner);
     const eventsBefore = await storedEvents();
 
-    await api().delete(`${parkPath}?${query}`).set("Authorization", admin).expect(404, '"Coche no encontrado"');
+    await api().delete(`${parkPath}?${query}`).set("Authorization", admin).expect(404, { errorMessage: "Coche no encontrado" });
 
     await api().get(streetPath).set("Authorization", owner).expect(200, streetBefore);
     expect(await myCars(owner)).toEqual(carsBefore);
@@ -625,7 +625,7 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
     const eventsBefore = await storedEvents();
 
     for (const query of ["soloPropietario=1", "soloPropietario=1&soloPropietario=1", "soloPropietario=", "soloPropietario=true"]) {
-      await api().delete(`${parkPath}?${query}`).set("Authorization", admin).expect(404, '"Coche no encontrado"');
+      await api().delete(`${parkPath}?${query}`).set("Authorization", admin).expect(404, { errorMessage: "Coche no encontrado" });
     }
     await api().get(streetPath).set("Authorization", owner).expect(200, streetBefore);
     expect(await storedEvents()).toEqual(eventsBefore);
@@ -677,8 +677,8 @@ describe("unpark writes hueco_libre only for the owner (S3)", () => {
     const unknownStreet = await api().delete(`/api/calle/${unknownId()}/coches/${car._id}`).set("Authorization", ownerAuth);
 
     expect([notOwner.status, unknownStreet.status]).toEqual([404, 404]);
-    expect(notOwner.body).toBe("Coche no encontrado");
-    expect(unknownStreet.body).toBe("Calle no encontrada");
+    expect(notOwner.body).toEqual({ errorMessage: "Coche no encontrado" });
+    expect(unknownStreet.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await storedEvents()).toEqual([]);
     expect(await snapshot()).toBe(before);
   });
@@ -787,7 +787,7 @@ describe("POST /api/calle/:calleId/eventos (S8)", () => {
     const res = await api().post(path(unknownId())).set("Authorization", auth).send({ tipo: "habia_sitio" });
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Calle no encontrada");
+    expect(res.body).toEqual({ errorMessage: "Calle no encontrada" });
     expect(await storedEvents()).toEqual([]);
   });
 

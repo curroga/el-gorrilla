@@ -75,10 +75,12 @@ En `GET /`, `GET /:calleId` y `GET /favoritos`, cada usuario recibe sus propios 
 | Método   | Ruta      | Descripción                         | Requiere Autenticación |
 | :------- | :-------- | :---------------------------------- | :--------------------- |
 | `GET`    | `/`       | Obtiene todos los coches del usuario. | **Sí**                 |
-| `POST`   | `/`       | Crea un nuevo coche para el usuario (400 si los datos no son válidos). | **Sí**                 |
+| `POST`   | `/`       | Crea un nuevo coche para el usuario (400 si los datos no son válidos, 409 si ya tiene un coche con esa matrícula). | **Sí**                 |
 | `GET`    | `/:carId` | Obtiene los detalles de un coche.   | **Sí**                 |
-| `PATCH`  | `/:carId` | Actualiza un coche (400 si los datos no son válidos). | **Sí**                 |
+| `PATCH`  | `/:carId` | Actualiza un coche (400 si los datos no son válidos, 409 si ya tiene otro coche con esa matrícula). | **Sí**                 |
 | `DELETE` | `/:carId` | Elimina un coche.                   | **Sí**                 |
+
+Si la calle o el coche no existen (o el coche no es del usuario), las rutas responden `404` con `{ "errorMessage": "Calle no encontrada" }` o `{ "errorMessage": "Coche no encontrado" }`; un id mal formado, `404` con `{ "errorMessage": "Recurso no encontrado" }`. El catálogo completo está en [docs/operations/errors.md](docs/operations/errors.md).
 
 ## Modelos de Datos
 
@@ -121,7 +123,7 @@ Avisos de los vecinos, inmutables ([ADR 0004](docs/adr/0004-avisos-como-eventos.
 ### Cars
 
 -   `modelo`: `String`, requerido.
--   `matricula`: `String`, requerida.
+-   `matricula`: `String`, requerida. Se guarda en mayúsculas sin espacios ni guiones; de 4 a 10 letras y números, con al menos un número; un usuario no repite matrícula.
 -   `color`: `String`.
 -   `owner`: `ObjectId`, referencia al modelo `User` (el usuario que lo crea).
 -   `parkVersion`: `Number`, de uso interno (bloqueo de las transacciones al aparcar); nunca se envía al cliente.
@@ -138,6 +140,9 @@ Al crear o editar una calle o un coche (`POST`/`PATCH` de `/api/calle` y `/api/c
 | `numAparcamientos` negativo, decimal o no numérico    | `El número de aparcamientos debe ser un número entero mayor o igual que 0` |
 | Coche sin `modelo` (o vacío)                          | `El modelo es obligatorio`                                                 |
 | Coche sin `matricula` (o vacía)                       | `La matrícula es obligatoria`                                              |
+| `matricula` sin el formato (tras normalizar)          | `La matrícula debe tener de 4 a 10 letras y números, con al menos un número.` |
+| `ocupadosExternos` negativo, decimal o no numérico    | `ocupadosExternos debe ser un número entero mayor o igual que 0`           |
+| `ocupadosExternos` mayor que `numAparcamientos` (valores resultantes) | `Los ocupados por coches de fuera de la app no pueden superar las plazas totales.` |
 | Otro campo con un tipo equivocado (p. ej. un objeto en `color`) | `Formato de datos no válido`                                       |
 | Aviso con otro `tipo` (`POST /api/calle/:calleId/eventos`) | `El tipo de evento debe ser huecos_vistos, habia_sitio o no_habia_sitio` |
 | `huecos_vistos` sin `valor`                           | `Indica cuántos huecos viste: ninguno, pocos o varios`                     |
@@ -145,6 +150,8 @@ Al crear o editar una calle o un coche (`POST`/`PATCH` de `/api/calle` y `/api/c
 | `valor` en `habia_sitio` / `no_habia_sitio`           | `Solo los eventos huecos_vistos llevan valor`                              |
 
 Si fallan varios campos a la vez, los mensajes van juntos separados por `. `.
+
+Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": "Ya tienes un coche con esa matrícula." }` y no guarda nada.
 
 ### Respuesta del mapa público (`GET /api/calle/publico`)
 

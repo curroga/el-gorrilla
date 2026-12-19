@@ -8,7 +8,7 @@ const { TIPOS_DE_VECINO } = require("../models/Eventos.model")
 const { plazasValidas, plazasValidasExpr, ocupadosExternosExpr } = require("../models/Calles.model");
 const {
   FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG,
-  OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG
+  OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG, CALLE_NO_ENCONTRADA_MSG, COCHE_NO_ENCONTRADO_MSG
 } = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
 
@@ -139,7 +139,7 @@ router.get("/:calleId", isAuthenticated, async (req, res, next) => {
   // 1. buscar un documento de Calle por su Id
   const response = await Calles.findById(calleId).populate("coches")
   if (!response) {
-    res.status(404).json("Calle no encontrada")
+    res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG })
     return;
   }
 
@@ -156,7 +156,7 @@ router.delete("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
       if (await Calles.exists({ _id: calleId }).session(session)) {
         return { status: 409, body: { errorMessage: "Retira los coches aparcados antes de borrar la calle." } }
       }
-      return { status: 404, body: "Calle no encontrada" }
+      return { status: 404, body: { errorMessage: CALLE_NO_ENCONTRADA_MSG } }
     }
     await User.updateMany({ favoritos: calleId }, { $pull: { favoritos: calleId } }, { session })
     return { status: 200, body: "todo bien, documento borrado" }
@@ -212,7 +212,7 @@ router.patch("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
       res.status(400).json({ errorMessage: EXTERNOS_SUPERAN_PLAZAS_MSG })
       return;
     }
-    res.status(404).json("Calle no encontrada")
+    res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG })
     return;
   }
 
@@ -248,7 +248,7 @@ router.post("/favoritos/:calleId", isAuthenticated, async (req, res, next) => {
     return true;
   });
   if (!added) {
-    res.status(404).json("Calle no encontrada");
+    res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG });
     return;
   }
   res.status(200).json({ message: "Calle añadida a favoritos" });
@@ -280,7 +280,7 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
       { session, timestamps: false }
     )
     if (!coche) {
-      return { status: 404, body: "Coche no encontrado" }
+      return { status: 404, body: { errorMessage: COCHE_NO_ENCONTRADO_MSG } }
     }
 
     // se aparca siempre, aunque la cuenta diga que la calle está llena: si el
@@ -293,7 +293,7 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
       { session }
     )
     if (!calle) {
-      return { status: 404, body: "Calle no encontrada" }
+      return { status: 404, body: { errorMessage: CALLE_NO_ENCONTRADA_MSG } }
     }
 
     // volver a aparcar en la misma calle no es una llegada nueva: no se escribe evento
@@ -352,7 +352,7 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
   // puede quitar el id de un coche que ya no existe
   // un id con formato inválido no puede ser de ningún coche (ni siquiera para el admin)
   if (!mongoose.isValidObjectId(cocheId)) {
-    res.status(404).json("Coche no encontrado")
+    res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
     return;
   }
   // solo el dueño avisa de un hueco libre; un admin quitando un coche ajeno es limpieza
@@ -360,7 +360,7 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
   // Cualquier aparición del parámetro (repetido, vacío u otro valor) exige al dueño: falla cerrado.
   const soloPropietario = Object.hasOwn(req.query, "soloPropietario")
   if (!esDueño && (soloPropietario || req.payload.role !== "admin")) {
-    res.status(404).json("Coche no encontrado")
+    res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
     return;
   }
 
@@ -378,7 +378,7 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
     return antes
   })
   if (!calle) {
-    res.status(404).json("Calle no encontrada")
+    res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG })
     return;
   }
 
@@ -394,7 +394,7 @@ router.post("/:calleId/eventos", isAuthenticated, async (req, res, next) => {
 
   // un id mal formado lanza CastError → 404 en el manejador de errores
   if (!(await Calles.exists({ _id: calleId }))) {
-    res.status(404).json("Calle no encontrada")
+    res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG })
     return;
   }
 

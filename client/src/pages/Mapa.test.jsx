@@ -430,7 +430,7 @@ it.each([['Había sitio', 'habia_sitio', feria], [
   'No había sitio', 'no_habia_sitio', { ...feria, disponibilidad: vistos('pocos', 2) }
 ]])('S8/S9: ¿Fuiste? en nivel reciente envía %s tras un error recuperable', async (opcion, tipo, calle) => {
   publico.mockResolvedValue({ data: [calle] })
-  postPrivado.mockRejectedValueOnce({ response: { status: 404, data: 'Calle no encontrada' } })
+  postPrivado.mockRejectedValueOnce({ response: { status: 404, data: { errorMessage: 'Calle no encontrada' } } })
   montar(true)
   await abrirFeria()
   const aviso = within(screen.getByRole('region', { name: '¿Fuiste?' }))

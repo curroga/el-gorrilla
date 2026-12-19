@@ -49,7 +49,7 @@ flowchart TB
 
 | Componente | Responsabilidad | Código |
 |---|---|---|
-| Rutas de coches | CRUD limitado al dueño; responde `404 "Coche no encontrado"` tanto si no existe como si es ajeno | `routes/cars.routes.js` |
+| Rutas de coches | CRUD limitado al dueño; responde `404 {"errorMessage":"Coche no encontrado"}` tanto si no existe como si es ajeno | `routes/cars.routes.js` |
 | Transacción de borrado | Borra el coche (solo si es del usuario) y hace `$pull` del id en todas las calles; o todo o nada | `routes/cars.routes.js:DELETE /:carId` |
 | Modelo `Cars` | Esquema; `parkVersion` y `matriculaNormalizada` ocultos (`select: false`); índice único parcial `{ owner, matricula }` | `models/Cars.models.js` |
 | Manejador de errores | `400` por datos no válidos, `404` por id mal formado | `error-handling/index.js` |

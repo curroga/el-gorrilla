@@ -70,8 +70,10 @@ function CallesDetails() {
         setIsFavorite(true);
       }
     } catch (error) {
+      // un 404 (la calle ya no existe) mantiene el aviso genérico de siempre
+      const { status, data } = error.response ?? {};
       setFavoriteError(
-        error.response?.data?.errorMessage ||
+        (status !== 404 && data?.errorMessage) ||
           "No se pudo actualizar favoritos. Inténtalo de nuevo."
       );
     } finally {

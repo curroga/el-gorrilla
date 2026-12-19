@@ -59,7 +59,7 @@ flowchart TB
 | Modelo `Calles` | Esquema, validación de `numAparcamientos`, virtuals de ocupación y lectura de calles antiguas | `models/Calles.model.js` |
 | Favoritos | `$addToSet` / `$pull` sobre `User.favoritos`; la lista lee solo los ids del usuario (`select("favoritos").lean()`) y las calles con `Calles.find({_id: {$in: user.favoritos}})` | `routes/calle.routes.js` (rutas `/favoritos`) |
 | Mensajes de validación | Textos compartidos con el manejador de errores | `models/messages.js` |
-| Manejador de errores | `ValidationError` y `CastError` de campo → `400`; id mal formado → `404 "Recurso no encontrado"` | `error-handling/index.js` |
+| Manejador de errores | `ValidationError` y `CastError` de campo → `400`; id mal formado → `404 {"errorMessage":"Recurso no encontrado"}` | `error-handling/index.js` |
 
 La lista, el detalle y los favoritos aplican la misma [proyección privada de coches](../../../Readme.md#calles-apicalle). El mapa público no devuelve coches.
 

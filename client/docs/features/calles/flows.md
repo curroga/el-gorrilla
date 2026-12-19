@@ -155,13 +155,20 @@ sequenceDiagram
     participant E as CallesEdit
     participant API
     A->>E: abre /calles/:calleId/edit
+    alt no es admin
+        E-->>A: vuelve al detalle sin pedir datos
+    end
     E->>API: GET /calle/:calleId
     API-->>E: datos y positionMarker
     A->>E: cambia campos y arrastra el marcador o usa el centro del mapa
     E->>API: PATCH /calle/:calleId
     alt 2xx
         E-->>A: navigate al detalle
-    else cualquier error, incluido 400
+    else 400
+        E-->>A: errorMessage en el formulario, conserva lo escrito
+    else 403
+        E-->>A: navigate al detalle
+    else otro error
         E-->>A: navigate /error
     end
     A->>D: Eliminar y confirmar

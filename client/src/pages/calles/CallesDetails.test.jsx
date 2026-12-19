@@ -171,6 +171,23 @@ describe('CallesDetails', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Calle Test')
     })
 
+    it('keeps the generic message when the street no longer exists (404 { errorMessage })', async () => {
+      getCallesDetailsService.mockResolvedValue({ data: mockCalle })
+      updateCallesFavoritasService.mockRejectedValue({
+        response: { status: 404, data: { errorMessage: 'Calle no encontrada' } }
+      })
+
+      render(<CallesDetails />)
+
+      fireEvent.click(await screen.findByRole('button', { name: addLabel }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo actualizar favoritos. Inténtalo de nuevo.')
+      expect(screen.queryByText('Calle no encontrada')).not.toBeInTheDocument()
+      const button = screen.getByRole('button', { name: addLabel })
+      expect(button).toBeEnabled()
+      expect(screen.queryByRole('button', { name: removeLabel })).not.toBeInTheDocument()
+    })
+
     it('shows a generic message when the failure has no server message', async () => {
       getCallesDetailsService.mockResolvedValue({ data: mockCalle })
       getCallesFavoritas.mockResolvedValue({ data: [{ _id: 'calle123' }] })

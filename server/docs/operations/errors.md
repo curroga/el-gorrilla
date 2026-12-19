@@ -17,11 +17,10 @@ status: current
 
 La API no usa códigos de error propios: cada error se identifica por su estado HTTP y su mensaje. Hay tres formas de cuerpo:
 
-- `{ "errorMessage": "..." }`: la mayoría de errores de negocio, autenticación y validación.
+- `{ "errorMessage": "..." }`: los errores de negocio, autenticación y validación, incluidos todos los 404 de recurso (`"Calle no encontrada"`, `"Coche no encontrado"`, `"Recurso no encontrado"`).
 - `{ "message": "..." }`: ruta inexistente (404) y error interno (500).
-- Un texto JSON suelto (`"Calle no encontrada"`, `"Coche no encontrado"`): los 404 de recursos que no existen en `routes/calle.routes.js` y `routes/cars.routes.js`.
 
-**Hallazgo:** los 404 de recurso no existente responden un texto suelto, mientras que el 404 de id mal formado responde `{ errorMessage: "Recurso no encontrado" }`; el cliente tiene que contemplar los dos formatos.
+Desde el issue #26 los 404 de recurso no existente responden `{ errorMessage }` como el resto (antes, un texto JSON suelto). Los textos están en `models/messages.js` (`CALLE_NO_ENCONTRADA_MSG`, `COCHE_NO_ENCONTRADO_MSG`).
 
 Los mensajes de validación de calles y coches (400) están en [Readme.md, "Datos no válidos (400)"](../../Readme.md#datos-no-válidos-400) y no se repiten aquí.
 
@@ -47,14 +46,17 @@ Los mensajes de validación de calles y coches (400) están en [Readme.md, "Dato
 | 409 | `{ errorMessage: "El nombre de usuario o el email ya están en uso." }` | `username` o `email` ya registrados, también si llegan dos registros a la vez (error `11000`) | No | `routes/auth.routes.js` (`POST /signup`) |
 | 401 | `{ errorMessage: "Credenciales no validas" }` | Usuario inexistente o contraseña incorrecta (mismo mensaje) | Sí, con otras credenciales | `routes/auth.routes.js` (`POST /login`) |
 | 403 | `{ errorMessage: "No eres Admin" }` | Ruta de solo admin cuando el rol vigente de la cuenta no es `admin` | No | `middlewares/auth.middlewares.js:isAdmin` |
-| 404 | `"Calle no encontrada"` | La calle no existe (detalle, editar, borrar, añadir a favoritos, aparcar, liberar, avisos) | No | `routes/calle.routes.js` |
+| 404 | `{ errorMessage: "Calle no encontrada" }` | La calle no existe (detalle, editar, borrar, añadir a favoritos, aparcar, liberar, avisos) | No | `routes/calle.routes.js` |
 | 400 | `{ errorMessage: "Formato de datos no válido" }` | Id de calle mal formado al añadir a favoritos | No | `routes/calle.routes.js` (`POST /favoritos/:calleId`) |
 | 409 | `{ errorMessage: "Retira los coches aparcados antes de borrar la calle." }` | La calle tiene coches aparcados; no se modifica nada | Sí, tras retirar los coches | `routes/calle.routes.js` (`DELETE /:calleId`) |
-| 400 | `{ errorMessage: "ocupadosExternos debe ser un número entero mayor o igual que 0" }` | `ocupadosExternos` no es un entero mayor o igual que 0 (número o texto de dígitos) | No | `routes/calle.routes.js` (`PATCH /:calleId`) |
+| 400 | `{ errorMessage: "ocupadosExternos debe ser un número entero mayor o igual que 0" }` | `ocupadosExternos` no es un entero mayor o igual que 0 (número o texto de dígitos) | No | `routes/calle.routes.js` (`POST /`, `PATCH /:calleId`) |
+| 400 | `{ errorMessage: "Los ocupados por coches de fuera de la app no pueden superar las plazas totales." }` | Los `ocupadosExternos` resultantes superan los `numAparcamientos` resultantes (igualdad aceptada); no se guarda nada (issues #16, #18) | No, sin corregir los datos | `routes/calle.routes.js` (`POST /`, `PATCH /:calleId`), `models/messages.js` (`EXTERNOS_SUPERAN_PLAZAS_MSG`) |
 | 400 | `{ errorMessage: "El tipo de evento debe ser huecos_vistos, habia_sitio o no_habia_sitio" }` | Aviso con otro `tipo`, incluidos `aparcado` y `hueco_libre`, que solo escriben aparcar y liberar | No | `routes/calle.routes.js` (`POST /:calleId/eventos`) |
 | 400 | `{ errorMessage: "Indica cuántos huecos viste: ninguno, pocos o varios" }`, `"El valor debe ser ninguno, pocos o varios"` o `"Solo los eventos huecos_vistos llevan valor"` | `valor` que falta, no es válido o sobra (`ValidationError` del modelo `Eventos`) | No | `routes/calle.routes.js` (`POST /:calleId/eventos`), `models/Eventos.model.js` |
 | 429 | `{ errorMessage: "Ya has avisado hace poco en esta calle" }` | El mismo usuario envió el mismo `tipo` en la misma calle en los últimos 10 min; no se guarda nada (S14) | Sí, pasados 10 min o con otro tipo | `routes/calle.routes.js` (`POST /:calleId/eventos`, `ESPERA_AVISO_REPETIDO_MIN`), `models/messages.js` (`AVISO_REPETIDO_MSG`) |
-| 404 | `"Coche no encontrado"` | El coche no existe o no es del usuario (aparcar, liberar sin ser admin, ver, editar, borrar); al liberar, también un `cocheId` mal formado (también para el admin) | No | `routes/calle.routes.js`, `routes/cars.routes.js` |
+| 400 | `{ errorMessage: "La matrícula debe tener de 4 a 10 letras y números, con al menos un número." }` | La matrícula, ya en mayúsculas y sin espacios ni guiones, no cumple el formato; no se guarda nada (issue #23) | No, sin corregir los datos | `routes/cars.routes.js` (`POST /`, `PATCH /:carId`) |
+| 409 | `{ errorMessage: "Ya tienes un coche con esa matrícula." }` | El usuario ya tiene un coche con la misma matrícula normalizada, también si llegan dos altas a la vez (error `11000`); no se guarda nada (issue #23) | No, con otra matrícula | `routes/cars.routes.js` (`POST /`, `PATCH /:carId`) |
+| 404 | `{ errorMessage: "Coche no encontrado" }` | El coche no existe o no es del usuario (aparcar, liberar sin ser admin, ver, editar, borrar); al liberar, también un `cocheId` mal formado (también para el admin) | No | `routes/calle.routes.js`, `routes/cars.routes.js` |
 
 Las respuestas de éxito y el resto del contrato están en [Readme.md, "Endpoints de la API"](../../Readme.md#endpoints-de-la-api).
 
@@ -68,4 +70,4 @@ Las respuestas de éxito y el resto del contrato están en [Readme.md, "Endpoint
 
 ## Open questions
 
-- ¿Se unifica el formato de los 404 (`"Calle no encontrada"` frente a `{ errorMessage }`)? (owner: curroga)
+Ninguna. El formato de los 404 se unificó en el issue #26.
