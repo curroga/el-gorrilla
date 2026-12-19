@@ -1,10 +1,32 @@
+/* Base global. Los valores salen de styles/tokens.css (importado antes en src/index.js). */
+
+/* Sustituye lo que daba el reboot de Bootstrap y de lo que dependen las hojas actuales */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: var(--fuente-texto);
+  line-height: 1.5;
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
 }
 
 code {

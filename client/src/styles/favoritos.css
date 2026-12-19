@@ -1,0 +1,47 @@
+/* Lista de calles favoritas (sustituye a Card/ListGroup de react-bootstrap). */
+
+.favoritos {
+  width: 100%;
+  background: var(--color-tarjeta);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  overflow: hidden;
+}
+
+.favoritos-titulo {
+  margin: 0;
+  padding: var(--espacio-4) var(--espacio-5);
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--color-superficie-hundida);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.favoritos-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.favoritos-item + .favoritos-item {
+  border-top: 1px solid var(--color-borde);
+}
+
+.favoritos-enlace {
+  display: flex;
+  align-items: center;
+  min-height: var(--objetivo-minimo);
+  padding: var(--espacio-3) var(--espacio-5);
+  color: var(--color-texto);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--transicion-rapida);
+}
+
+.favoritos-enlace:hover {
+  background: var(--color-superficie-hundida);
+  /* El enlace terracota sobre la superficie hundida clara queda en 4.17:1 */
+  color: var(--color-texto);
+}

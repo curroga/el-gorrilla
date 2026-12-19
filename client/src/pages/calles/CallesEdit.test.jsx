@@ -70,4 +70,13 @@ describe('CallesEdit', () => {
     })
     expect(navigate).toHaveBeenCalledWith('/calles/calle123/details')
   })
+
+  it('each label is tied to its own input', async () => {
+    render(<CallesEdit />)
+    await waitFor(() => expect(field('ocupadosExternos')).toBeInTheDocument())
+
+    expect(screen.getByLabelText('Nombre:')).toBe(field('name'))
+    expect(screen.getByLabelText('Nº Aparcamientos:')).toBe(field('numAparcamientos'))
+    expect(screen.getByLabelText('Ocupados por coches fuera de la app:')).toBe(field('ocupadosExternos'))
+  })
 })

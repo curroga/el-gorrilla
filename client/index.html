@@ -4,7 +4,29 @@
     <meta charset="utf-8" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#faf8f5" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Tema antes de que cargue React (sin destello). Misma lógica que src/utils/tema.js (resolverTema + aplicarTema); src/utils/tema.test.js lo comprueba. -->
+    <script>
+      (function () {
+        var preferencia = 'auto';
+        try {
+          var guardada = window.localStorage.getItem('gorrilla-tema');
+          if (guardada === 'light' || guardada === 'dark') preferencia = guardada;
+        } catch (e) {}
+        var tema = preferencia;
+        if (preferencia === 'auto') {
+          var oscuro = false;
+          try {
+            oscuro = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          } catch (e) {}
+          tema = oscuro ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = tema;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', tema === 'dark' ? '#1a1a2e' : '#faf8f5');
+      })();
+    </script>
     <meta name="description" content="El Gorrilla - Parking spot finder" />
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="manifest" href="/manifest.json" />

@@ -1,0 +1,63 @@
+---
+title: Cliente — estilos, tokens y temas
+owner: curroga
+sources:
+  - src/styles/tokens.css
+  - src/index.css
+  - src/utils/tema.js
+  - src/context/theme.context.jsx
+  - index.html
+status: current
+---
+
+# Estilos, tokens y temas
+
+El cliente no usa ningún framework de CSS (Bootstrap se retiró en la fase 1, S1). Todos los colores, tipografías, radios, sombras y espacios salen de **un único fichero de tokens semánticos**, `src/styles/tokens.css`, importado una vez en `src/index.js` antes de `src/index.css`. Los valores vienen de los diseños `design/movil-primero/01-calido.html` (claro) y `02-oscuro.html` (oscuro); la identidad está en [`design/system.md`](../../design/system.md) y la decisión en la [propuesta, §2 «Tema claro y oscuro»](../producto/propuesta.md).
+
+## Tokens
+
+Regla: los componentes usan **solo** tokens semánticos, nunca colores directos ni la paleta base (`--paleta-*`, que solo sirve para definir los tokens).
+
+| Grupo | Tokens |
+|---|---|
+| Superficies | `--color-fondo`, `--color-superficie`, `--color-superficie-hundida`, `--color-tarjeta`, `--color-velo` |
+| Texto | `--color-texto`, `--color-texto-secundario`, `--color-placeholder` |
+| Bordes | `--color-borde`, `--color-borde-fuerte` |
+| Acción | `--color-accion`, `--color-accion-texto`, `--color-accion-hover`, `--color-enlace`, `--color-foco`, `--color-pestana-activa`, `--color-seleccion-texto`, `--color-campo-fondo` |
+| Estado de aparcamiento | `--estado-libre`, `--estado-pocas`, `--estado-completo`, `--estado-sin-datos` (nunca solo por color: siempre con texto o icono) |
+| Tipografía | `--fuente-titulos` (Georgia, serif), `--fuente-texto` (sans del sistema). Sin fuentes remotas. |
+| Forma | `--radio-sm/md/lg/xl`, `--radio-pildora`, `--sombra-sm/md/lg`, `--objetivo-minimo` (44px) |
+| Espacio | `--espacio-1` … `--espacio-12` (múltiplos de 4px) |
+| Movimiento | `--transicion-rapida` |
+
+Los tokens de color tienen valores en `:root, [data-theme="light"]` (cálido) y en `[data-theme="dark"]`; el resto es común a los dos temas. Cada tema declara también `color-scheme` para que los controles nativos lo acompañen.
+
+`src/index.css` es la base global: `box-sizing: border-box` (lo que antes daba el reboot de Bootstrap), fondo, texto y fuente del `body` desde los tokens, y un anillo de foco visible.
+
+## Tema claro, oscuro o automático
+
+| Pieza | Qué hace | Código |
+|---|---|---|
+| Preferencia | `auto` (por defecto, sigue `prefers-color-scheme`), `light` o `dark`, guardada en `localStorage` con la clave `gorrilla-tema`. Cualquier otro valor cuenta como `auto`. | `src/utils/tema.js` |
+| Sin destello | Un script en línea en el `<head>` de `index.html` lee la preferencia, resuelve `auto` con `matchMedia('(prefers-color-scheme: dark)')`, pone `<html data-theme>` y ajusta `meta theme-color` **antes** de que cargue React. Si `localStorage` o `matchMedia` fallan, cae en claro. | `index.html` |
+| `ThemeWrapper` / `useTheme()` | Envuelve la app y expone `{ preferencia, temaEfectivo, setPreferencia }`. Mantiene `data-theme` y `meta theme-color` sincronizados y, en automático, sigue los cambios del sistema. | `src/context/theme.context.jsx` |
+| Barra del navegador | `meta theme-color` toma el fondo del tema: `#faf8f5` (claro) o `#1a1a2e` (oscuro). | `src/utils/tema.js:COLOR_BARRA` |
+
+El selector de tema (Perfil › Apariencia y menú de la portada, `design/movil-primero/03-apariencia.html`) llega en una tarea posterior; de momento el tema se elige solo con `setPreferencia`.
+
+El script en línea duplica a propósito `resolverTema` + `aplicarTema` (tiene que ejecutarse antes que cualquier módulo). `src/utils/tema.test.js` lee `index.html`, ejecuta el script con distintas preferencias y sistemas simulados y comprueba que da lo mismo que `resolverTema`: si cambias uno, cambia el otro.
+
+## Pruebas
+
+- `src/utils/tema.test.js`: resolución del tema y script en línea de `index.html`.
+- `src/context/theme.context.test.jsx`: preferencia por defecto, guardado, restauración al montar y seguimiento del sistema.
+- `src/test/matchMedia.js`: simula `prefers-color-scheme` con cambios.
+- `src/test/setup.js` pone un `localStorage` en memoria cuando el runtime no ofrece uno usable (Node 25+ tapa el de jsdom con un `localStorage` global vacío si no se arranca con `--localstorage-file`).
+
+## Pendiente
+
+- **Pantallas antiguas siempre en claro (transición).** `.App` en `src/App.css` fuerza `color-scheme: light` y colores claros, porque las hojas antiguas usan colores fijos pensados para fondo claro y en oscuro su texto desaparecía. Se quita cuando T7–T10 rediseñen las pantallas con los tokens.
+- `src/styles/tokens.contrast.test.js` comprueba el contraste AA de los pares de texto leyendo `tokens.css`; cualquier token nuevo de texto debe añadirse a sus pares.
+
+- Las hojas antiguas (`profile.css`, `calles.css`, `cars.css`, `navbar.css`, `Home.css`, `addCalles.css`, `App.css`) todavía usan colores directos y `profile.css` carga fuentes de Google; se sustituyen al rediseñar cada pantalla.
+- El mapa (teselas y marcadores) aún no sigue el tema.

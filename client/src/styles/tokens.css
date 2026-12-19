@@ -1,0 +1,116 @@
+/* ========================================
+   EL GORRILLA — tokens semánticos
+   Única fuente de colores, tipografía, radios, sombras y espacios.
+   Los componentes usan SOLO estas variables, nunca colores directos.
+   Valores: design/movil-primero/01-calido.html (claro) y 02-oscuro.html (oscuro);
+   identidad en design/system.md. El tema lo pone <html data-theme="…">
+   (script en línea de index.html + src/context/theme.context.jsx).
+   ======================================== */
+
+/* Paleta base (no usar en componentes; solo para definir los tokens semánticos) */
+:root {
+  --paleta-terracota: #e07b53;
+  --paleta-terracota-calida: #d4956a;
+  --paleta-terracota-fuerte: #b5532f;
+  --paleta-crema: #faf8f5;
+  --paleta-crema-oscura: #f0ebe4;
+  --paleta-tinta: #1a1a2e;
+  --paleta-tinta-clara: #4a4a5e;
+  --paleta-tinta-apagada: #8b8b9e;
+  --paleta-blanco: #ffffff;
+  --paleta-arena: #e8e4df;
+
+  /* Tipografía: sin fuentes remotas */
+  --fuente-titulos: Georgia, 'Times New Roman', serif;
+  --fuente-texto: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  /* Radios */
+  --radio-sm: 8px;
+  --radio-md: 16px;
+  --radio-lg: 24px;
+  --radio-xl: 32px;
+  --radio-pildora: 999px;
+
+  /* Espaciado (múltiplos de 4px) */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 20px;
+  --espacio-6: 24px;
+  --espacio-8: 32px;
+  --espacio-10: 40px;
+  --espacio-12: 48px;
+
+  /* Sombras */
+  --sombra-sm: 0 2px 8px rgba(26, 26, 46, 0.06);
+  --sombra-md: 0 8px 24px rgba(26, 26, 46, 0.08);
+  --sombra-lg: 0 16px 48px rgba(26, 26, 46, 0.12);
+
+  /* Tamaño mínimo de objetivo táctil */
+  --objetivo-minimo: 44px;
+
+  /* Movimiento */
+  --transicion-rapida: 0.2s ease;
+}
+
+/* Tema claro (cálido) — por defecto */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --color-fondo: var(--paleta-crema);
+  --color-superficie: var(--paleta-blanco);
+  --color-superficie-hundida: var(--paleta-crema-oscura);
+  --color-tarjeta: var(--paleta-blanco);
+  --color-texto: var(--paleta-tinta);
+  --color-texto-secundario: var(--paleta-tinta-clara);
+  --color-borde: var(--paleta-arena);
+  --color-borde-fuerte: var(--paleta-tinta-apagada);
+  --color-accion: var(--paleta-terracota-fuerte);
+  --color-accion-texto: #ffffff;
+  --color-accion-hover: var(--paleta-tinta);
+  --color-enlace: var(--paleta-terracota-fuerte);
+  --color-foco: var(--paleta-tinta);
+  --color-velo: rgba(26, 26, 46, 0.5);
+  --color-pestana-activa: var(--paleta-terracota-fuerte);
+  --color-seleccion-texto: #ffffff;
+  --color-campo-fondo: var(--paleta-blanco);
+  --color-placeholder: var(--paleta-tinta-clara);
+
+  /* Estado de aparcamiento: nunca solo por color (acompañar con texto o icono) */
+  --estado-libre: #2f7d4f;
+  --estado-pocas: #8a5a00;
+  --estado-completo: #b42318;
+  --estado-sin-datos: var(--paleta-tinta-clara);
+}
+
+/* Tema oscuro */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-fondo: var(--paleta-tinta);
+  --color-superficie: var(--paleta-tinta);
+  --color-superficie-hundida: rgba(250, 248, 245, 0.06);
+  --color-tarjeta: rgba(250, 248, 245, 0.06);
+  --color-texto: var(--paleta-crema);
+  --color-texto-secundario: var(--paleta-crema-oscura);
+  --color-borde: rgba(250, 248, 245, 0.14);
+  --color-borde-fuerte: rgba(250, 248, 245, 0.45);
+  --color-accion: var(--paleta-terracota);
+  --color-accion-texto: var(--paleta-tinta);
+  --color-accion-hover: var(--paleta-terracota-calida);
+  --color-enlace: var(--paleta-terracota);
+  --color-foco: var(--paleta-terracota);
+  --color-velo: rgba(26, 26, 46, 0.72);
+  --color-pestana-activa: var(--paleta-terracota);
+  --color-seleccion-texto: var(--paleta-tinta);
+  --color-campo-fondo: var(--paleta-tinta);
+  --color-placeholder: var(--paleta-tinta-apagada);
+
+  --estado-libre: #6fcf97;
+  --estado-pocas: #f0c060;
+  --estado-completo: #f08a80;
+  /* Más claro que tinta-apagada: sobre tarjeta oscura daba 4.35:1 */
+  --estado-sin-datos: #a0a0b2;
+}

@@ -1,5 +1,11 @@
 .App {
-  /* text-align: center; */
+  /* Transición (fase 1): las pantallas antiguas usan colores fijos pensados para fondo
+     claro. Hasta que T7-T10 las rediseñen con los tokens, se quedan siempre en claro
+     aunque el tema efectivo sea oscuro, para que su texto no desaparezca. */
+  color-scheme: light;
+  min-height: 100vh;
+  background-color: var(--paleta-crema);
+  color: var(--paleta-tinta);
 }
 .spinner {
   display: flex;
