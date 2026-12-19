@@ -4,6 +4,7 @@ owner: curroga
 sources:
   - config/index.js
   - middlewares/auth.middlewares.js
+  - middlewares/loginThrottle.js
   - routes/**
   - error-handling/index.js
   - db/**
@@ -31,7 +32,7 @@ flowchart LR
 | Frontera | Amenaza (STRIDE) | Ejemplo | Mitigación en el código | Hueco / acción |
 |---|---|---|---|---|
 | F1 Navegador → API | Spoofing | Robo del token de `localStorage` por un script inyectado (XSS) en el origen del cliente y reutilización | Token con caducidad de 3 h (`routes/auth.routes.js`); firma HS256 verificada (`isAuthenticated`) | El token es legible por JavaScript ([ADR 0003](../adr/0003-jwt-en-localstorage-con-cabecera-bearer.md)); no hay revocación al cerrar sesión |
-| F1 | Spoofing | Fuerza bruta de contraseñas contra `POST /api/auth/login` | Mismo mensaje para usuario inexistente y contraseña errónea; bcrypt con coste 12 | Sin límite de peticiones ni bloqueo (`config/index.js` no lo configura). TBD (owner: curroga) |
+| F1 | Spoofing | Fuerza bruta de contraseñas contra `POST /api/auth/login` | Mismo mensaje para usuario inexistente y contraseña errónea; bcrypt con coste 12; tras 10 fallos por IP en 15 minutos, devuelve `429` | Solo demo de conexión directa y un proceso. Quienes compartan IP comparten el límite. Revisar la topología de proxies de confianza antes del despliegue (ver [config.md](../operations/config.md)). |
 | F1 | Spoofing | Token forjado con otro secreto o `alg` distinto | `algorithms: ["HS256"]`; probado con un token firmado con otro secreto (`tests/calle.test.mjs`) | Si falta `TOKEN_SECRET`, `express-jwt` lanza `RangeError` al cargar el middleware y la API no arranca ([config.md](../operations/config.md)) |
 | F1 | Tampering | Inyección de operadores de MongoDB en login o registro (`{"$gt": ""}`) | Comprobación `typeof ... !== "string"` (`routes/auth.routes.js`) | Las demás rutas filtran por ids de la URL y del token; los campos del cuerpo pasan por el esquema de Mongoose, que rechaza un tipo equivocado con 400 ([errors.md](../operations/errors.md)) |
 | F1 | Tampering | Enviar `role: "admin"` al registrarse o en la petición | El registro ignora `role`; tras validar el token se consulta el rol vigente de la cuenta | — |

@@ -110,6 +110,18 @@ describe('Login en /login (S2)', () => {
     expect(authContext.authenticaUser).not.toHaveBeenCalled()
   })
 
+  it('muestra el bloqueo temporal como alerta sin iniciar sesión ni navegar (S3)', async () => {
+    const errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo de nuevo más tarde.'
+    loginService.mockRejectedValue({ response: { status: 429, data: { errorMessage } } })
+    const { authContext } = montar({ volverA: '/cars' })
+    rellenarYEnviar()
+    expect((await screen.findByRole('alert')).textContent).toBe(errorMessage)
+    expect(screen.queryByTestId('ruta')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled()
+    expect(localStorage.getItem('authToken')).toBeNull()
+    expect(authContext.authenticaUser).not.toHaveBeenCalled()
+  })
+
   it('un error del servidor lleva a /error', async () => {
     loginService.mockRejectedValue({ response: { status: 500, data: {} } })
     montar({ volverA: '/cars' })

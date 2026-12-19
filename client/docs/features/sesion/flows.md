@@ -74,6 +74,7 @@ Ejemplo de las pruebas: `{ volverA: '/calles/abc/details', accionPendiente: 'apa
 |---|---|
 | Registro: 400 o 409 | Alerta con `errorMessage` o «No hemos podido crear la cuenta.» |
 | Entrada manual: 400 o 401 | Alerta con `errorMessage` o «No hemos podido entrar. Revisa el usuario y la contraseña.» |
+| Entrada manual: 429 (límite temporal por IP) | El formulario permanece abierto y muestra «Demasiados intentos de inicio de sesión. Inténtalo de nuevo más tarde.» |
 | Otro error de registro o entrada manual | Navegación a `/error`. |
 | Falla la entrada automática tras el alta | Se sustituye el registro por `/login` conservando el estado de vuelta. No se repite el alta. |
 
