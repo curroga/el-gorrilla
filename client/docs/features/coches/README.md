@@ -53,8 +53,9 @@ flowchart TB
 | Componente | Responsabilidad | Código |
 |---|---|---|
 | `CarList` | Carga `GET /car`; borra y edita llamando al servicio y actualiza la lista local sin volver a pedirla; tras crear, vuelve a pedirla. Si falla la carga, muestra el error y permite reintentar sin recargar la página; un 401 de la sesión vigente abre «Entrar». | `src/hooks/useCargaLista.js`, `src/components/cars/CarList.jsx:handleDelete`, `handleUpdate` |
-| `AddCars` | Formulario `{ modelo, matricula, color }`; valida con `carFormError` antes de enviar; muestra `errorMessage` del servidor o «No se pudo agregar el vehículo». | `src/components/cars/AddCars.jsx:handleSubmit` |
-| `InfoCard` | Alterna vista y formulario (`isEdit`); valida con `carFormError` y llama a `onUpdate(item._id, newCar)`. | `src/components/cars/InfoCard.jsx` |
+| `AddCars` | Formulario `{ modelo, matricula, color }`; valida con `carFormError` antes de enviar; muestra `errorMessage` del servidor (p. ej. 400 de formato o 409 de matrícula repetida) o «No se pudo agregar el vehículo». | `src/components/cars/AddCars.jsx:handleSubmit` |
+| `InfoCard` | Alterna vista y formulario (`isEdit`); valida con `carFormError`, espera `onUpdate(item._id, newCar)` y solo vuelve a la tarjeta si se guarda; si no, muestra el `errorMessage` y sigue editando. | `src/components/cars/InfoCard.jsx` |
+| `matricula.js` | Texto de ayuda del formato («De 4 a 10 letras y números, con al menos un número. Ej.: 1234 BCD») y normalización para mostrar la matrícula editada como la guarda el servidor. | `src/components/cars/matricula.js` |
 | `carFormError` | Devuelve «El modelo es obligatorio» o «La matrícula es obligatoria» si faltan o están en blanco; si no, cadena vacía. | `src/utils/carValidation.js:carFormError` |
 
 ## Depende de / lo usan
@@ -73,6 +74,8 @@ flowchart TB
 
 ## Comportamiento del formulario
 
-- Al guardar una edición se vuelve a la tarjeta; si falla el `PATCH`, la aplicación abre `/error`.
+- Bajo el campo «Matrícula» de ambos formularios se indica el formato aceptado (`aria-describedby`). El formato y la unicidad los decide el servidor.
+- Al guardar una edición se vuelve a la tarjeta con la matrícula normalizada (mayúsculas, sin espacios ni guiones). Si el `PATCH` responde `400` o `409` con `errorMessage`, el mensaje aparece en el formulario y se sigue editando; cualquier otro fallo abre `/error`.
+- Al añadir, un `400` o `409` muestra el `errorMessage` en el diálogo y conserva lo escrito.
 - Después de registrar un coche, la lista se actualiza y el diálogo conserva lo escrito hasta que se cierra.
 - Las tarjetas muestran modelo, matrícula y color. El total cuenta registros; no indica cuántos coches están aparcados.

@@ -51,7 +51,7 @@ flowchart TB
 |---|---|---|
 | Rutas de coches | CRUD limitado al dueño; responde `404 "Coche no encontrado"` tanto si no existe como si es ajeno | `routes/cars.routes.js` |
 | Transacción de borrado | Borra el coche (solo si es del usuario) y hace `$pull` del id en todas las calles; o todo o nada | `routes/cars.routes.js:DELETE /:carId` |
-| Modelo `Cars` | Esquema; `parkVersion` oculto (`select: false`) | `models/Cars.models.js` |
+| Modelo `Cars` | Esquema; `parkVersion` y `matriculaNormalizada` ocultos (`select: false`); índice único parcial `{ owner, matricula }` | `models/Cars.models.js` |
 | Manejador de errores | `400` por datos no válidos, `404` por id mal formado | `error-handling/index.js` |
 
 ## Reglas de propiedad
@@ -60,7 +60,7 @@ flowchart TB
 |---|---|---|
 | Listar | Filtro `{ owner: req.payload._id }` | `GET /` |
 | Crear | `owner` lo pone el servidor desde el token; el body no puede cambiarlo | `POST /` |
-| Ver | `findById` y después `owner.toString() !== req.payload._id` → `404` | `GET /:carId` |
+| Ver | `findById` y después `owner?.toString() !== req.payload._id` → `404` (también sin `owner`) | `GET /:carId` |
 | Editar | `findOneAndUpdate` con filtro `{ _id: carId, owner: req.payload._id }` y `runValidators` | `PATCH /:carId` |
 | Borrar | Filtro `{ _id: carId, owner: req.payload._id }` dentro de la transacción | `DELETE /:carId` |
 
@@ -79,14 +79,12 @@ No hay excepción para el admin en estas rutas: un admin tampoco ve ni borra coc
 
 ## Hallazgos
 
-- `F-COCHES-1`: `owner` no es obligatorio en el esquema (`models/Cars.models.js`). Un coche guardado sin `owner` (fuera de la API) haría fallar `owner.toString()` en `GET /:carId` con un `500` en vez de `404`.
-  > Inferred: por la API todos los coches se crean con `owner`, así que solo afecta a datos creados a mano.
-- `F-COCHES-3`: `matricula` no tiene formato ni unicidad: dos usuarios (o el mismo) pueden registrar la misma matrícula.
+- `F-COCHES-1` (resuelto, #21): `owner` sigue sin ser obligatorio en el esquema, pero `GET /:carId` compara con `owner?.toString()` y `PATCH` filtra por `owner`: un coche sin dueño responde `404` (test "car without owner (S3)").
+- `F-COCHES-3` (resuelto, #23): la matrícula se normaliza, tiene formato y es única por dueño; ver [data.md](data.md#matrícula). Las matrículas guardadas antes no se migran.
 - `F-COCHES-4`: los coches de cualquier usuario se ven en `GET /api/calle` por el `populate` (ver `F-CALLES-4` en [calles](../calles/README.md#hallazgos)), aunque `/api/car` los oculta a quien no es su dueño.
 
 ## Open questions
 
-- ¿Debe `matricula` ser única o tener formato validado? (owner: curroga)
 - ¿Debe el admin poder ver o borrar coches de otros usuarios? (owner: curroga)
 
 ## Ver también

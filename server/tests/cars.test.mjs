@@ -317,3 +317,257 @@ describe("invalid car data (S7)", () => {
     expect((await Cars.findById(car._id)).color).toBe("rojo");
   });
 });
+
+// S3 #21: a car stored without owner (created outside the API) answers 404, not 500.
+describe("car without owner (S3)", () => {
+  it.each([
+    ["GET", (path, auth) => api().get(path).set("Authorization", auth)],
+    ["PATCH", (path, auth) => api().patch(path).set("Authorization", auth).send({ color: "azul" })],
+  ])("%s answers 404 and leaves the car unchanged", async (_method, call) => {
+    const { auth } = await loginAs();
+    const { insertedId } = await Cars.collection.insertOne({ modelo: "Ibiza", matricula: "1234ABC", color: "rojo" });
+    const before = await Cars.collection.findOne({ _id: insertedId });
+
+    const res = await call(`/api/car/${insertedId}`, auth);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Coche no encontrado");
+    expect(await Cars.collection.findOne({ _id: insertedId })).toEqual(before);
+  });
+});
+
+// S4/S5 #23: the plate is stored uppercase without spaces or hyphens, has 4-10
+// letters and digits with at least one digit, and is unique per owner.
+const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número.";
+const DUPLICADA_MSG = "Ya tienes un coche con esa matrícula.";
+const listPlates = async (auth) =>
+  (await api().get("/api/car").set("Authorization", auth).expect(200)).body.map((c) => c.matricula).sort();
+
+describe("plate format on POST /api/car (S4)", () => {
+  it.each([
+    ["1234 bcd", "1234BCD"],
+    ["1234-bcd", "1234BCD"],
+    [" m-1234-ab ", "M1234AB"],
+    ["1abc", "1ABC"],
+    ["1234567890", "1234567890"],
+  ])("normalizes %j to %j", async (matricula, stored) => {
+    const { auth } = await loginAs();
+    const res = await api().post("/api/car").set("Authorization", auth).send({ ...carBody, matricula });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toBe("Coche creado en la BD");
+    expect(await listPlates(auth)).toEqual([stored]);
+  });
+
+  it.each([
+    ["a single letter", "x"],
+    ["no digit", "ABCDEF"],
+    ["3 characters", "1AB"],
+    ["11 characters", "12345678901"],
+    ["other symbols", "1234.ABC"],
+    ["a number too short", 12],
+  ])("rejects %s with 400 and stores nothing", async (_case, matricula) => {
+    const { auth } = await loginAs();
+    const res = await api().post("/api/car").set("Authorization", auth).send({ ...carBody, matricula });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: MATRICULA_MSG });
+    expect(await Cars.countDocuments()).toBe(0);
+  });
+});
+
+describe("plate uniqueness on POST /api/car (S5)", () => {
+  it.each([
+    ["the same plate", "1234ABC"],
+    ["the same plate after normalizing", "1234 abc"],
+  ])("rejects %s for the same owner with 409 and stores nothing new", async (_case, matricula) => {
+    const { auth } = await loginAs();
+    await api().post("/api/car").set("Authorization", auth).send(carBody).expect(201);
+
+    const res = await api().post("/api/car").set("Authorization", auth).send({ ...carBody, modelo: "Polo", matricula });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await Cars.countDocuments()).toBe(1);
+    expect((await Cars.findOne()).modelo).toBe("Ibiza");
+  });
+
+  it("rejects a plate already stored for the same owner before this rule", async () => {
+    const { user, auth } = await loginAs();
+    await Cars.create({ ...carBody, owner: user._id });
+
+    const res = await api().post("/api/car").set("Authorization", auth).send(carBody);
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await Cars.countDocuments()).toBe(1);
+  });
+
+  it("lets another owner register the same plate", async () => {
+    const { auth: ana } = await loginAs({ username: "ana" });
+    const { auth: luis } = await loginAs({ username: "luis" });
+    await api().post("/api/car").set("Authorization", ana).send(carBody).expect(201);
+
+    const res = await api().post("/api/car").set("Authorization", luis).send({ ...carBody, matricula: "1234 abc" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toBe("Coche creado en la BD");
+    expect(await listPlates(ana)).toEqual(["1234ABC"]);
+    expect(await listPlates(luis)).toEqual(["1234ABC"]);
+  });
+
+  it("creates exactly one car when the same plate is sent concurrently", async () => {
+    const { auth } = await loginAs();
+    const plates = ["1234ABC", "1234 abc", "1234-ABC", "1234abc", " 1234ABC"];
+
+    const responses = await Promise.all(
+      plates.map((matricula) => api().post("/api/car").set("Authorization", auth).send({ ...carBody, matricula })),
+    );
+
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    for (const r of responses.filter((r) => r.status === 409)) {
+      expect(r.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    }
+    expect(await listPlates(auth)).toEqual(["1234ABC"]);
+  });
+});
+
+describe("plate rules on PATCH /api/car/:carId (S4, S5)", () => {
+  const createOwn = async (auth, body = carBody) => {
+    await api().post("/api/car").set("Authorization", auth).send(body).expect(201);
+    const cars = (await api().get("/api/car").set("Authorization", auth).expect(200)).body;
+    return cars.find((c) => c.matricula === body.matricula.toUpperCase().replace(/[\s-]/g, ""));
+  };
+
+  it("normalizes the edited plate", async () => {
+    const { auth } = await loginAs();
+    const car = await createOwn(auth);
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ matricula: "9999 zzz" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toBe("Coche actualizado");
+    expect(await listPlates(auth)).toEqual(["9999ZZZ"]);
+    // the internal uniqueness marker is never sent to the client
+    const read = await api().get(`/api/car/${car._id}`).set("Authorization", auth).expect(200);
+    expect(read.body).not.toHaveProperty("matriculaNormalizada");
+    expect((await api().get("/api/car").set("Authorization", auth)).body[0]).not.toHaveProperty("matriculaNormalizada");
+  });
+
+  it.each([
+    ["a single letter", "x"],
+    ["no digit", "ABCDEF"],
+    ["11 characters", "12345678901"],
+  ])("rejects %s with 400 and leaves the car unchanged", async (_case, matricula) => {
+    const { auth } = await loginAs();
+    const car = await createOwn(auth);
+    const before = await Cars.collection.findOne({ _id: new mongoose.Types.ObjectId(car._id) });
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ color: "azul", matricula });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: MATRICULA_MSG });
+    expect(await Cars.collection.findOne({ _id: before._id })).toEqual(before);
+  });
+
+  it.each([["1234ABC"], ["1234 abc"]])("accepts the car's own current plate %j", async (matricula) => {
+    const { auth } = await loginAs();
+    const car = await createOwn(auth);
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ matricula, color: "azul" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toBe("Coche actualizado");
+    const read = await api().get(`/api/car/${car._id}`).set("Authorization", auth).expect(200);
+    expect(read.body).toMatchObject({ matricula: "1234ABC", color: "azul" });
+  });
+
+  it.each([["9999ZZZ"], ["9999-zzz"]])("rejects another own car's plate %j with 409 and leaves both unchanged", async (matricula) => {
+    const { auth } = await loginAs();
+    const car = await createOwn(auth);
+    await createOwn(auth, { ...carBody, matricula: "9999ZZZ" });
+    const before = await Cars.collection.find().sort({ _id: 1 }).toArray();
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ matricula, color: "azul" });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await Cars.collection.find().sort({ _id: 1 }).toArray()).toEqual(before);
+  });
+
+  it("rejects a plate another own car has stored before this rule", async () => {
+    const { user, auth } = await loginAs();
+    const car = await createOwn(auth);
+    await Cars.create({ ...carBody, matricula: "9999ZZZ", owner: user._id });
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ matricula: "9999zzz" });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await listPlates(auth)).toEqual(["1234ABC", "9999ZZZ"]);
+  });
+
+  it("lets only one of two concurrent edits take the same plate", async () => {
+    const { auth } = await loginAs();
+    const a = await createOwn(auth);
+    const b = await createOwn(auth, { ...carBody, matricula: "5555BBB" });
+
+    const responses = await Promise.all(
+      [a, b].map((car) => api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ matricula: "7777CCC" })),
+    );
+
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    const plates = await listPlates(auth);
+    expect(plates.filter((p) => p === "7777CCC")).toHaveLength(1);
+  });
+
+  it("lets the owner edit to a plate another user has", async () => {
+    const { auth: ana } = await loginAs({ username: "ana" });
+    const { auth: luis } = await loginAs({ username: "luis" });
+    await createOwn(luis, { ...carBody, matricula: "9999ZZZ" });
+    const car = await createOwn(ana);
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", ana).send({ matricula: "9999ZZZ" });
+
+    expect(res.status).toBe(200);
+    expect(await listPlates(ana)).toEqual(["9999ZZZ"]);
+  });
+
+  it.each([
+    ["an invalid plate", "x"],
+    ["a plate the intruder already has", "5555BBB"],
+  ])("answers 404 before 400/409 on another user's car with %s", async (_case, matricula) => {
+    const { auth: ana } = await loginAs({ username: "ana" });
+    const { auth: luis } = await loginAs({ username: "luis" });
+    const car = await createOwn(ana);
+    await createOwn(luis, { ...carBody, matricula: "5555BBB" });
+    const before = await Cars.collection.find().sort({ _id: 1 }).toArray();
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", luis).send({ matricula });
+
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Coche no encontrado");
+    expect(await Cars.collection.find().sort({ _id: 1 }).toArray()).toEqual(before);
+  });
+
+  it("answers 404 for an unknown id with an invalid plate", async () => {
+    const { auth } = await loginAs();
+    const res = await api().patch(`/api/car/${new mongoose.Types.ObjectId()}`).set("Authorization", auth).send({ matricula: "x" });
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Coche no encontrado");
+    expect(await Cars.countDocuments()).toBe(0);
+  });
+
+  // Stored data is not migrated: an old car with a plate that no longer passes
+  // the rule can still change its other fields while matricula is not sent.
+  it("edits other fields of an old car whose stored plate is invalid", async () => {
+    const { user, auth } = await loginAs();
+    const car = await Cars.create({ ...carBody, matricula: "zx", owner: user._id });
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ color: "azul", modelo: "Polo" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toBe("Coche actualizado");
+    expect(await Cars.findById(car._id)).toMatchObject({ modelo: "Polo", matricula: "zx", color: "azul" });
+  });
+});

@@ -6,6 +6,7 @@ import { IconoCerrar, IconoCoche, IconoMas } from '../iconos'
 import { updateCarsService, deleteCarsService, getAllCarsService } from '../../services/cars.service'
 import useCargaLista from '../../hooks/useCargaLista'
 import EstadoCargaLista from '../EstadoCargaLista'
+import { normalizarMatricula } from './matricula'
 import '../../styles/formulario.css'
 import '../../styles/cars.css'
 
@@ -42,9 +43,13 @@ function CarList({ enPerfil = false }) {
   const handleUpdate = async (id, newCar) => {
     try {
       await updateCarsService(id, newCar)
-      setList((coches) => coches.map((coche) => coche._id === id ? { ...coche, ...newCar } : coche))
+      const guardado = { ...newCar, matricula: normalizarMatricula(newCar.matricula) }
+      setList((coches) => coches.map((coche) => coche._id === id ? { ...coche, ...guardado } : coche))
     } catch (error) {
       console.error(error)
+      // datos rechazados (400) o matrícula repetida (409): el formulario muestra el mensaje
+      const { status, data } = error.response ?? {}
+      if ((status === 400 || status === 409) && data?.errorMessage) throw error
       navigate('/error')
     }
   }

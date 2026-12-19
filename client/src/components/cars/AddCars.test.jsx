@@ -55,4 +55,27 @@ describe('AddCars', () => {
     expect(await screen.findByText('Formato de datos no válido')).toBeInTheDocument()
     expect(actualizarLista).not.toHaveBeenCalled()
   })
+
+  it.each([
+    [400, 'La matrícula debe tener de 4 a 10 letras y números, con al menos un número.'],
+    [409, 'Ya tienes un coche con esa matrícula.'],
+  ])('shows the server %s plate message inline and keeps what was typed', async (status, message) => {
+    createCarsService.mockRejectedValue({ response: { status, data: { errorMessage: message } } })
+    const actualizarLista = vi.fn()
+    render(<AddCars actualizarLista={actualizarLista} />)
+
+    type('modelo', 'Ibiza'); type('matricula', '1234 abc')
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(field('matricula')).toHaveValue('1234 abc')
+    expect(actualizarLista).not.toHaveBeenCalled()
+  })
+
+  it('describes the accepted plate format next to the field', () => {
+    render(<AddCars actualizarLista={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: 'Matrícula' })).toHaveAccessibleDescription(
+      'De 4 a 10 letras y números, con al menos un número. Ej.: 1234 BCD'
+    )
+  })
 })
