@@ -19,7 +19,7 @@ Casos de uso:
 
 - Listar todas las calles con los coches aparcados que el usuario puede ver (`routes/calle.routes.js:GET /`).
 - Ver una calle (`GET /:calleId`).
-- Crear, editar y borrar calles, solo admin (`POST /`, `PATCH /:calleId`, `DELETE /:calleId` con `isAdmin`). El borrado exige retirar antes los coches aparcados y quita la calle de todos los favoritos en la misma transacción.
+- Crear, editar y borrar calles, solo admin (`POST /`, `PATCH /:calleId`, `DELETE /:calleId` con `isAdmin`). El borrado solo se bloquea por coches aparcados que aún existan, no por referencias huérfanas. Si se borra la calle, se quita de todos los favoritos en la misma transacción.
 - Ajustar a mano las plazas ocupadas por coches que no usan la app (`ocupadosExternos`, opcional al crear con `POST /` y al editar con `PATCH /:calleId`). Nunca puede superar `numAparcamientos`; los coches de la app sí pueden superarlo.
 - Añadir, listar y quitar favoritos (`POST /favoritos/:calleId`, `GET /favoritos`, `DELETE /favoritos/:calleId`). Solo se pueden añadir calles que existan.
 
