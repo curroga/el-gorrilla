@@ -151,13 +151,16 @@ router.delete("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
   const { calleId } = req.params
 
   const result = await mongoose.connection.transaction(async (session) => {
-    const { deletedCount } = await Calles.deleteOne({ _id: calleId, "coches.0": { $exists: false } }, { session })
-    if (!deletedCount) {
-      if (await Calles.exists({ _id: calleId }).session(session)) {
-        return { status: 409, body: { errorMessage: "Retira los coches aparcados antes de borrar la calle." } }
-      }
+    const calle = await Calles.findById(calleId).select("coches").session(session).lean()
+    if (!calle) {
       return { status: 404, body: { errorMessage: CALLE_NO_ENCONTRADA_MSG } }
     }
+    if (calle.coches?.length && await Cars.exists({ _id: { $in: calle.coches } }).session(session)) {
+      return { status: 409, body: { errorMessage: "Retira los coches aparcados antes de borrar la calle." } }
+    }
+    // Borrar la misma calle en esta transacción conserva el conflicto de
+    // escritura si otra petición aparca un coche o añade un favorito.
+    await Calles.deleteOne({ _id: calleId }, { session })
     await User.updateMany({ favoritos: calleId }, { $pull: { favoritos: calleId } }, { session })
     return { status: 200, body: "todo bien, documento borrado" }
   })

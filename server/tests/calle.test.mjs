@@ -232,6 +232,39 @@ describe("DELETE /api/calle/:calleId", () => {
     }
   });
 
+  it("lets an admin delete a street with only orphaned car references (S4)", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle({ coches: [unknownId()] });
+    const path = `/api/calle/${calle._id}`;
+    await api().get(path).set("Authorization", auth).expect(200);
+
+    await api().delete(path).set("Authorization", auth).expect(200, '"todo bien, documento borrado"');
+
+    await api().get(path).set("Authorization", auth).expect(404, { errorMessage: "Calle no encontrada" });
+  });
+
+  it("rejects deletion with both orphaned and existing car references without changing state (S4)", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const { user, auth: owner } = await loginAs({ username: "owner" });
+    const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", owner: user._id });
+    const calle = await createCalle({ coches: [unknownId(), car._id] });
+    const path = `/api/calle/${calle._id}`;
+    const favorites = "/api/calle/favoritos";
+    const carPath = `/api/car/${car._id}`;
+    await api().post(`${favorites}/${calle._id}`).set("Authorization", owner).expect(200);
+    const { body: streetBefore } = await api().get(path).set("Authorization", owner).expect(200);
+    const { body: favoritesBefore } = await api().get(favorites).set("Authorization", owner).expect(200);
+    const { body: carBefore } = await api().get(carPath).set("Authorization", owner).expect(200);
+    expect(favoritesBefore).toEqual([{ ...streetBefore, numOcupados: 2, numLibres: 8 }]);
+
+    await api().delete(path).set("Authorization", auth)
+      .expect(409, { errorMessage: "Retira los coches aparcados antes de borrar la calle." });
+
+    await api().get(path).set("Authorization", owner).expect(200, streetBefore);
+    await api().get(favorites).set("Authorization", owner).expect(200, favoritesBefore);
+    await api().get(carPath).set("Authorization", owner).expect(200, carBefore);
+  });
+
   it("rolls back street deletion if removing its favorites fails (S2)", async () => {
     const { user, auth } = await loginAs({ role: "admin" });
     const calle = await createCalle();
