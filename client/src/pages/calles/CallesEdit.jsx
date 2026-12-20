@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AuthContext } from '../../context/auth.context'
 import { getCallesDetailsService, updateCallesService } from '../../services/calles.service'
@@ -16,6 +16,8 @@ function CallesEdit() {
   const [isFetching, setIsFetching] = useState(true)
   const [coordinates, setCoordinates] = useState([0, 0])
   const [errorMessage, setErrorMessage] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
 
   useEffect(() => {
     if (isAdminIn) getData()
@@ -37,6 +39,10 @@ function CallesEdit() {
 
   async function handleUpdate(event) {
     event.preventDefault()
+    if (submitting.current) return
+
+    submitting.current = true
+    setIsSubmitting(true)
     setErrorMessage(null)
     try {
       await updateCallesService(calleId, {
@@ -55,6 +61,9 @@ function CallesEdit() {
       } else {
         navigate('/error')
       }
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -98,7 +107,7 @@ function CallesEdit() {
         </div>
         {errorMessage && <p className="calles-aviso" role="alert">{errorMessage}</p>}
         <div className="calles-acciones">
-          <button type="submit" className="calles-boton principal">Editar Calle</button>
+          <button type="submit" className="calles-boton principal" disabled={isSubmitting}>Editar Calle</button>
         </div>
       </form>
     </div>

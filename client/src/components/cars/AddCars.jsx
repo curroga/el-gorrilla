@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { createCarsService } from '../../services/cars.service'
 import { carFormError } from '../../utils/carValidation'
 import { IconoAlerta, IconoCheck } from '../iconos'
@@ -10,20 +10,28 @@ function AddCars({ actualizarLista }) {
   const [matricula, setMatricula] = useState('')
   const [color, setColor] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (submitting.current) return
     const newCar = { modelo, matricula, color }
     const formError = carFormError(newCar)
     setErrorMessage(formError)
     if (formError) return
 
+    submitting.current = true
+    setIsSubmitting(true)
     try {
       await createCarsService(newCar)
       actualizarLista()
     } catch (error) {
       console.error(error)
       setErrorMessage(error.response?.data?.errorMessage || 'No se pudo agregar el vehículo')
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -49,7 +57,7 @@ function AddCars({ actualizarLista }) {
       {errorMessage && (
         <p className="formulario-error" role="alert"><IconoAlerta tamano={20} /> {errorMessage}</p>
       )}
-      <button className="boton boton-primario" type="submit">
+      <button className="boton boton-primario" type="submit" disabled={isSubmitting}>
         <IconoCheck tamano={18} /> Agregar Vehículo
       </button>
     </form>

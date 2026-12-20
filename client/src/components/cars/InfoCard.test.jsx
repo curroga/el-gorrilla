@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { render } from '../../test/utils'
 import InfoCard from './InfoCard'
 
@@ -20,6 +20,35 @@ describe('InfoCard edit form', () => {
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/ }))
 
     expect(onUpdate).toHaveBeenCalledWith('car1', { modelo: 'Ibiza', matricula: '1234ABC', color: 'azul' })
+  })
+
+  it('sends one update while saving, then allows a retry after rejection', async () => {
+    const intento = Promise.withResolvers()
+    const reintento = Promise.withResolvers()
+    const onUpdate = openEdit(vi.fn().mockReturnValueOnce(intento.promise).mockReturnValueOnce(reintento.promise))
+    fireEvent.change(field('color'), { target: { value: 'azul' } })
+    const boton = screen.getByRole('button', { name: /Guardar Cambios/ })
+
+    act(() => {
+      fireEvent.click(boton)
+      fireEvent.submit(boton.form)
+    })
+
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+    expect(boton).toBeDisabled()
+
+    await act(async () => intento.reject(new Error('fallo')))
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar el vehículo')
+    expect(field('color')).toHaveValue('azul')
+    expect(boton).toBeEnabled()
+
+    fireEvent.click(boton)
+    expect(onUpdate).toHaveBeenCalledTimes(2)
+    expect(boton).toBeDisabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await act(async () => reintento.resolve())
+    expect(boton).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Editar/ })).toBeInTheDocument()
   })
 
   it.each([
