@@ -2,9 +2,8 @@
 
 - En `/` se puede consultar el mapa sin cuenta. Desliza la hoja o pulsa su
   asa para abrir la lista y buscar una calle. Un marcador y su fila abren
-  la misma ficha. El aviso de bienvenida invita a consultar avisos de
-  aparcamiento en estas calles de la Macarena. Si lo cierras, el dispositivo
-  lo recuerda.
+  la misma ficha. Bajo «Más barrio, menos vueltas», la bienvenida indica:
+  «Consulta avisos de aparcamiento en tu barrio». Si la cierras, el dispositivo lo recuerda.
 - La portada carga las calles con `GET /api/calle/publico`, sin enviar
   un token. Sin token almacenado tampoco se verifica una sesión. El mapa
   no usa matrículas, propietarios, ocupación ni capacidad para mostrar

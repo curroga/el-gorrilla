@@ -21,7 +21,7 @@ status: current
 
 Registro, login, logout, protección de rutas privadas y página de perfil. La parte del servidor (JWT, roles, `/api/auth`) está en [auth del servidor](../../../../server/docs/features/auth/README.md) y en [security/auth.md del servidor](../../../../server/docs/security/auth.md).
 
-La pestaña **Mapa** abre `/` con o sin sesión. La portada «Calles de la Macarena» todavía no carga el mapa público. **Mis coches** y **Perfil** llevan a `/cars` y `/profile`; si falta la sesión, se pide entrar y se conserva la ruta solicitada.
+La pestaña **Mapa** abre `/` con o sin sesión. La portada «Calles de tu barrio» muestra el mapa público. **Mis coches** y **Perfil** llevan a `/cars` y `/profile`; si falta la sesión, se pide entrar y se conserva la ruta solicitada.
 
 La marca vuelve a la portada. Sin sesión, la cabecera ofrece «Entrar» y el menú añade «Crear cuenta». Con sesión, el menú muestra el usuario y «Salir»; solo los administradores ven «Gestionar calles» (`/calles`). El enlace no sustituye la autorización del servidor. [Menú › Tema](../../architecture/estilos-y-temas.md) está disponible para todos.
 

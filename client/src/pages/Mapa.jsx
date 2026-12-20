@@ -85,11 +85,11 @@ function Mapa() {
 
   return (
     <section className="portada" aria-labelledby="portada-titulo">
-      <h1 id="portada-titulo" className="solo-lector">Calles de la Macarena</h1>
+      <h1 id="portada-titulo" className="solo-lector">Calles de tu barrio</h1>
       {aviso && <aside className="portada-aviso" aria-label="Qué es El Gorrilla">
         <div>
-          <strong>Consulta avisos de aparcamiento</strong>
-          <p>En estas calles de la Macarena.</p>
+          <strong>Más barrio, menos vueltas</strong>
+          <p>Consulta avisos de aparcamiento en tu barrio.</p>
         </div>
         <button type="button" className="boton-icono" aria-label="Cerrar aviso" onClick={() => {
           setAviso(false)

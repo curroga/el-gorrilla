@@ -36,7 +36,7 @@ export default function HojaCalles({ calles, abierta, alternar, alElegir, contro
         </>
       )}
       <div id={id} hidden={!abierta} className="mapa-lista-contenido">
-        <h2>Calles de la Macarena</h2>
+        <h2>Calles de tu barrio</h2>
         <p>Ordenadas por probabilidad de encontrar sitio</p>
         <label htmlFor={`${id}-buscar`} className="solo-lector">Buscar calle</label>
         <input id={`${id}-buscar`} type="search" placeholder="Buscar calle"

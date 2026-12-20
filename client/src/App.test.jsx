@@ -86,14 +86,14 @@ describe('Rutas (S2)', () => {
 
   it('/ es el mapa público, sin sesión', () => {
     montar('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'Calles de la Macarena' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calles de tu barrio' })).toBeInTheDocument()
     expect(rutaActual()).toBe('/')
     expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
   })
 
   it('/ con sesión también es el mapa', () => {
     montar('/', { conSesion: true })
-    expect(screen.getByRole('heading', { level: 1, name: 'Calles de la Macarena' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calles de tu barrio' })).toBeInTheDocument()
   })
 
   it('/login muestra el formulario de entrar', () => {
@@ -273,7 +273,7 @@ describe('Rutas (S2)', () => {
     const filtro = (elemento) => getComputedStyle(elemento).filter || 'none'
 
     montar('/')
-    const mapa = screen.getByRole('region', { name: 'Mapa de la Macarena' })
+    const mapa = screen.getByRole('region', { name: 'Mapa de tu barrio' })
     const marcador = await within(mapa).findByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })
     const teselas = () => [...mapa.querySelectorAll('.leaflet-tile')]
     const [primera] = teselas()

@@ -45,7 +45,7 @@ function MarcadorCalle({ calle: { id, nombre, posicion, senal: { frase, estado }
 
 export default function MapaCalles({ calles, alElegir }) {
   return (
-    <section className="mapa-superficie" aria-label="Mapa de la Macarena">
+    <section className="mapa-superficie" aria-label="Mapa de tu barrio">
       <MapContainer center={CENTRO_MACARENA} zoom={15} zoomSnap={0.25} maxZoom={19} scrollWheelZoom={false}
         style={{ position: 'absolute', inset: 0 }}>
         <TileLayer
