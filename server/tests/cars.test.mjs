@@ -340,8 +340,9 @@ describe("car without owner (S3)", () => {
 // letters and digits with at least one digit, and is unique per owner.
 const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número.";
 const DUPLICADA_MSG = "Ya tienes un coche con esa matrícula.";
-const listPlates = async (auth) =>
-  (await api().get("/api/car").set("Authorization", auth).expect(200)).body.map((c) => c.matricula).sort();
+const legacyPlates = ["1234 ABC", "1234-ABC", "1234abc"];
+const listCars = async (auth) => (await api().get("/api/car").set("Authorization", auth).expect(200)).body;
+const listPlates = async (auth) => (await listCars(auth)).map((c) => c.matricula).sort();
 
 describe("plate format on POST /api/car (S4)", () => {
   it.each([
@@ -414,6 +415,32 @@ describe("plate uniqueness on POST /api/car (S5)", () => {
     expect(res.body).toBe("Coche creado en la BD");
     expect(await listPlates(ana)).toEqual(["1234ABC"]);
     expect(await listPlates(luis)).toEqual(["1234ABC"]);
+  });
+
+  it.each(legacyPlates)("rejects a same-owner legacy equivalent %j without changing the car list", async (matricula) => {
+    const { user, auth } = await loginAs();
+    await Cars.create({ ...carBody, matricula, owner: user._id });
+    const before = await listCars(auth);
+
+    const res = await api().post("/api/car").set("Authorization", auth).send({ ...carBody, modelo: "Polo" });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await listCars(auth)).toEqual(before);
+  });
+
+  it("lets another owner register a legacy equivalent", async () => {
+    const { user, auth: ana } = await loginAs({ username: "ana" });
+    const { auth: luis } = await loginAs({ username: "luis" });
+    await Cars.create({ ...carBody, matricula: "1234-abc", owner: user._id });
+    const before = await listCars(ana);
+
+    const res = await api().post("/api/car").set("Authorization", luis).send(carBody);
+
+    expect(res.status).toBe(201);
+    expect(res.body).toBe("Coche creado en la BD");
+    expect(await listPlates(luis)).toEqual(["1234ABC"]);
+    expect(await listCars(ana)).toEqual(before);
   });
 
   it("creates exactly one car when the same plate is sent concurrently", async () => {
@@ -505,6 +532,47 @@ describe("plate rules on PATCH /api/car/:carId (S4, S5)", () => {
     expect(res.status).toBe(409);
     expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
     expect(await listPlates(auth)).toEqual(["1234ABC", "9999ZZZ"]);
+  });
+
+  it.each(legacyPlates)("rejects another own car's legacy equivalent %j without changing either car", async (matricula) => {
+    const { user, auth } = await loginAs();
+    const car = await createOwn(auth, { ...carBody, matricula: "5555BBB" });
+    await Cars.create({ ...carBody, matricula, owner: user._id });
+    const before = await listCars(auth);
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ ...carBody, color: "azul" });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ errorMessage: DUPLICADA_MSG });
+    expect(await listCars(auth)).toEqual(before);
+  });
+
+  it("lets a car normalize its own legacy plate", async () => {
+    const { user, auth } = await loginAs();
+    const car = await Cars.create({ ...carBody, matricula: "1234-abc", owner: user._id });
+    const path = `/api/car/${car._id}`;
+
+    const res = await api().patch(path).set("Authorization", auth).send({ matricula: "1234ABC", color: "azul" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toBe("Coche actualizado");
+    const read = await api().get(path).set("Authorization", auth).expect(200);
+    expect(read.body).toMatchObject({ matricula: "1234ABC", color: "azul" });
+  });
+
+  it("lets the owner edit to another user's legacy equivalent", async () => {
+    const { auth: ana } = await loginAs({ username: "ana" });
+    const { user, auth: luis } = await loginAs({ username: "luis" });
+    const car = await createOwn(ana, { ...carBody, matricula: "5555BBB" });
+    await Cars.create({ ...carBody, matricula: "1234-abc", owner: user._id });
+    const before = await listCars(luis);
+
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", ana).send({ matricula: "1234ABC" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toBe("Coche actualizado");
+    expect(await listPlates(ana)).toEqual(["1234ABC"]);
+    expect(await listCars(luis)).toEqual(before);
   });
 
   it("lets only one of two concurrent edits take the same plate", async () => {

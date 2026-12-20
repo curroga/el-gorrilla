@@ -57,9 +57,9 @@ Editar el coche o repetir el aparcamiento en la misma calle conserva la fecha. C
 
 - Normalización al crear y al editar: mayúsculas, sin espacios ni guiones (`"1234 bcd"` y `"1234-bcd"` → `"1234BCD"`). Admite matrículas antiguas y extranjeras.
 - Formato tras normalizar: `^(?=.*[0-9])[A-Z0-9]{4,10}$`. Si no cumple → `400 {"errorMessage":"La matrícula debe tener de 4 a 10 letras y números, con al menos un número."}` y no se guarda nada. Vacía o ausente sigue respondiendo `400 "La matrícula es obligatoria"`.
-- Única por dueño, comparando ya normalizada: si el usuario tiene otro coche con esa matrícula → `409 {"errorMessage":"Ya tienes un coche con esa matrícula."}`. Dos usuarios pueden registrar la misma (coche compartido). Editar un coche con su propia matrícula actual es válido.
+- Única por dueño: al crear o editar, se compara también con las matrículas antiguas de ese dueño usando la misma normalización (`"1234 ABC"` y `"1234ABC"` son equivalentes). Si otro coche del dueño tiene una matrícula equivalente → `409 {"errorMessage":"Ya tienes un coche con esa matrícula."}`. Dos usuarios pueden registrar la misma (coche compartido). El coche que se edita no se compara consigo mismo.
 - Altas o ediciones simultáneas: índice único `{ owner: 1, matricula: 1 }` con `partialFilterExpression: { matriculaNormalizada: true }`; el error `E11000` se responde con el mismo `409` (tests "creates exactly one car when the same plate is sent concurrently" y "lets only one of two concurrent edits take the same plate").
-- Los datos guardados no se migran. Un coche anterior con matrícula fuera de formato puede editar el resto de campos si no envía `matricula`. Antes de escribir, la ruta busca también entre esos coches propios (`Cars.exists({ owner, matricula })`), así que un duplicado exacto ya guardado da `409`; uno guardado sin normalizar (p. ej. `"1234 abc"`) no se detecta.
+- Los datos guardados no se migran. Las matrículas antiguas se normalizan solo para compararlas. Un coche anterior con matrícula fuera de formato puede editar el resto de campos si no envía `matricula`.
 - En `PATCH`, el orden es `404` (coche inexistente o ajeno) antes que `400` o `409`.
 
 ## Validación (400)
