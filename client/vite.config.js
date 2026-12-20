@@ -7,6 +7,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    // si el 3000 está ocupado, fallar en vez de cambiar de puerto: el servidor
+    // solo acepta el origen http://localhost:3000 (ORIGIN) y todo fallaría por CORS
+    strictPort: true,
     open: true
   },
   build: {

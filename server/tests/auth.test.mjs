@@ -74,6 +74,22 @@ describe("POST /api/auth/signup", () => {
     }
   );
 
+  it.each(["ana@ejemplo.online", "ana@museo.museum"])(
+    "accepts %s with a top-level domain longer than 4 letters (S2)",
+    async (email) => {
+      const res = await signup({ ...validUser, email });
+      expect(res.status).toBe(201);
+      expect(await User.countDocuments({ email })).toBe(1);
+    }
+  );
+
+  it.each(["ana@ejemplo.c", "ana@ejemplo"])("still rejects %s (S2)", async (email) => {
+    const res = await signup({ ...validUser, email });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: "Debe escribir el email correctamente" });
+    expect(await User.countDocuments()).toBe(0);
+  });
+
   it("rejects a malformed email", async () => {
     const res = await signup({ ...validUser, email: "not-an-email" });
     expect(res.status).toBe(400);
@@ -115,6 +131,23 @@ describe("POST /api/auth/login", () => {
       .send({ username: "maria", password: VALID_PASSWORD });
     expect(res.status).toBe(200);
     expect(typeof res.body.authToken).toBe("string");
+  });
+
+  it.each([" maria", "maria ", "  maria  "])(
+    "trims the username %j like the model before looking it up (S1)",
+    async (username) => {
+      await signup(validUser);
+      const res = await api().post("/api/auth/login").send({ username, password: VALID_PASSWORD });
+      expect(res.status).toBe(200);
+      expect(typeof res.body.authToken).toBe("string");
+    }
+  );
+
+  it("still answers 401 for a blank username after trimming (S1)", async () => {
+    await signup(validUser);
+    const res = await api().post("/api/auth/login").send({ username: "   ", password: VALID_PASSWORD });
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ errorMessage: "Credenciales no validas" });
   });
 
   it("requires username and password", async () => {

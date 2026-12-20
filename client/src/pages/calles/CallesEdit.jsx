@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useContext, useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { AuthContext } from '../../context/auth.context'
 import { getCallesDetailsService, updateCallesService } from '../../services/calles.service'
 import MapWithDrag from '../../components/maps/MapWithDrag'
 import '../../styles/calles.css'
@@ -7,15 +8,17 @@ import '../../styles/calles.css'
 function CallesEdit() {
   const { calleId } = useParams()
   const navigate = useNavigate()
+  const { isAdminIn } = useContext(AuthContext)
 
   const [nameInput, setNameInput] = useState('')
   const [numAparcamientosInput, setNumAparcamientosInput] = useState(0)
   const [ocupadosExternosInput, setOcupadosExternosInput] = useState(0)
   const [isFetching, setIsFetching] = useState(true)
   const [coordinates, setCoordinates] = useState([0, 0])
+  const [errorMessage, setErrorMessage] = useState(null)
 
   useEffect(() => {
-    getData()
+    if (isAdminIn) getData()
   }, [])
 
   async function getData() {
@@ -34,6 +37,7 @@ function CallesEdit() {
 
   async function handleUpdate(event) {
     event.preventDefault()
+    setErrorMessage(null)
     try {
       await updateCallesService(calleId, {
         name: nameInput,
@@ -42,9 +46,20 @@ function CallesEdit() {
         positionMarker: coordinates
       })
       navigate(`/calles/${calleId}/details`)
-    } catch {
-      navigate('/error')
+    } catch (error) {
+      const status = error.response?.status
+      if (status === 400) {
+        setErrorMessage(error.response.data?.errorMessage || 'No se pudo guardar la calle. Revisa los datos.')
+      } else if (status === 403) {
+        navigate(`/calles/${calleId}/details`)
+      } else {
+        navigate('/error')
+      }
     }
+  }
+
+  if (!isAdminIn) {
+    return <Navigate to={`/calles/${calleId}/details`} replace />
   }
 
   if (isFetching) {
@@ -81,6 +96,7 @@ function CallesEdit() {
             <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates} />
           </section>
         </div>
+        {errorMessage && <p className="calles-aviso" role="alert">{errorMessage}</p>}
         <div className="calles-acciones">
           <button type="submit" className="calles-boton principal">Editar Calle</button>
         </div>

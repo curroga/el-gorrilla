@@ -36,7 +36,7 @@ No es configuración, pero afecta al comportamiento: el token de sesión se guar
 | Puerto de la API | `baseURL` por defecto `http://localhost:5005/api` (`src/services/config.service.js`) | `PORT` por defecto `5005` (`server/server.js`) | Coinciden: cliente y servidor funcionan juntos en local sin definir `VITE_SERVER_URL`. |
 | Origen permitido por CORS | la SPA se sirve en `http://localhost:3000` (`vite.config.js:server.port`) | `ORIGIN` por defecto `http://localhost:3000` (`server/config/index.js:FRONTEND_URL`) | Coinciden. |
 
-> Inferred: `vite.config.js` no fija `server.strictPort`, así que si el puerto 3000 está ocupado Vite arranca en otro puerto y el servidor rechazará las peticiones por CORS mientras `ORIGIN` siga en `http://localhost:3000`.
+`vite.config.js` fija `server.strictPort: true`: si el puerto 3000 está ocupado, `npm run dev` se detiene con «Port 3000 is already in use» en vez de arrancar en otro puerto que el servidor rechazaría por CORS (`ORIGIN` es `http://localhost:3000`). Libera el puerto o cambia `server.port` y `ORIGIN` a la vez.
 
 - `CLAUDE.md` («Environment Setup») menciona `REACT_APP_SERVER_URL`, que el código ya no lee.
 
