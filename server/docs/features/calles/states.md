@@ -33,8 +33,8 @@ stateDiagram-v2
     Completa --> Sobreocupada: aparcar coche nuevo
     Completa --> ConPlazasLibres: liberar / borrar coche / limpiar fantasma
     ConPlazasLibres --> Completa: PATCH numAparcamientos u ocupadosExternos
-    Completa --> Sobreocupada: PATCH reduce numAparcamientos o sube ocupadosExternos
-    ConPlazasLibres --> Sobreocupada: PATCH reduce numAparcamientos o sube ocupadosExternos
+    Completa --> Sobreocupada: PATCH reduce numAparcamientos [externos <= plazas]
+    ConPlazasLibres --> Sobreocupada: PATCH reduce numAparcamientos [externos <= plazas]
     Sobreocupada --> Completa: liberar / PATCH
     Sobreocupada --> ConPlazasLibres: PATCH amplía capacidad
     Sobreocupada --> Sobreocupada: aparcar coche nuevo
@@ -45,16 +45,16 @@ stateDiagram-v2
 
 | Desde | Hasta | Disparador | Guarda | Código |
 |---|---|---|---|---|
-| — | ConPlazasLibres / Completa | Admin crea la calle | `numAparcamientos` entero `>= 0`; `coches` vacío y sin `ocupadosExternos` | `routes/calle.routes.js:POST /` |
+| — | ConPlazasLibres / Completa | Admin crea la calle | `numAparcamientos` entero `>= 0`; `coches` vacío; `ocupadosExternos` opcional, entero `>= 0` y `<= numAparcamientos` (si no, `400` sin guardar) | `routes/calle.routes.js:POST /` |
 | ConPlazasLibres | ConPlazasLibres / Completa | Aparcar un coche nuevo | Ninguna sobre la cuenta | `routes/calle.routes.js:POST /:calleId/coches/:cocheId` |
 | Completa / Sobreocupada | Sobreocupada | Aparcar un coche nuevo | Ninguna sobre la cuenta: `200` (test "parks on a full street and the count shows it over capacity") | mismo handler |
 | cualquiera | (sin cambio) | Aparcar un coche que ya está en la calle | `$addToSet`: `200` sin cambios y sin evento (test "parking a car already on a full street is a no-op, not a 409") | mismo handler |
 | Completa / Sobreocupada | menos ocupada | Liberar un coche, moverlo a otra calle, borrarlo o quitar un fantasma | — | `DELETE /:calleId/coches/:cocheId`; `updateMany` con `$pull` al mover; `routes/cars.routes.js:DELETE /:carId`; `scripts/clean-phantom-cars.js:removePhantoms` |
-| cualquiera | cualquiera | Admin edita `numAparcamientos` u `ocupadosExternos` | Solo validación de formato (entero `>= 0`); **no** se compara con la ocupación | `routes/calle.routes.js:PATCH /:calleId` |
+| cualquiera | cualquiera | Admin edita `numAparcamientos` u `ocupadosExternos` | Formato (entero `>= 0`) y `ocupadosExternos <= numAparcamientos` con los valores resultantes (si no, `400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."` sin cambios). Los coches de la app **no** se comparan: puede llevar a Sobreocupada | `routes/calle.routes.js:PATCH /:calleId` |
 | cualquiera | fin | Admin borra la calle | Sin entradas en `coches`; `ocupadosExternos` no impide borrar. Con entradas responde `409` sin cambios | `routes/calle.routes.js:DELETE /:calleId` |
 
 ## Hallazgos
 
-- `F-CALLES-3` (ver [README](README.md#hallazgos)): Sobreocupada es alcanzable por `PATCH` y al aparcar; la respuesta oculta el exceso con `numLibres = 0`. La disponibilidad que verá el usuario saldrá de los eventos, no de esta cuenta ([ADR 0004](../../adr/0004-avisos-como-eventos.md)).
+- `F-CALLES-3` (ver [README](README.md#hallazgos)): Sobreocupada es alcanzable al aparcar y por `PATCH` cuando los coches de la app superan las plazas (los externos solos ya no pueden); la respuesta oculta el exceso con `numLibres = 0`. La disponibilidad que verá el usuario saldrá de los eventos, no de esta cuenta ([ADR 0004](../../adr/0004-avisos-como-eventos.md)).
 - Una calle con coches fantasma (ids de coches borrados antes de que el borrado los sacara de las calles) cuenta esas plazas como ocupadas hasta que se ejecuta el script; ver [aparcamiento](../aparcamiento/states.md).
 - Ids de coche duplicados en `coches` (datos antiguos) cuentan dos veces en `numOcupados`, porque el virtual usa `coches.length`. `$addToSet` evita duplicados nuevos; el borrado de un coche quita todas sus copias (test "unparks the car from every street, including duplicates").

@@ -1025,3 +1025,212 @@ describe("authentication after account deletion", () => {
     expect(res.body).toEqual({ errorMessage: "Token no valido o no hay token" });
   });
 });
+
+// S6 #16 y S7 #18: los ocupados por coches de fuera de la app no superan las plazas.
+describe("ocupadosExternos no puede superar las plazas (S6, S7)", () => {
+  const EXCESO_MSG = "Los ocupados por coches de fuera de la app no pueden superar las plazas totales.";
+  const FORMATO_MSG = "ocupadosExternos debe ser un número entero mayor o igual que 0";
+  const raw = (id) => Calles.collection.findOne({ _id: id });
+
+  it.each([[10], ["10"]])("PATCH accepts ocupadosExternos %j equal to the spaces", async (value) => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle();
+
+    await api().patch(`/api/calle/${calle._id}`).set("Authorization", auth).send({ ocupadosExternos: value })
+      .expect(200, '"todo bien, documento actualizado"');
+
+    expect(await raw(calle._id)).toMatchObject({ numAparcamientos: 10, ocupadosExternos: 10 });
+  });
+
+  it.each([
+    ["raising ocupadosExternos to spaces + 1", {}, { ocupadosExternos: 11 }],
+    ["raising ocupadosExternos above the stored spaces as text", { ocupadosExternos: 2 }, { name: "Alcalá", ocupadosExternos: "11" }],
+    ["reducing numAparcamientos below the stored ocupadosExternos", { ocupadosExternos: 5 }, { name: "Alcalá", numAparcamientos: 4 }],
+    ["reducing numAparcamientos as text below the stored ocupadosExternos", { ocupadosExternos: 5 }, { numAparcamientos: "4" }],
+    ["sending both with ocupadosExternos above numAparcamientos", {}, { numAparcamientos: 3, ocupadosExternos: 4 }],
+  ])("PATCH rejects %s with 400 and leaves the street unchanged", async (_case, stored, body) => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle(stored);
+    const before = await raw(calle._id);
+
+    const res = await api().patch(`/api/calle/${calle._id}`).set("Authorization", auth).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: EXCESO_MSG });
+    expect(await raw(calle._id)).toEqual(before);
+  });
+
+  it("PATCH compares the resulting values: lowering both together is accepted", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle({ ocupadosExternos: 5 });
+
+    await api().patch(`/api/calle/${calle._id}`).set("Authorization", auth).send({ numAparcamientos: 3, ocupadosExternos: 3 })
+      .expect(200, '"todo bien, documento actualizado"');
+
+    expect(await raw(calle._id)).toMatchObject({ numAparcamientos: 3, ocupadosExternos: 3 });
+  });
+
+  it("PATCH applies the rule to a legacy street that only stores numOcupados", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const { insertedId } = await Calles.collection.insertOne({ name: "Legacy", numAparcamientos: 4, numOcupados: 3, coches: [] });
+    const before = await raw(insertedId);
+
+    const res = await api().patch(`/api/calle/${insertedId}`).set("Authorization", auth).send({ numAparcamientos: 2 });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: EXCESO_MSG });
+    expect(await raw(insertedId)).toEqual(before);
+
+    await api().patch(`/api/calle/${insertedId}`).set("Authorization", auth).send({ numAparcamientos: 3 })
+      .expect(200, '"todo bien, documento actualizado"');
+    const details = await api().get(`/api/calle/${insertedId}`).set("Authorization", auth).expect(200);
+    expect(details.body).toMatchObject({ numAparcamientos: 3, ocupadosExternos: 3, numOcupados: 3, numLibres: 0 });
+  });
+
+  it("PATCH never counts app cars: a street over capacity with app cars can still be edited", async () => {
+    const { user, auth } = await loginAs({ role: "admin" });
+    const cars = await Cars.create([
+      { modelo: "Ibiza", matricula: "1234ABC", owner: user._id },
+      { modelo: "León", matricula: "5678DEF", owner: user._id },
+    ]);
+    const calle = await createCalle({ numAparcamientos: 2, coches: cars.map((c) => c._id) });
+
+    await api().patch(`/api/calle/${calle._id}`).set("Authorization", auth).send({ numAparcamientos: 1, ocupadosExternos: 1 })
+      .expect(200, '"todo bien, documento actualizado"');
+
+    const details = await api().get(`/api/calle/${calle._id}`).set("Authorization", auth).expect(200);
+    expect(details.body).toMatchObject({ numAparcamientos: 1, ocupadosExternos: 1, numOcupados: 3, numLibres: 0 });
+  });
+
+  it("two concurrent PATCHes that are valid alone never leave ocupadosExternos above the spaces", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle({ ocupadosExternos: 0 });
+    const path = `/api/calle/${calle._id}`;
+
+    const results = await Promise.all([
+      api().patch(path).set("Authorization", auth).send({ ocupadosExternos: 8 }),
+      api().patch(path).set("Authorization", auth).send({ numAparcamientos: 5 }),
+    ]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(results.find((r) => r.status === 400).body).toEqual({ errorMessage: EXCESO_MSG });
+    const stored = await raw(calle._id);
+    expect(stored.ocupadosExternos).toBeLessThanOrEqual(stored.numAparcamientos);
+  });
+
+  it("PATCH still answers 404 for an unknown street when ocupadosExternos is above the spaces it would have", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const res = await api().patch(`/api/calle/${unknownId()}`).set("Authorization", auth).send({ numAparcamientos: 1, ocupadosExternos: 2 });
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Calle no encontrada");
+    expect(await Calles.countDocuments()).toBe(0);
+  });
+
+  it("PATCH with an invalid numAparcamientos still answers the model message", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    const calle = await createCalle({ ocupadosExternos: 2 });
+    const before = await raw(calle._id);
+
+    const res = await api().patch(`/api/calle/${calle._id}`).set("Authorization", auth).send({ numAparcamientos: -1 });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: "El número de aparcamientos debe ser un número entero mayor o igual que 0" });
+    expect(await raw(calle._id)).toEqual(before);
+  });
+
+  it.each([[3, 3], ["3", 3], [0, 0], [10, 10], ["10", 10]])("POST accepts ocupadosExternos %j and stores %j", async (value, expected) => {
+    const { auth } = await loginAs({ role: "admin" });
+
+    await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, ocupadosExternos: value })
+      .expect(201, '"todo bien, creada la calle en la DB"');
+
+    const stored = await Calles.collection.findOne({});
+    expect(stored).toMatchObject({ name: "Gran Vía", numAparcamientos: 10, ocupadosExternos: expected });
+    const details = await api().get(`/api/calle/${stored._id}`).set("Authorization", auth).expect(200);
+    expect(details.body).toMatchObject({ ocupadosExternos: expected, numOcupados: expected, numLibres: 10 - expected });
+  });
+
+  it("POST compares with a numAparcamientos sent as text", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+    await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, numAparcamientos: "7", ocupadosExternos: "7" })
+      .expect(201);
+    const res = await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, name: "Alcalá", numAparcamientos: "7", ocupadosExternos: "8" });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: EXCESO_MSG });
+    expect((await Calles.find()).map((c) => c.name)).toEqual(["Gran Vía"]);
+  });
+
+  it.each([[-1], ["abc"], [1.5], [""], [null], [" "], [true], [[3]], ["1e1"]])("POST rejects ocupadosExternos %j with 400 and stores nothing", async (value) => {
+    const { auth } = await loginAs({ role: "admin" });
+
+    const res = await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, ocupadosExternos: value });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: FORMATO_MSG });
+    expect(await Calles.countDocuments()).toBe(0);
+  });
+
+  it.each([[11], ["11"]])("POST rejects ocupadosExternos %j above the spaces with 400 and stores nothing", async (value) => {
+    const { auth } = await loginAs({ role: "admin" });
+
+    const res = await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, ocupadosExternos: value });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: EXCESO_MSG });
+    expect(await Calles.countDocuments()).toBe(0);
+  });
+
+  it("POST without ocupadosExternos stores the street without the field", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+
+    await api().post("/api/calle").set("Authorization", auth).send(newCalleBody).expect(201, '"todo bien, creada la calle en la DB"');
+
+    const stored = await Calles.collection.findOne({});
+    expect(stored).not.toHaveProperty("ocupadosExternos");
+    expect(stored).toMatchObject({ name: "Gran Vía", numAparcamientos: 10, coches: [], positionMarker: [40.42, -3.7] });
+  });
+
+  it("POST with an invalid numAparcamientos and a valid ocupadosExternos answers the model message", async () => {
+    const { auth } = await loginAs({ role: "admin" });
+
+    const res = await api().post("/api/calle").set("Authorization", auth).send({ ...newCalleBody, numAparcamientos: -1, ocupadosExternos: 2 });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ errorMessage: "El número de aparcamientos debe ser un número entero mayor o igual que 0" });
+    expect(await Calles.countDocuments()).toBe(0);
+  });
+});
+
+// S8 #19: la respuesta de GET /favoritos no cambia al quitar el populate sin uso.
+describe("GET /api/calle/favoritos response (S8)", () => {
+  it("returns exactly the favorite streets, ignoring dangling ids and other streets", async () => {
+    const { user, auth } = await loginAs();
+    const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", color: "Rojo", owner: user._id });
+    const fav = await createCalle({ ocupadosExternos: 2, coches: [car._id] });
+    await createCalle({ name: "Otra" });
+    await User.updateOne({ _id: user._id }, { $set: { favoritos: [fav._id, new mongoose.Types.ObjectId()] } });
+
+    const res = await api().get("/api/calle/favoritos").set("Authorization", auth);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([{
+      _id: String(fav._id),
+      name: "Gran Vía",
+      numAparcamientos: 10,
+      ocupadosExternos: 2,
+      positionMarker: [40.42, -3.7],
+      coches: [{
+        _id: String(car._id), owner: String(user._id), modelo: "Ibiza", color: "Rojo", matricula: "1234ABC",
+        createdAt: car.createdAt.toISOString(), updatedAt: car.updatedAt.toISOString(), __v: 0,
+      }],
+      __v: 0,
+      numOcupados: 3,
+      numLibres: 7,
+    }]);
+  });
+
+  it("returns an empty list when the user has no favorites", async () => {
+    const { auth } = await loginAs();
+    await createCalle();
+    await api().get("/api/calle/favoritos").set("Authorization", auth).expect(200, []);
+  });
+});

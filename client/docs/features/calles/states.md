@@ -43,7 +43,7 @@ En Desconocido el botón no se pinta (`isLoggedIn && isFavorite !== null`); en G
 
 ## Asistente de alta (`AddCalles`)
 
-Estado: `currentStep` (1 | 2) e `isSubmitting` en `src/components/calles/AddCalles.jsx`.
+Estado: `currentStep` (1 | 2), `isSubmitting` y `errorMessage` (aviso del `400` del servidor) en `src/components/calles/AddCalles.jsx`.
 
 ```mermaid
 stateDiagram-v2
@@ -62,7 +62,7 @@ stateDiagram-v2
 | Paso2 | Paso1 | «Anterior» | — | `prevStep` |
 | Paso2 | Enviando | envío del formulario | misma guarda que en el paso 1; si falla, `alert` y sigue en Paso2 | `handleSubmit` |
 | Enviando | Paso1 | `POST /calle` 2xx | — | `handleSubmit` (reinicia campos, `setCurrentStep(1)`) |
-| Enviando | Paso2 | error | — | `handleSubmit` (`alert`, `isSubmitting = false`) |
+| Enviando | Paso2 | error | `400` con `errorMessage`: aviso en el formulario (`role="alert"`), datos conservados; otro error: `alert` | `handleSubmit` (`isSubmitting = false`; el aviso se borra al volver a enviar) |
 
 ## Hallazgos
 

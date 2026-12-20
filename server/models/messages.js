@@ -2,6 +2,10 @@
 
 const NUM_APARCAMIENTOS_MSG = "El número de aparcamientos debe ser un número entero mayor o igual que 0"
 
+// Calles: ajuste del admin (ocupadosExternos)
+const OCUPADOS_EXTERNOS_MSG = "ocupadosExternos debe ser un número entero mayor o igual que 0"
+const EXTERNOS_SUPERAN_PLAZAS_MSG = "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."
+
 // Eventos (avisos de vecinos)
 const TIPO_EVENTO_MSG = "El tipo de evento no es válido"
 const TIPO_EVENTO_VECINO_MSG = "El tipo de evento debe ser huecos_vistos, habia_sitio o no_habia_sitio"
@@ -21,6 +25,8 @@ const CUSTOM_CAST_MESSAGES = new Set([NUM_APARCAMIENTOS_MSG, VALOR_EVENTO_MSG])
 
 module.exports = {
   NUM_APARCAMIENTOS_MSG,
+  OCUPADOS_EXTERNOS_MSG,
+  EXTERNOS_SUPERAN_PLAZAS_MSG,
   TIPO_EVENTO_MSG,
   TIPO_EVENTO_VECINO_MSG,
   VALOR_REQUERIDO_MSG,
