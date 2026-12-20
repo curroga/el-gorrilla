@@ -86,8 +86,11 @@ it('S2/S6/S13: abre la misma ficha desde el marcador, muestra su histórico y vu
   const marcador = await within(mapa).findByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })
   fireEvent.click(marcador)
   expect(screen.getByRole('heading', { name: 'Calle Feria' })).toHaveFocus()
-  expect(screen.getByText('Avisado por un vecino · 0 min')).toBeVisible()
-  expect(screen.getByText('Normalmente hay sitio a esta hora · basado en 12 llegadas')).toBeVisible()
+  const ficha = within(screen.getByRole('region', { name: 'Calle Feria' }))
+  expect(ficha.getByText('Hueco avisado ahora mismo')).toBeVisible()
+  expect(ficha.queryByText(/0 min/)).not.toBeInTheDocument()
+  expect(ficha.getByText('Avisado por un vecino')).toBeVisible()
+  expect(ficha.getByText('Normalmente hay sitio a esta hora · basado en 12 llegadas')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Aparcar aquí' }))
   const cuenta = screen.getByRole('dialog', { name: 'Para avisar de que aparcas necesitas una cuenta' })
   expect(within(cuenta).getByRole('button', { name: 'Crear cuenta' })).toBeVisible()
@@ -99,10 +102,29 @@ it('S2/S6/S13: abre la misma ficha desde el marcador, muestra su histórico y vu
   expect(screen.getByRole('list', { name: 'Calles por disponibilidad' })).toBeVisible()
 })
 
-it('S13: la hoja se puede deslizar y buscar calles; cerrar el aviso se recuerda', async () => {
+it.each([
+  ['varios', 'Un vecino vio varios huecos ahora mismo'],
+  ['pocos', 'Un vecino vio 1-2 huecos ahora mismo'],
+  ['ninguno', 'Un vecino no vio huecos ahora mismo']
+])('demo S3: el aviso «%s» muestra el tiempo una vez y conserva su fuente', async (valor, frase) => {
+  publico.mockResolvedValue({ data: [{ ...feria, disponibilidad: vistos(valor, 0) }] })
+  montar()
+  await abrirFeria()
+  const ficha = within(screen.getByRole('region', { name: 'Calle Feria' }))
+  expect(ficha.getByText(frase)).toBeVisible()
+  expect(ficha.queryByText(/0 min/)).not.toBeInTheDocument()
+  expect(ficha.getByText('Respuesta de un vecino al aparcar')).toBeVisible()
+  expect(ficha.getByRole('region', { name: '¿Fuiste?' })).toBeVisible()
+})
+
+it('demo S2 / S13: la bienvenida orienta y se puede cerrar; la hoja se puede deslizar y buscar', async () => {
   publico.mockResolvedValue({ data: [feria, sinDatos] })
   const { unmount } = montar()
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+  const aviso = screen.getByRole('complementary', { name: 'Qué es El Gorrilla' })
+  expect(within(aviso).getByText('Consulta avisos de aparcamiento')).toBeVisible()
+  expect(within(aviso).getByText('En estas calles de la Macarena.')).toBeVisible()
+  fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
+  expect(aviso).not.toBeInTheDocument()
   const asa = await screen.findByRole('button', { name: 'Ver calles' })
   fireEvent.touchStart(asa, { touches: [{ clientY: 400 }] })
   fireEvent.touchEnd(asa, { changedTouches: [{ clientY: 335 }] })
@@ -192,7 +214,7 @@ it('S2/S5: un rechazo no registra, no pregunta ni refresca y permite confirmar d
   expect(await screen.findByText('Aparcamiento registrado.')).toBeVisible()
   expect(await screen.findByText('Normalmente hay sitio a esta hora')).toBeVisible()
   expect(screen.getByText('Histórico de esta franja · basado en 12 llegadas')).toBeVisible()
-  expect(screen.queryByText('Hueco avisado hace 0 min')).not.toBeInTheDocument()
+  expect(screen.queryByText('Hueco avisado ahora mismo')).not.toBeInTheDocument()
   expect(postPrivado.mock.calls).toEqual([
     ['/calle/feria/coches/ibiza'], ['/calle/feria/coches/ibiza']
   ])
@@ -588,8 +610,11 @@ it.each([[4, minuto], [9, 6 * minuto]])(
     await abrirFeria()
     fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
     await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText(`Avisado por un vecino · ${minutos} min`)).toBeVisible()
-    expect(screen.getByText('Respuesta registrada.')).toBeVisible()
+    const ficha = within(screen.getByRole('region', { name: 'Calle Feria' }))
+    expect(await ficha.findByText(`Hueco avisado hace ${minutos} min`)).toBeVisible()
+    expect(ficha.getAllByText(new RegExp(`${minutos} min`))).toHaveLength(1)
+    expect(ficha.getByText('Avisado por un vecino')).toBeVisible()
+    expect(ficha.getByText('Respuesta registrada.')).toBeVisible()
     expect(screen.queryByRole('button', { name: /había sitio/i })).not.toBeInTheDocument()
     expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }]])
   }

@@ -46,10 +46,10 @@ export default function FichaCalle({
       </button>
       <p className="mapa-barrio">Macarena</p>
       <h2 id="ficha" ref={titulo} tabIndex={-1}>{nombre}</h2>
-      <p className={`mapa-estado-ficha mapa-estado-${senal.estado}`}><SimboloEstado estado={senal.estado} />{senal.frase}</p>
+      <p className={`mapa-estado-ficha mapa-estado-${senal.estado}`}><SimboloEstado estado={senal.estado} />{senal.fraseFicha ?? senal.frase}</p>
       <h3>De dónde sale el dato</h3>
       <ul className="mapa-fuentes">
-        <li>{senal.fuente}</li>
+        <li>{senal.fuenteFicha ?? senal.fuente}</li>
         {historico && senal.fuente !== historico.fuente && <li>{historico.ficha}</li>}
       </ul>
       <p role="status">{confirmado ? 'Aparcamiento registrado.' : ''}</p>

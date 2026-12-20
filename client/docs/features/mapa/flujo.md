@@ -2,7 +2,9 @@
 
 - En `/` se puede consultar el mapa sin cuenta. Desliza la hoja o pulsa su
   asa para abrir la lista y buscar una calle. Un marcador y su fila abren
-  la misma ficha. Cerrar el aviso de bienvenida se recuerda en el dispositivo.
+  la misma ficha. El aviso de bienvenida invita a consultar avisos de
+  aparcamiento en estas calles de la Macarena. Si lo cierras, el dispositivo
+  lo recuerda.
 - La portada carga las calles con `GET /api/calle/publico`, sin enviar
   un token. Sin token almacenado tampoco se verifica una sesión. El mapa
   no usa matrículas, propietarios, ocupación ni capacidad para mostrar
@@ -11,8 +13,11 @@
   favorable/intermedio/difícil, aviso reciente de que no había sitio y
   calles sin datos. El servidor decide niveles, minutos y categoría:
   el cliente no estima plazas libres ni calcula probabilidades.
-  La ficha conserva el histórico de la franja, si existe, aun con un aviso
-  más reciente. Las llegadas son la muestra histórica, no plazas.
+  En la ficha, la edad del aviso solo aparece en el resumen: «ahora mismo»
+  cuando el servidor indica 0 minutos, y «hace N min» en los demás avisos.
+  La ficha identifica la fuente y conserva el histórico de la franja, si
+  existe. Un aviso no garantiza que quede sitio; las llegadas son la muestra
+  histórica, no plazas.
 - **Aparcar aquí** abre el panel de cuenta para visitantes. Entrar o crear
   una cuenta devuelve a la ficha (`/?calle=<id>#ficha`) con el selector
   abierto. El selector solo lista los coches propios (`GET /api/car`).
