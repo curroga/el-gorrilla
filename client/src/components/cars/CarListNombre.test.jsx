@@ -4,12 +4,14 @@ import { render } from '../../test/utils'
 import CarListNombre from './CarListNombre'
 import { mockCars } from '../../test/mocks/handlers'
 
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
+
 // Mock react-router-dom
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom')
   return {
     ...actual,
-    useNavigate: () => vi.fn()
+    useNavigate: () => navigate
   }
 })
 
@@ -146,7 +148,23 @@ describe('CarListNombre', () => {
 
     await waitFor(() => {
       expect(deleteCochesEnCallesService).toHaveBeenCalledWith('calle123', 'car1')
+      expect(defaultProps.actualizar).toHaveBeenCalledExactlyOnceWith()
     })
+  })
+
+  it('does not refresh and still navigates to the error page when withdrawal fails', async () => {
+    getAllCarsService.mockResolvedValue({ data: mockCars })
+    deleteCochesEnCallesService.mockRejectedValueOnce(new Error('Network Error'))
+    const actualizarTrasRetirada = vi.fn()
+    render(<CarListNombre {...defaultProps} actualizarTrasRetirada={actualizarTrasRetirada} cochesAparcados={[mockCars[0]]} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /Retirar/ }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith('/error'))
+    expect(deleteCochesEnCallesService).toHaveBeenCalledExactlyOnceWith('calle123', 'car1')
+    expect(defaultProps.actualizar).not.toHaveBeenCalled()
+    expect(actualizarTrasRetirada).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Retirar/ })).toBeEnabled()
   })
 
   it('calls actualizar callback after parking a car', async () => {
