@@ -51,7 +51,7 @@ stateDiagram-v2
 | cualquiera | (sin cambio) | Aparcar un coche que ya está en la calle | `$addToSet`: `200` sin cambios y sin evento (test "parking a car already on a full street is a no-op, not a 409") | mismo handler |
 | Completa / Sobreocupada | menos ocupada | Liberar un coche, moverlo a otra calle, borrarlo o quitar un fantasma | — | `DELETE /:calleId/coches/:cocheId`; `updateMany` con `$pull` al mover; `routes/cars.routes.js:DELETE /:carId`; `scripts/clean-phantom-cars.js:removePhantoms` |
 | cualquiera | cualquiera | Admin edita `numAparcamientos` u `ocupadosExternos` | Formato (entero `>= 0`) y `ocupadosExternos <= numAparcamientos` con los valores resultantes (si no, `400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."` sin cambios). Los coches de la app **no** se comparan: puede llevar a Sobreocupada | `routes/calle.routes.js:PATCH /:calleId` |
-| cualquiera | fin | Admin borra la calle | Sin entradas en `coches`; `ocupadosExternos` no impide borrar. Con entradas responde `409` sin cambios | `routes/calle.routes.js:DELETE /:calleId` |
+| cualquiera | fin | Admin borra la calle | Sin referencias en `coches` a coches existentes; ni las referencias huérfanas ni `ocupadosExternos` impiden borrar. Si algún coche existe, responde `409` sin cambios | `routes/calle.routes.js:DELETE /:calleId` |
 
 ## Hallazgos
 

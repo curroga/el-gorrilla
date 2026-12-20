@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { carFormError } from '../../utils/carValidation'
 import { IconoAlerta, IconoCheck, IconoCoche } from '../iconos'
 import { AYUDA_MATRICULA } from './matricula'
@@ -9,19 +9,28 @@ function FormEdit({ item, onUpdate, cancelar }) {
   const [matricula, setMatricula] = useState(item.matricula)
   const [color, setColor] = useState(item.color ?? '')
   const [errorMessage, setErrorMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitting = useRef(false)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (submitting.current) return
     const newCar = { modelo, matricula, color }
     const formError = carFormError(newCar)
     setErrorMessage(formError)
     if (formError) return
+
+    submitting.current = true
+    setIsSubmitting(true)
     try {
       await onUpdate(item._id, newCar)
       cancelar()
     } catch (error) {
       // 400/409 del servidor (p. ej. matrícula no válida o repetida): se sigue editando
       setErrorMessage(error.response?.data?.errorMessage || 'No se pudo guardar el vehículo')
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -48,7 +57,7 @@ function FormEdit({ item, onUpdate, cancelar }) {
         <p className="formulario-error" role="alert"><IconoAlerta tamano={20} /> {errorMessage}</p>
       )}
       <div className="coches-acciones">
-        <button type="submit" className="boton boton-primario"><IconoCheck tamano={18} /> Guardar Cambios</button>
+        <button type="submit" className="boton boton-primario" disabled={isSubmitting}><IconoCheck tamano={18} /> Guardar Cambios</button>
         <button type="button" className="boton boton-secundario" onClick={cancelar}>Cancelar</button>
       </div>
     </form>

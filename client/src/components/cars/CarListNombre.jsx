@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom'
 
 import '../../styles/calles.css'
 
-function CarListNombre({ calleId, actualizar, cochesAparcados = [] }) {
+function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualizar, cochesAparcados = [] }) {
 
   const navigate = useNavigate()
 
@@ -54,7 +54,7 @@ function CarListNombre({ calleId, actualizar, cochesAparcados = [] }) {
     setLoadingCarId(cocheId)
     try {
       await deleteCochesEnCallesService(calleId, cocheId)
-      actualizar()
+      actualizarTrasRetirada()
     } catch (error) {
       console.log(error)
       navigate("/error")
