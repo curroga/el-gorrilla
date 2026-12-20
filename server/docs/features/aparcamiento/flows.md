@@ -34,11 +34,11 @@ sequenceDiagram
     R->>T: transaction(session)
     T->>C: findOneAndUpdate({_id: cocheId, owner: payload._id}, $inc parkVersion)
     alt coche inexistente o ajeno
-        T-->>R: 404 "Coche no encontrado"
+        T-->>R: 404 {errorMessage: "Coche no encontrado"}
     else coche bloqueado
         T->>K: findOneAndUpdate({_id: calleId}, $addToSet coches) (devuelve la calle de antes)
         alt la calle no existe
-            T-->>R: 404 "Calle no encontrada"
+            T-->>R: 404 {errorMessage: "Calle no encontrada"}
         else calle actualizada
             opt el coche no estaba ya en esta calle
                 T->>E: create aparcado {calle, usuario: payload._id, fuente: vecino}
@@ -107,12 +107,12 @@ sequenceDiagram
     participant E as MongoDB eventos
     U->>R: DELETE /api/calle/:calleId/coches/:cocheId
     alt cocheId no es un ObjectId válido
-        R-->>U: 404 "Coche no encontrado" (no cambia nada)
+        R-->>U: 404 {errorMessage: "Coche no encontrado"} (no cambia nada)
     else
         R->>C: exists({_id: cocheId, owner: payload._id}) → esDueño
     end
     alt no es el dueño y (soloPropietario presente o role distinto de admin)
-        R-->>U: 404 "Coche no encontrado" (no cambia nada)
+        R-->>U: 404 {errorMessage: "Coche no encontrado"} (no cambia nada)
     else dueño, o admin sin soloPropietario
         R->>K: transacción: findOneAndUpdate({_id: calleId}, $pull coches) (calle de antes)
         opt esDueño y el coche estaba en esa calle
@@ -121,7 +121,7 @@ sequenceDiagram
         alt calleId mal formado
             R-->>U: 404 {errorMessage: "Recurso no encontrado"}
         else calle inexistente
-            R-->>U: 404 "Calle no encontrada"
+            R-->>U: 404 {errorMessage: "Calle no encontrada"}
         else
             R-->>U: 200 {message: "Coche quitado de la calle"}
         end
@@ -130,7 +130,7 @@ sequenceDiagram
 
 El `$pull` y el `hueco_libre` van en una transacción: o se aplican los dos o ninguno. Un admin que libera un coche ajeno (o un id fantasma) hace limpieza: no escribe evento. Responde `200` también si el coche no estaba en esa calle, y entonces tampoco escribe evento (hallazgo `F-APARC-1` en el [README](README.md#hallazgos)).
 
-La acción «Me voy» usa `?soloPropietario=1`: solo el dueño puede liberar el coche, aunque la sesión activa sea de un administrador. Si no es el dueño, la ruta devuelve el mismo `404 "Coche no encontrado"` sin quitar el coche ni escribir un evento. Cualquier aparición del parámetro, aunque esté repetido, vacío o con otro valor, activa la misma restricción: la ruta falla cerrada. Las llamadas sin ese parámetro conservan la limpieza de coches ajenos o fantasma por administradores.
+La acción «Me voy» usa `?soloPropietario=1`: solo el dueño puede liberar el coche, aunque la sesión activa sea de un administrador. Si no es el dueño, la ruta devuelve el mismo `404 {"errorMessage":"Coche no encontrado"}` sin quitar el coche ni escribir un evento. Cualquier aparición del parámetro, aunque esté repetido, vacío o con otro valor, activa la misma restricción: la ruta falla cerrada. Las llamadas sin ese parámetro conservan la limpieza de coches ajenos o fantasma por administradores.
 
 ## Avisos de vecinos (`POST /api/calle/:calleId/eventos`)
 
@@ -146,7 +146,7 @@ sequenceDiagram
     alt calleId mal formado
         R-->>U: 404 {errorMessage: "Recurso no encontrado"}
     else la calle no existe
-        R-->>U: 404 "Calle no encontrada"
+        R-->>U: 404 {errorMessage: "Calle no encontrada"}
     else tipo no es huecos_vistos, habia_sitio ni no_habia_sitio
         R-->>U: 400 {errorMessage: "El tipo de evento debe ser huecos_vistos, habia_sitio o no_habia_sitio"}
     else

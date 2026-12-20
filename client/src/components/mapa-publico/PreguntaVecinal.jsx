@@ -26,8 +26,8 @@ export default function PreguntaVecinal({
     try {
       await registrarEventoVecinalService(calleId, evento)
     } catch (fallo) {
-      const { status, data } = fallo?.response ?? {}
-      const mensaje = status === 404 && typeof data === 'string' ? data : data?.errorMessage
+      const { data } = fallo?.response ?? {}
+      const mensaje = data?.errorMessage
       setError(typeof mensaje === 'string' && mensaje ? mensaje : 'No se ha podido enviar la respuesta.')
       setEnviando(false)
       return

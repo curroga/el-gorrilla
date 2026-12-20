@@ -4,6 +4,7 @@ const Cars = require("../models/Cars.models")
 const Calles = require("../models/Calles.model")
 
 const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
+const { COCHE_NO_ENCONTRADO_MSG } = require("../models/messages")
 
 const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número."
 const MATRICULA_DUPLICADA_MSG = "Ya tienes un coche con esa matrícula."
@@ -80,7 +81,7 @@ router.get("/:carId", isAuthenticated, async (req, res, next) => {
   const response = await Cars.findById(carId)
   //2. solo el dueño puede ver el coche (si no existe, es ajeno o no tiene dueño, 404)
   if (!response || response.owner?.toString() !== req.payload._id) {
-    res.status(404).json("Coche no encontrado")
+    res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
     return;
   }
   //3. enviar el documento al cliente
@@ -106,7 +107,7 @@ router.delete("/:carId", isAuthenticated, async (req, res, next) => {
     return true
   })
   if (!deleted) {
-    res.status(404).json("Coche no encontrado")
+    res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
     return;
   }
   //3. enviar respuesta al FE
@@ -129,7 +130,7 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
   // una matrícula nueva se valida solo para un coche propio: 404 antes que 400 o 409
   if (typeof matricula === "string" && matricula !== "") {
     if (!await Cars.exists(filter)) {
-      res.status(404).json("Coche no encontrado")
+      res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
       return;
     }
     if (matriculaConFormatoInvalido(matricula)) {
@@ -160,7 +161,7 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
     if (!invalidUpdate || await Cars.exists(filter)) throw error
   }
   if (!car) {
-    res.status(404).json("Coche no encontrado")
+    res.status(404).json({ errorMessage: COCHE_NO_ENCONTRADO_MSG })
     return;
   }
 

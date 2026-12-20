@@ -69,7 +69,7 @@ describe("GET /api/car/:carId", () => {
     const id = new mongoose.Types.ObjectId();
     const res = await api().get(`/api/car/${id}`).set("Authorization", auth);
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
   });
 
   it("answers 404 for a malformed id", async () => {
@@ -89,7 +89,7 @@ describe("unknown car on PATCH and DELETE", () => {
     const id = new mongoose.Types.ObjectId();
     const res = await api().patch(`/api/car/${id}`).set("Authorization", auth).send(body);
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     const cars = await api().get("/api/car").set("Authorization", auth).expect(200);
     expect(cars.body).toEqual([]);
   });
@@ -109,7 +109,7 @@ describe("unknown car on PATCH and DELETE", () => {
     const id = new mongoose.Types.ObjectId();
     const res = await api().delete(`/api/car/${id}`).set("Authorization", auth);
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await Cars.countDocuments()).toBe(1);
   });
 });
@@ -207,7 +207,7 @@ describe("ownership on /api/car/:carId", () => {
 
     const read = await api().get(`/api/car/${car._id}`).set("Authorization", intruder);
     expect(read.status).toBe(404);
-    expect(read.body).toBe("Coche no encontrado");
+    expect(read.body).toEqual({ errorMessage: "Coche no encontrado" });
   });
 
   it.each([
@@ -222,7 +222,7 @@ describe("ownership on /api/car/:carId", () => {
 
     const edit = await api().patch(path).set("Authorization", intruder).send(body);
     expect(edit.status).toBe(404);
-    expect(edit.body).toBe("Coche no encontrado");
+    expect(edit.body).toEqual({ errorMessage: "Coche no encontrado" });
     const after = await api().get(path).set("Authorization", ownerAuth).expect(200);
     expect(after.body).toEqual(before.body);
   });
@@ -331,7 +331,7 @@ describe("car without owner (S3)", () => {
     const res = await call(`/api/car/${insertedId}`, auth);
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await Cars.collection.findOne({ _id: insertedId })).toEqual(before);
   });
 });
@@ -546,7 +546,7 @@ describe("plate rules on PATCH /api/car/:carId (S4, S5)", () => {
     const res = await api().patch(`/api/car/${car._id}`).set("Authorization", luis).send({ matricula });
 
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await Cars.collection.find().sort({ _id: 1 }).toArray()).toEqual(before);
   });
 
@@ -554,7 +554,7 @@ describe("plate rules on PATCH /api/car/:carId (S4, S5)", () => {
     const { auth } = await loginAs();
     const res = await api().patch(`/api/car/${new mongoose.Types.ObjectId()}`).set("Authorization", auth).send({ matricula: "x" });
     expect(res.status).toBe(404);
-    expect(res.body).toBe("Coche no encontrado");
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
     expect(await Cars.countDocuments()).toBe(0);
   });
 

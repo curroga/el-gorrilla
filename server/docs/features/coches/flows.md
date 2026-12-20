@@ -67,7 +67,7 @@ sequenceDiagram
         end
     end
     alt false
-        R-->>U: 404 "Coche no encontrado"
+        R-->>U: 404 {errorMessage: "Coche no encontrado"}
     else true
         R-->>U: 200 "Coche borrado"
     else error no transitorio o tiempo agotado
@@ -86,4 +86,4 @@ sequenceDiagram
 
 Si llega `matricula` con contenido, se normaliza y, en este orden: coche inexistente o ajeno → `404`; formato no válido → `400`; otro coche propio con esa matrícula → `409`. Una edición simultánea que gana la misma matrícula hace saltar el índice único (`E11000`) → `409`. Sin `matricula`, un coche antiguo con matrícula fuera de formato se edita igual (no se migran datos).
 
-Ambas rutas responden `404 "Coche no encontrado"` si el coche no existe o es ajeno. Si Mongoose rechaza los datos de `PATCH` antes de enviar la escritura, solo se comprueba si el coche es propio: se mantiene el `404` para un coche inexistente o ajeno y el `400` para datos inválidos de un coche propio. Un id mal formado responde `404 {"errorMessage":"Recurso no encontrado"}` (`error-handling/index.js`).
+Ambas rutas responden `404 {"errorMessage":"Coche no encontrado"}` si el coche no existe o es ajeno. Si Mongoose rechaza los datos de `PATCH` antes de enviar la escritura, solo se comprueba si el coche es propio: se mantiene el `404` para un coche inexistente o ajeno y el `400` para datos inválidos de un coche propio. Un id mal formado responde `404 {"errorMessage":"Recurso no encontrado"}` (`error-handling/index.js`).
