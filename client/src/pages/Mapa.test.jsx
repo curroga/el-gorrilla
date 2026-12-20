@@ -55,6 +55,15 @@ const abrirFeria = async () => {
   fireEvent.click(within(lista).getByRole('button', { name: /^Calle Feria/ }))
 }
 
+it('explica la posibilidad de aparcar con los cuatro estados del mapa', async () => {
+  publico.mockResolvedValue({ data: [feria] })
+  montar()
+  await screen.findByRole('button', { name: 'Ver calles' })
+  const leyenda = screen.getByRole('list', { name: 'Posibilidad de encontrar aparcamiento' })
+  expect(within(leyenda).getAllByRole('listitem').map((item) => item.textContent))
+    .toEqual(['Más probable', 'Posible', 'Difícil', 'Sin datos'])
+})
+
 it('S6/S7: pide solo el endpoint público, ordena las señales y no muestra datos privados', async () => {
   publico.mockResolvedValue({ data: [
     sinDatos, habitual('dificil', 4), calle('Negativo', vistos('ninguno', 3)),
