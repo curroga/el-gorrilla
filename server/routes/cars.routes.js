@@ -5,6 +5,27 @@ const Calles = require("../models/Calles.model")
 
 const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
 
+const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número."
+const MATRICULA_DUPLICADA_MSG = "Ya tienes un coche con esa matrícula."
+// de 4 a 10 letras y números, con al menos un número (ya normalizada)
+const MATRICULA_REGEX = /^(?=.*[0-9])[A-Z0-9]{4,10}$/
+
+// mayúsculas, sin espacios ni guiones. Otros tipos se dejan a Mongoose (400 genérico)
+const normalizarMatricula = (matricula) =>
+  typeof matricula === "string" || typeof matricula === "number"
+    ? String(matricula).toUpperCase().replace(/[\s-]/g, "")
+    : matricula
+
+// una matrícula enviada con contenido que no cumple el formato. Vacía o ausente
+// la sigue rechazando el esquema ("La matrícula es obligatoria")
+const matriculaConFormatoInvalido = (matricula) =>
+  typeof matricula === "string" && matricula !== "" && !MATRICULA_REGEX.test(matricula)
+
+const tieneMatricula = (matricula) => typeof matricula === "string" && MATRICULA_REGEX.test(matricula)
+
+// índice único { owner, matricula } violado por una escritura simultánea
+const esMatriculaDuplicada = (error) => error?.code === 11000
+
 // GET "/api/car" => enviar el modelo de todos los coches
 router.get("/", isAuthenticated, async (req, res, next) => {
   //1. buscar en la base de datos todos los coches del usuario
@@ -17,17 +38,37 @@ router.get("/", isAuthenticated, async (req, res, next) => {
 // POST "/api/car" => recibe detalles de un nuevo coche y lo crea en la BD
 router.post("/", isAuthenticated, async (req, res, next) => {
   // recopilar la info del cliente
-  const { modelo, matricula, color } = req.body
+  const { modelo, color } = req.body
+  const matricula = normalizarMatricula(req.body.matricula)
+  const owner = req.payload._id
+
+  if (matriculaConFormatoInvalido(matricula)) {
+    res.status(400).json({ errorMessage: MATRICULA_MSG })
+    return;
+  }
+  // también detecta coches propios guardados antes de esta regla con la misma matrícula
+  if (tieneMatricula(matricula) && await Cars.exists({ owner, matricula })) {
+    res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
+    return;
+  }
 
   const newCoche = {
     modelo,
     matricula,
     color,
-    owner: req.payload._id
+    owner
   }
+  if (tieneMatricula(matricula)) newCoche.matriculaNormalizada = true
 
   // usar la informacion para crear
-  await Cars.create(newCoche)
+  try {
+    await Cars.create(newCoche)
+  } catch (error) {
+    // alta simultánea con la misma matrícula: el índice único deja pasar solo una
+    if (!esMatriculaDuplicada(error)) throw error
+    res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
+    return;
+  }
   res.status(201).json("Coche creado en la BD")
 })
 
@@ -37,8 +78,8 @@ router.get("/:carId", isAuthenticated, async (req, res, next) => {
 
   //1. buscar un documento por su Id
   const response = await Cars.findById(carId)
-  //2. solo el dueño puede ver el coche (si no existe o es ajeno, 404)
-  if (!response || response.owner.toString() !== req.payload._id) {
+  //2. solo el dueño puede ver el coche (si no existe, es ajeno o no tiene dueño, 404)
+  if (!response || response.owner?.toString() !== req.payload._id) {
     res.status(404).json("Coche no encontrado")
     return;
   }
@@ -75,7 +116,8 @@ router.delete("/:carId", isAuthenticated, async (req, res, next) => {
 // Patch "/api/car/:carId" => editar un documento de Coche de la Bd por su Id
 router.patch("/:carId", isAuthenticated, async (req, res, next) => {
   const { carId } = req.params
-  const { modelo, matricula, color } = req.body
+  const { modelo, color } = req.body
+  const matricula = normalizarMatricula(req.body.matricula)
 
   const carUpdate = {
     modelo,
@@ -84,10 +126,33 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
   }
 
   const filter = { _id: carId, owner: req.payload._id }
+  // una matrícula nueva se valida solo para un coche propio: 404 antes que 400 o 409
+  if (typeof matricula === "string" && matricula !== "") {
+    if (!await Cars.exists(filter)) {
+      res.status(404).json("Coche no encontrado")
+      return;
+    }
+    if (matriculaConFormatoInvalido(matricula)) {
+      res.status(400).json({ errorMessage: MATRICULA_MSG })
+      return;
+    }
+    // otro coche propio con esa matrícula (también si se guardó antes de esta regla)
+    if (await Cars.exists({ owner: req.payload._id, matricula, _id: { $ne: carId } })) {
+      res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
+      return;
+    }
+    carUpdate.matriculaNormalizada = true
+  }
+
   let car
   try {
     car = await Cars.findOneAndUpdate(filter, carUpdate, { runValidators: true })
   } catch (error) {
+    // edición simultánea que toma la misma matrícula: el índice único deja pasar solo una
+    if (esMatriculaDuplicada(error)) {
+      res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
+      return;
+    }
     // Mongoose valida antes de enviar la escritura. Solo si rechaza el body
     // localmente, comprobar la propiedad para mantener el 404 antes del 400.
     const invalidUpdate = error instanceof mongoose.Error.ValidationError ||

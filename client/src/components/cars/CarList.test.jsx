@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, renderListaPrivada, screen, within } from '../../test/utils'
+import { fireEvent, render, renderListaPrivada, screen, waitFor, within } from '../../test/utils'
 import { verifyService } from '../../services/auth.service'
 import { simularDialogoNativo } from '../../pages/calles/simularDialogoNativo.test-utils'
 import { createCarsService, deleteCarsService, getAllCarsService, updateCarsService } from '../../services/cars.service'
@@ -125,4 +125,63 @@ it('S1: un modelo vacío no llega al servicio y Escape cierra el diálogo sin cr
   expect(fireEvent(elemento, new Event('cancel', { cancelable: true }))).toBe(false)
   expect(screen.queryByRole('dialog', { name: 'Agregar Nuevo Vehículo' })).not.toBeInTheDocument()
   expect(createCarsService).not.toHaveBeenCalled()
+})
+
+describe('S4/S5: errores de matrícula al editar', () => {
+  const coche = { _id: 'ibiza', modelo: 'Ibiza', matricula: '1234ABC', color: 'Rojo' }
+  const editarMatricula = async (usuario, valor) => {
+    render(<CarList />, { route: '/cars' })
+    await usuario.click(await screen.findByRole('button', { name: /Editar/ }))
+    const matricula = screen.getByRole('textbox', { name: 'Matrícula' })
+    await usuario.clear(matricula)
+    await usuario.type(matricula, valor)
+    await usuario.click(screen.getByRole('button', { name: 'Guardar Cambios' }))
+  }
+  beforeEach(() => {
+    getAllCarsService.mockReset().mockResolvedValue({ data: [coche] })
+    updateCarsService.mockReset()
+  })
+
+  it('un 409 se muestra en la tarjeta, sin ir a /error ni cambiar el coche', async () => {
+    const usuario = userEvent.setup()
+    updateCarsService.mockRejectedValue({ response: { status: 409, data: { errorMessage: 'Ya tienes un coche con esa matrícula.' } } })
+
+    await editarMatricula(usuario, '9999ZZZ')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ya tienes un coche con esa matrícula.')
+    expect(window.location.pathname).toBe('/cars')
+    expect(screen.getByRole('textbox', { name: 'Matrícula' })).toHaveValue('9999ZZZ')
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByText('1234ABC')).toBeVisible()
+  })
+
+  it('un 400 de formato se muestra en la tarjeta', async () => {
+    const usuario = userEvent.setup()
+    const mensaje = 'La matrícula debe tener de 4 a 10 letras y números, con al menos un número.'
+    updateCarsService.mockRejectedValue({ response: { status: 400, data: { errorMessage: mensaje } } })
+
+    await editarMatricula(usuario, 'x')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensaje)
+    expect(window.location.pathname).toBe('/cars')
+  })
+
+  it('al guardar, la tarjeta muestra la matrícula como la guarda el servidor', async () => {
+    const usuario = userEvent.setup()
+    updateCarsService.mockResolvedValue({})
+
+    await editarMatricula(usuario, '9999 zzz')
+
+    expect(await screen.findByText('9999ZZZ')).toBeVisible()
+    expect(updateCarsService).toHaveBeenCalledWith(coche._id, { modelo: 'Ibiza', matricula: '9999 zzz', color: 'Rojo' })
+  })
+
+  it('otro fallo al editar sigue abriendo /error', async () => {
+    const usuario = userEvent.setup()
+    updateCarsService.mockRejectedValue({ response: { status: 500, data: {} } })
+
+    await editarMatricula(usuario, '9999ZZZ')
+
+    await waitFor(() => expect(window.location.pathname).toBe('/error'))
+  })
 })

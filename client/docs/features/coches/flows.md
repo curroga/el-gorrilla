@@ -36,8 +36,8 @@ sequenceDiagram
             API-->>L: lista
             L-->>U: tarjeta nueva
         else error
-            API-->>F: errorMessage opcional
-            F-->>U: errorMessage o No se pudo agregar el vehículo
+            API-->>F: errorMessage opcional (400 formato de matrícula, 409 matrícula repetida…)
+            F-->>U: errorMessage en el formulario o No se pudo agregar el vehículo
         end
     end
 ```
@@ -58,12 +58,15 @@ sequenceDiagram
     alt inválido
         C-->>U: mensaje, sigue editando
     else válido
-        C->>L: onUpdate(id, newCar)
-        C->>C: isEdit = false
+        C->>L: await onUpdate(id, newCar)
         L->>API: PATCH /car/:carId
         alt 2xx
-            L-->>U: actualiza la tarjeta en memoria
-        else error
+            L-->>U: actualiza la tarjeta en memoria (matrícula normalizada)
+            C->>C: isEdit = false
+        else 400 o 409 con errorMessage
+            L-->>C: relanza el error
+            C-->>U: errorMessage en el formulario, sigue editando
+        else otro error
             L-->>U: navigate /error
         end
     end
@@ -77,6 +80,6 @@ sequenceDiagram
     end
 ```
 
-Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`. Borrar no pide confirmación.
+Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`, `src/components/cars/matricula.js`. Borrar no pide confirmación.
 
 Qué pasa en el servidor al borrar un coche aparcado lo decide el servidor; el cliente no vuelve a pedir ninguna calle. Ver [aparcamiento en el servidor](../../../../server/docs/features/aparcamiento/README.md).

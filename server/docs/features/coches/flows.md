@@ -22,13 +22,23 @@ sequenceDiagram
     participant DB as MongoDB cars
     participant E as error-handling
     U->>R: POST /api/car {modelo, matricula, color}
-    R->>M: Cars.create({..., owner: payload._id})
-    alt falta modelo o matricula, o tipo equivocado
-        M->>E: ValidationError
-        E-->>U: 400 {errorMessage} y no se guarda nada
+    R->>R: normalizar matrícula (mayúsculas, sin espacios ni guiones)
+    alt matrícula fuera de formato
+        R-->>U: 400 {errorMessage: "La matrícula debe tener de 4 a 10 letras y números, con al menos un número."}
+    else el usuario ya tiene esa matrícula
+        R-->>U: 409 {errorMessage: "Ya tienes un coche con esa matrícula."}
     else
-        M->>DB: insert
-        R-->>U: 201 "Coche creado en la BD"
+        R->>M: Cars.create({..., owner: payload._id, matriculaNormalizada: true})
+        alt falta modelo o matricula, o tipo equivocado
+            M->>E: ValidationError
+            E-->>U: 400 {errorMessage} y no se guarda nada
+        else alta simultánea con la misma matrícula
+            DB-->>R: E11000 (índice único owner + matricula)
+            R-->>U: 409 {errorMessage: "Ya tienes un coche con esa matrícula."}
+        else
+            M->>DB: insert
+            R-->>U: 201 "Coche creado en la BD"
+        end
     end
 ```
 
@@ -72,6 +82,8 @@ sequenceDiagram
 
 ## Ver y editar un coche propio
 
-`GET /:carId` busca el coche con `findById` y comprueba el dueño. `PATCH /:carId` comprueba el dueño y actualiza `modelo`, `matricula` y `color` en una sola operación atómica con `findOneAndUpdate({ _id: carId, owner: req.payload._id }, ...)` y `runValidators`. Los campos omitidos no cambian; si se aplica la edición, devuelve `200 "Coche actualizado"`.
+`GET /:carId` busca el coche con `findById` y comprueba el dueño con `owner?.toString()`: un coche sin `owner` responde `404`, no `500`. `PATCH /:carId` comprueba el dueño y actualiza `modelo`, `matricula` y `color` en una sola operación atómica con `findOneAndUpdate({ _id: carId, owner: req.payload._id }, ...)` y `runValidators`. Los campos omitidos no cambian; si se aplica la edición, devuelve `200 "Coche actualizado"`.
+
+Si llega `matricula` con contenido, se normaliza y, en este orden: coche inexistente o ajeno → `404`; formato no válido → `400`; otro coche propio con esa matrícula → `409`. Una edición simultánea que gana la misma matrícula hace saltar el índice único (`E11000`) → `409`. Sin `matricula`, un coche antiguo con matrícula fuera de formato se edita igual (no se migran datos).
 
 Ambas rutas responden `404 "Coche no encontrado"` si el coche no existe o es ajeno. Si Mongoose rechaza los datos de `PATCH` antes de enviar la escritura, solo se comprueba si el coche es propio: se mantiene el `404` para un coche inexistente o ajeno y el `400` para datos inválidos de un coche propio. Un id mal formado responde `404 {"errorMessage":"Recurso no encontrado"}` (`error-handling/index.js`).

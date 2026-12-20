@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { carFormError } from '../../utils/carValidation'
 import { IconoAlerta, IconoCheck, IconoCoche } from '../iconos'
+import { AYUDA_MATRICULA } from './matricula'
 
 function FormEdit({ item, onUpdate, cancelar }) {
   const id = useId()
@@ -9,14 +10,19 @@ function FormEdit({ item, onUpdate, cancelar }) {
   const [color, setColor] = useState(item.color ?? '')
   const [errorMessage, setErrorMessage] = useState('')
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const newCar = { modelo, matricula, color }
     const formError = carFormError(newCar)
     setErrorMessage(formError)
     if (formError) return
-    onUpdate(item._id, newCar)
-    cancelar()
+    try {
+      await onUpdate(item._id, newCar)
+      cancelar()
+    } catch (error) {
+      // 400/409 del servidor (p. ej. matrícula no válida o repetida): se sigue editando
+      setErrorMessage(error.response?.data?.errorMessage || 'No se pudo guardar el vehículo')
+    }
   }
 
   return (
@@ -34,7 +40,9 @@ function FormEdit({ item, onUpdate, cancelar }) {
       <div className="campo">
         <label className="campo-etiqueta" htmlFor={`${id}-matricula`}>Matrícula</label>
         <input className="campo-entrada" id={`${id}-matricula`} name="matricula" type="text"
+          aria-describedby={`${id}-matricula-ayuda`} autoCapitalize="characters"
           value={matricula} onChange={(event) => setMatricula(event.target.value)} />
+        <p id={`${id}-matricula-ayuda`} className="campo-ayuda">{AYUDA_MATRICULA}</p>
       </div>
       {errorMessage && (
         <p className="formulario-error" role="alert"><IconoAlerta tamano={20} /> {errorMessage}</p>
