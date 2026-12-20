@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor, fireEvent } from '@testing-library/react'
+import { act, screen, waitFor, fireEvent } from '@testing-library/react'
 import { render } from '../../test/utils'
 import AddCars from './AddCars'
 
@@ -26,6 +26,40 @@ describe('AddCars', () => {
 
     await waitFor(() => expect(actualizarLista).toHaveBeenCalledTimes(1))
     expect(createCarsService).toHaveBeenCalledWith({ modelo: 'Ibiza', matricula: '1234ABC', color: 'rojo' })
+  })
+
+  it('sends one request while adding, then allows a retry after rejection', async () => {
+    const intento = Promise.withResolvers()
+    const reintento = Promise.withResolvers()
+    createCarsService.mockReturnValueOnce(intento.promise).mockReturnValueOnce(reintento.promise)
+    const actualizarLista = vi.fn()
+    render(<AddCars actualizarLista={actualizarLista} />)
+    type('modelo', 'Ibiza')
+    type('matricula', '1234ABC')
+    const boton = screen.getByRole('button', { name: /Agregar Vehículo/ })
+
+    act(() => {
+      fireEvent.click(boton)
+      fireEvent.submit(boton.form)
+    })
+
+    expect(createCarsService).toHaveBeenCalledTimes(1)
+    expect(boton).toBeDisabled()
+    expect(actualizarLista).not.toHaveBeenCalled()
+
+    await act(async () => intento.reject({ response: { data: { errorMessage: 'Formato de datos no válido' } } }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Formato de datos no válido')
+    expect(field('matricula')).toHaveValue('1234ABC')
+    expect(boton).toBeEnabled()
+    expect(actualizarLista).not.toHaveBeenCalled()
+
+    fireEvent.click(boton)
+    expect(createCarsService).toHaveBeenCalledTimes(2)
+    expect(boton).toBeDisabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await act(async () => reintento.resolve({}))
+    expect(actualizarLista).toHaveBeenCalledTimes(1)
+    expect(boton).toBeEnabled()
   })
 
   it.each([

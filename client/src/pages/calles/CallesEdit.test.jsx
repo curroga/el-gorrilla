@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor, fireEvent } from '@testing-library/react'
+import { act, screen, waitFor, fireEvent } from '@testing-library/react'
 import { render, crearAuthContext } from '../../test/utils'
 import CallesEdit from './CallesEdit'
 
@@ -144,19 +144,36 @@ describe('CallesEdit', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    it('clears the inline error on the next submit and navigates to details on success', async () => {
-      await guardarCon(rechazo(400, { errorMessage: 'Nombre no válido' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent('Nombre no válido')
+    it('sends one update while saving, then allows a retry after rejection', async () => {
+      const intento = Promise.withResolvers()
+      const reintento = Promise.withResolvers()
+      updateCallesService.mockReturnValueOnce(intento.promise).mockReturnValueOnce(reintento.promise)
+      render(<CallesEdit />)
+      const boton = await screen.findByRole('button', { name: 'Editar Calle' })
+      fireEvent.change(field('name'), { target: { value: 'Calle Escrita' } })
 
-      let resolver
-      updateCallesService.mockImplementationOnce(() => new Promise((r) => { resolver = r }))
-      fireEvent.click(screen.getByRole('button', { name: 'Editar Calle' }))
+      act(() => {
+        fireEvent.click(boton)
+        fireEvent.submit(boton.form)
+      })
 
-      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+      expect(updateCallesService).toHaveBeenCalledTimes(1)
+      expect(boton).toBeDisabled()
       expect(navigate).not.toHaveBeenCalled()
-      resolver({})
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/calles/calle123/details'))
+
+      await act(async () => intento.reject(rechazo(400, { errorMessage: 'Nombre no válido' })))
+      expect(screen.getByRole('alert')).toHaveTextContent('Nombre no válido')
+      expect(field('name')).toHaveValue('Calle Escrita')
+      expect(boton).toBeEnabled()
+      expect(navigate).not.toHaveBeenCalled()
+
+      fireEvent.click(boton)
       expect(updateCallesService).toHaveBeenCalledTimes(2)
+      expect(boton).toBeDisabled()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(navigate).not.toHaveBeenCalled()
+      await act(async () => reintento.resolve({}))
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/calles/calle123/details')
     })
   })
 })
