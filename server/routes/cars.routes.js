@@ -24,6 +24,16 @@ const matriculaConFormatoInvalido = (matricula) =>
 
 const tieneMatricula = (matricula) => typeof matricula === "string" && MATRICULA_REGEX.test(matricula)
 
+const hayMatriculaEquivalente = async (owner, matricula, carId) => {
+  // Las matrículas marcadas ya son canónicas; las antiguas se comparan sin reescribirlas.
+  const coches = await Cars.find({
+    owner,
+    ...(carId && { _id: { $ne: carId } }),
+    $or: [{ matricula }, { matriculaNormalizada: { $ne: true } }]
+  }).select("matricula -_id").lean()
+  return coches.some((coche) => normalizarMatricula(coche.matricula) === matricula)
+}
+
 // índice único { owner, matricula } violado por una escritura simultánea
 const esMatriculaDuplicada = (error) => error?.code === 11000
 
@@ -47,8 +57,7 @@ router.post("/", isAuthenticated, async (req, res, next) => {
     res.status(400).json({ errorMessage: MATRICULA_MSG })
     return;
   }
-  // también detecta coches propios guardados antes de esta regla con la misma matrícula
-  if (tieneMatricula(matricula) && await Cars.exists({ owner, matricula })) {
+  if (tieneMatricula(matricula) && await hayMatriculaEquivalente(owner, matricula)) {
     res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
     return;
   }
@@ -137,8 +146,7 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
       res.status(400).json({ errorMessage: MATRICULA_MSG })
       return;
     }
-    // otro coche propio con esa matrícula (también si se guardó antes de esta regla)
-    if (await Cars.exists({ owner: req.payload._id, matricula, _id: { $ne: carId } })) {
+    if (await hayMatriculaEquivalente(filter.owner, matricula, carId)) {
       res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
       return;
     }
