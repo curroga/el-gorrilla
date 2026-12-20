@@ -30,6 +30,7 @@ function CallesDetails() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [cocheParaRetirar, setCocheParaRetirar] = useState(null);
   const [retirandoCoche, setRetirandoCoche] = useState(false);
+  const [actualizacionRetirada, setActualizacionRetirada] = useState(null);
   const [errorAdmin, setErrorAdmin] = useState("");
   const [isFavorite, setIsFavorite] = useState(null);
   const [isFavoriteUpdating, setIsFavoriteUpdating] = useState(false);
@@ -81,14 +82,28 @@ function CallesDetails() {
     }
   };
 
+  const cargarDetalles = async () => {
+    const response = await getCallesDetailsService(calleId);
+    setDetails(response.data);
+  };
+
   const getData = async () => {
     try {
-      const response = await getCallesDetailsService(calleId);
-      setDetails(response.data);
+      await cargarDetalles();
       setIsFetching(false);
     } catch (error) {
       console.log(error);
       navigate("/error");
+    }
+  };
+
+  const actualizarTrasRetirada = async () => {
+    setActualizacionRetirada("cargando");
+    try {
+      await cargarDetalles();
+      setActualizacionRetirada(null);
+    } catch {
+      setActualizacionRetirada("error");
     }
   };
 
@@ -125,13 +140,14 @@ function CallesDetails() {
     setErrorAdmin("");
     try {
       await deleteCochesEnCallesService(calleId, cocheParaRetirar.id);
-      await getData();
     } catch {
       setErrorAdmin("No se pudo retirar el coche. Inténtalo de nuevo.");
+      return;
     } finally {
       setRetirandoCoche(false);
       setCocheParaRetirar(null);
     }
+    await actualizarTrasRetirada();
   };
 
   const esPropio = (car) => Boolean(user?._id && car.owner === user._id);
@@ -148,7 +164,7 @@ function CallesDetails() {
         <p>Detalles y gestión de aparcamiento</p>
         <div className="calles-acciones">
           <Link to="/calles" className="calles-boton">Volver a Calles</Link>
-          {isLoggedIn && isFavorite !== null && (
+          {!actualizacionRetirada && isLoggedIn && isFavorite !== null && (
             <button
               type="button"
               className="calles-boton"
@@ -159,7 +175,7 @@ function CallesDetails() {
               {isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
             </button>
           )}
-          {isAdminIn && (
+          {!actualizacionRetirada && isAdminIn && (
             <>
               <Link to={`/calles/${details._id}/edit`} className="calles-boton principal">Editar</Link>
               <button type="button" className="calles-boton peligro" onClick={() => setShowDeleteConfirm(true)}>
@@ -170,8 +186,29 @@ function CallesDetails() {
         </div>
       </header>
 
-      {favoriteError && <p className="calles-aviso" role="alert">{favoriteError}</p>}
-      {isAdminIn && errorAdmin && <p className="calles-aviso" role="alert">{errorAdmin}</p>}
+      {actualizacionRetirada ? (
+        <section className="calles-tarjeta">
+          <p role="status">
+            Coche retirado correctamente.
+            {actualizacionRetirada === "cargando" && " Actualizando la calle…"}
+          </p>
+          {actualizacionRetirada === "error" && (
+            <>
+              <p className="calles-aviso" role="alert">No se pudo actualizar la calle.</p>
+              <div className="calles-acciones">
+                <button type="button" className="calles-boton" onClick={actualizarTrasRetirada}>
+                  Reintentar actualización
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          {favoriteError && <p className="calles-aviso" role="alert">{favoriteError}</p>}
+          {isAdminIn && errorAdmin && <p className="calles-aviso" role="alert">{errorAdmin}</p>}
+        </>
+      )}
 
       {isAdminIn && showDeleteConfirm && (
         <DialogoCalle tituloId="calles-titulo-borrado" onClose={cerrarBorrado}>
@@ -199,7 +236,7 @@ function CallesDetails() {
         </DialogoCalle>
       )}
 
-      <div className="calles-columnas">
+      <div className={actualizacionRetirada ? undefined : "calles-columnas"} hidden={Boolean(actualizacionRetirada)}>
         <div className="calles-detalle">
           <section className="calles-tarjeta">
             <h2>Datos de la calle</h2>
@@ -246,7 +283,12 @@ function CallesDetails() {
             )}
           </section>
 
-          <CarListNombre calleId={calleId} actualizar={getData} cochesAparcados={cochesPropios} />
+          <CarListNombre
+            calleId={calleId}
+            actualizar={getData}
+            actualizarTrasRetirada={actualizarTrasRetirada}
+            cochesAparcados={cochesPropios}
+          />
         </div>
 
         <section className="calles-tarjeta">

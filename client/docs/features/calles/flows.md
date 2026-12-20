@@ -72,7 +72,9 @@ sequenceDiagram
     end
 ```
 
-Retirar sigue el mismo camino con `DELETE /calle/:calleId/coches/:cocheId` (`CarListNombre.handleQuitar`). Que un coche aparcado en otra calle se mueva a esta lo decide el servidor; el cliente solo vuelve a pedir el detalle. Código: `src/components/cars/CarListNombre.jsx:handleAparcar`, `handleQuitar`; `src/pages/calles/CallesDetails.jsx:getData`.
+Retirar usa `DELETE /calle/:calleId/coches/:cocheId` (`CarListNombre.handleQuitar`). Tanto en la retirada propia como en la administrativa, si el servidor confirma la retirada pero falla la recarga, se muestra «Coche retirado correctamente.» y «No se pudo actualizar la calle.». Se ocultan las acciones sobre datos desactualizados. «Reintentar actualización» repite solo el `GET` de la ficha, nunca el `DELETE`.
+
+Que un coche aparcado en otra calle se mueva a esta lo decide el servidor; el cliente solo vuelve a pedir el detalle. Código: `src/components/cars/CarListNombre.jsx:handleAparcar`, `handleQuitar`; `src/pages/calles/CallesDetails.jsx:getData`.
 
 > Inferred: el botón solo se deshabilita para el coche en curso (`loadingCarId`), así que el usuario puede lanzar a la vez «Aparcar» de dos coches distintos.
 
