@@ -14,7 +14,9 @@ Escanea el QR con la cámara del iPhone y abre Expo Go. Pulsa **Iniciar GPS** y 
 
 Comprueba al aire libre que aparecen las coordenadas, la velocidad en km/h y la precisión horizontal en metros. **—** indica que falta la lectura, no que sea cero.
 
-Pulsa **Detener GPS** o pasa la app a segundo plano: las lecturas deben desaparecer. Para reanudar, vuelve a pulsar **Iniciar GPS**. El laboratorio no guarda ni envía las coordenadas.
+Mantén la app en primer plano mientras caminas. El **Historial de lecturas** muestra solo la hora local de cada muestra (HH:mm:ss), la velocidad y la precisión horizontal. El laboratorio no guarda ni envía las coordenadas.
+
+Pulsa **Detener GPS** o pasa la app a segundo plano: los datos en directo desaparecen, pero puedes revisar el historial al volver. Solo se conserva en memoria y se borra al pulsar **Iniciar GPS** de nuevo o al cerrar la app.
 
 En `mobile-lab/`, ejecuta `npm test` para comprobar el formato y `npm run typecheck` para verificar los tipos.
 

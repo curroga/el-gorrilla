@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createMovementEstimator } from './movement.ts';
-import { formatReading } from './format.ts';
+import { formatHistoryEntry, formatReading } from './format.ts';
+
+test('el historial solo incluye la hora local de la muestra, la velocidad y la precisión', () => {
+  const timestamp = new Date(2026, 4, 12, 8, 3, 5).getTime();
+  const coords = { latitude: 37.4012346, longitude: -5.987654, speed: 2.5, accuracy: 6.25 };
+  assert.deepEqual(formatHistoryEntry(timestamp, coords), {
+    time: '08:03:05', speed: '9.0 km/h', accuracy: '6.3 m',
+  });
+});
 
 test('muestra coordenadas, convierte m/s a km/h y conserva la precisión en metros', () => {
   assert.deepEqual(formatReading({

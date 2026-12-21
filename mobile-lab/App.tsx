@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { AppState, Button, ScrollView, StyleSheet, Text } from 'react-native';
 import * as Location from 'expo-location';
 import { createMovementEstimator, maxAgeMs, unknownMovement } from './movement';
-import { formatReading } from './format';
+import { formatHistoryEntry, formatReading } from './format';
 
 export default function App() {
   const [running, setRunning] = useState(false);
   const [movement, setMovement] = useState(unknownMovement);
   const [status, setStatus] = useState('Detenido');
   const [reading, setReading] = useState<Location.LocationObjectCoords | null>(null);
+  const [history, setHistory] = useState<ReturnType<typeof formatHistoryEntry>[]>([]);
 
   function stop(message: string) {
     setRunning(false);
@@ -49,6 +50,8 @@ export default function App() {
             expiry = setTimeout(() => setMovement(unknownMovement), maxAgeMs - (now - location.timestamp));
           }
           setReading(location.coords);
+          const entry = formatHistoryEntry(location.timestamp, location.coords);
+          setHistory(previous => [...previous, entry]);
           setStatus('Recibiendo datos');
         },
         failed,
@@ -86,11 +89,16 @@ export default function App() {
         onPress={() => {
           if (running) stop('Detenido');
           else {
+            setHistory([]);
             setStatus('Comprobando permiso…');
             setRunning(true);
           }
         }}
       />
+      {history.length > 0 && <Text>Historial de lecturas</Text>}
+      {history.map(({ time, speed, accuracy }, index) => (
+        <Text key={index}>{time} · {speed} · {accuracy}</Text>
+      ))}
     </ScrollView>
   );
 }

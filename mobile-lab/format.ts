@@ -1,11 +1,19 @@
 import type { LocationObjectCoords } from 'expo-location';
 
-export function formatReading({
-  latitude, longitude, speed, accuracy,
-}: Pick<LocationObjectCoords, 'latitude' | 'longitude' | 'speed' | 'accuracy'>) {
+type Reading = Pick<LocationObjectCoords, 'latitude' | 'longitude' | 'speed' | 'accuracy'>;
+
+export function formatReading({ latitude, longitude, speed, accuracy }: Reading) {
   return {
     position: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
     speed: speed == null || speed < 0 ? '—' : `${(speed * 3.6).toFixed(1)} km/h`,
     accuracy: accuracy == null || accuracy < 0 ? '—' : `${accuracy.toFixed(1)} m`,
   };
+}
+
+export function formatHistoryEntry(timestamp: number, coords: Reading) {
+  const date = new Date(timestamp);
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map(value => String(value).padStart(2, '0')).join(':');
+  const { speed, accuracy } = formatReading(coords);
+  return { time, speed, accuracy };
 }
