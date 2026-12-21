@@ -1,7 +1,7 @@
 import { createMovementEstimator, maxAgeMs, unknownMovement } from './movement.ts';
 
 type Point = { latitude: number; longitude: number };
-type Sample = Point & { timestamp: number; speed: number | null; accuracy: number | null };
+export type Sample = Point & { timestamp: number; speed: number | null; accuracy: number | null };
 type Indication = Point & { type: 'aparcamiento' | 'liberación'; timestamp: number };
 
 function metres(a: Point, b: Point) {
@@ -13,6 +13,13 @@ function metres(a: Point, b: Point) {
 }
 
 export function createParkingDetector() {
+  return createParkingTracker().detect;
+}
+
+export function createParkingTracker() {
+  let movement = unknownMovement;
+  let released: Point | null = null;
+  let current: Point | null = null;
   let estimate = createMovementEstimator();
   let lastTime = -Infinity;
   let parked: Point | null = null;
@@ -22,16 +29,22 @@ export function createParkingDetector() {
   let nearAt = -Infinity;
   let uncertain = 0;
 
-  function interrupt() {
-    estimate = createMovementEstimator();
+  function clearSequence() {
     driving = false;
     stop = null;
     walkingSince = null;
     nearAt = -Infinity;
+  }
+
+  function interrupt() {
+    clearSequence();
+    movement = unknownMovement;
+    estimate = createMovementEstimator();
     uncertain = 0;
   }
 
-  return (sample: Sample, now = sample.timestamp): Indication | null => {
+  function detect(sample: Sample, now = sample.timestamp): Indication | null {
+    current = null;
     const { timestamp, latitude, longitude, speed, accuracy } = sample;
     if (!Number.isFinite(timestamp) || !Number.isFinite(now) || timestamp <= lastTime ||
         timestamp > now || now - timestamp > maxAgeMs) {
@@ -48,7 +61,8 @@ export function createParkingDetector() {
       return null;
     }
 
-    const movement = estimate(timestamp, sample, now);
+    current = { latitude, longitude };
+    movement = estimate(timestamp, sample, now);
     // El estimador tarda dos lecturas en confirmar cada cambio de categoría.
     if (movement === unknownMovement) {
       if (walkingSince !== null) stop = null;
@@ -63,10 +77,10 @@ export function createParkingDetector() {
       if (movement === 'A pie') nearAt = distance <= 12 ? timestamp : -Infinity;
       if (movement === 'Reposo' && distance > 12) nearAt = -Infinity;
       if (movement === 'Posible vehículo' && timestamp - nearAt <= 15000 && distance >= 40) {
-        const point = parked;
+        released = parked;
         parked = null;
         driving = true;
-        return { type: 'liberación', timestamp, ...point };
+        return { type: 'liberación', timestamp, ...released };
       }
       return null;
     }
@@ -89,6 +103,7 @@ export function createParkingDetector() {
       }
       walkingSince ??= timestamp;
       if (timestamp - walkingSince >= 20000 && distance >= 35) {
+        released = null;
         parked = { latitude: stop.latitude, longitude: stop.longitude };
         stop = null;
         walkingSince = null;
@@ -96,5 +111,24 @@ export function createParkingDetector() {
       }
     }
     return null;
+  }
+
+  return {
+    detect,
+    get movement() { return movement; },
+    get parked() { return parked !== null; },
+    get distance() { return parked && current ? Math.round(metres(parked, current)) : null; },
+    expire() {
+      current = null;
+      interrupt();
+    },
+    resolve(confirmed: boolean) {
+      if (!confirmed) {
+        // Sin una liberación pendiente, descartar significa quitar el aparcamiento.
+        parked = released;
+        clearSequence();
+      }
+      released = null;
+    },
   };
 }

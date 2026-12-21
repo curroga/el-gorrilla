@@ -1,37 +1,58 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Button, ScrollView, StyleSheet, Text } from 'react-native';
 import * as Location from 'expo-location';
-import { createMovementEstimator, maxAgeMs, unknownMovement } from './movement';
-import { formatHistoryEntry, formatReading } from './format';
+import { maxAgeMs } from './movement';
+import { createSession } from './session';
+import { trajectories } from './trajectories.mjs';
+
+const empty = createSession().snapshot();
 
 export default function App() {
-  const [running, setRunning] = useState(false);
-  const [movement, setMovement] = useState(unknownMovement);
+  const active = useRef<ReturnType<typeof createSession> | null>(null);
+  const [mode, setMode] = useState<string | null>(null);
   const [status, setStatus] = useState('Detenido');
-  const [reading, setReading] = useState<Location.LocationObjectCoords | null>(null);
-  const [history, setHistory] = useState<ReturnType<typeof formatHistoryEntry>[]>([]);
+  const [view, setView] = useState(empty);
+  const route = mode && mode !== 'GPS' ? trajectories[mode] : null;
+
+  function begin(source: string) {
+    active.current = createSession();
+    setView(empty);
+    setMode(source);
+    setStatus(source === 'GPS' ? 'Comprobando permiso…' : `Simulación · ${source}`);
+  }
 
   function stop(message: string) {
-    setRunning(false);
-    setMovement(unknownMovement);
-    setReading(null);
+    active.current = null;
+    setMode(null);
+    setView(({ history, transitions }) => ({ ...empty, history, transitions }));
     setStatus(message);
   }
 
-  useEffect(() => {
-    if (!running) return;
+  function advance() {
+    if (active.current && route) setView(active.current.advance(route));
+  }
 
-    const estimate = createMovementEstimator();
+  function resolve(confirmed: boolean) {
+    if (active.current) setView(active.current.resolve(confirmed));
+  }
+
+  useEffect(() => {
+    const session = active.current;
+    if (!session) return;
+
     let expiry: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
+    const current = () => !cancelled && active.current === session;
     let subscription: Location.LocationSubscription | undefined;
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'background') stop('Detenido');
+      if (state === 'background' && current()) {
+        stop(mode === 'GPS' ? 'Detenido' : `Simulación detenida · ${mode}`);
+      }
     });
 
-    async function start() {
+    const start = async () => {
       const permission = await Location.requestForegroundPermissionsAsync();
-      if (cancelled) return;
+      if (!current()) return;
       if (!permission.granted) {
         stop('Permiso denegado. Revisa la ubicación de Expo Go en Ajustes.');
         return;
@@ -40,39 +61,37 @@ export default function App() {
       setStatus('Buscando señal…');
       subscription = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, distanceInterval: 0 },
-        location => {
-          if (cancelled) return;
+        ({ timestamp, coords }) => {
+          if (!current()) return;
           const now = Date.now();
-          const current = estimate(location.timestamp, location.coords, now);
-          setMovement(current);
-          clearTimeout(expiry);
-          if (current !== unknownMovement) {
-            expiry = setTimeout(() => setMovement(unknownMovement), maxAgeMs - (now - location.timestamp));
-          }
-          setReading(location.coords);
-          const entry = formatHistoryEntry(location.timestamp, location.coords);
-          setHistory(previous => [...previous, entry]);
+          setView(session.receive({ timestamp, ...coords }, now));
           setStatus('Recibiendo datos');
+          clearTimeout(expiry);
+          expiry = setTimeout(() => {
+            if (!current()) return;
+            setView(session.expire());
+            setStatus('Buscando señal…');
+          }, maxAgeMs - (now - timestamp));
         },
         failed,
       );
-      if (cancelled) subscription.remove();
-    }
+      if (!current()) subscription.remove();
+    };
 
     function failed() {
-      if (!cancelled) stop('No se pudo leer el GPS. Comprueba la ubicación e inténtalo de nuevo.');
+      if (current()) stop('No se pudo leer el GPS. Comprueba la ubicación e inténtalo de nuevo.');
     }
 
-    start().catch(failed);
+    if (mode === 'GPS') start().catch(failed);
     return () => {
       cancelled = true;
       clearTimeout(expiry);
       listener.remove();
       subscription?.remove();
     };
-  }, [running]);
+  }, [mode]);
 
-  const values = reading && formatReading(reading);
+  const values = view.reading;
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Gorrilla Lab</Text>
@@ -81,22 +100,34 @@ export default function App() {
       <Text style={styles.value}>{values?.position ?? '—'}</Text>
       <Text>Velocidad</Text>
       <Text style={styles.value}>{values?.speed ?? '—'}</Text>
-      <Text>Movimiento estimado: {movement}</Text>
+      <Text>Movimiento estimado: {view.movement}</Text>
       <Text>Precisión horizontal</Text>
       <Text style={styles.value}>{values?.accuracy ?? '—'}</Text>
-      <Button
-        title={running ? 'Detener GPS' : 'Iniciar GPS'}
-        onPress={() => {
-          if (running) stop('Detenido');
-          else {
-            setHistory([]);
-            setStatus('Comprobando permiso…');
-            setRunning(true);
-          }
-        }}
-      />
-      {history.length > 0 && <Text>Historial de lecturas</Text>}
-      {history.map(({ time, speed, accuracy }, index) => (
+      <Text>Distancia al coche: {view.distance === null ? '—' : `${view.distance} m`}</Text>
+      <Text>{view.pending ? `Posible ${view.pending}` : view.parked ? 'Coche aparcado' : 'Sin referencia de coche'}</Text>
+      {view.pending && <>
+        <Text>Revisión opcional. No uses el móvil mientras conduces.</Text>
+        <Button title={`Confirmar ${view.pending}`} onPress={() => resolve(true)} />
+        <Button title={`Descartar ${view.pending}`} onPress={() => resolve(false)} />
+      </>}
+      {route && <>
+        {view.history.length < route.length
+          ? <Button title="Avanzar al siguiente cambio" onPress={advance} />
+          : <Text>Fin del trayecto</Text>}
+        <Button title="Detener simulación" onPress={() => stop(`Simulación detenida · ${mode}`)} />
+      </>}
+      {mode === 'GPS' && <Button title="Detener GPS" onPress={() => stop('Detenido')} />}
+      {!mode && <>
+        <Button title="Iniciar GPS" onPress={() => begin('GPS')} />
+        <Text>Simulación local · Elige un trayecto sin usar el GPS</Text>
+        {Object.keys(trajectories).map(name => (
+          <Button key={name} title={name} onPress={() => begin(name)} />
+        ))}
+      </>}
+      {view.transitions.length > 0 && <Text>Historial de transiciones</Text>}
+      {view.transitions.map((message, index) => <Text key={index}>{message}</Text>)}
+      {view.history.length > 0 && <Text>Historial de lecturas</Text>}
+      {view.history.map(({ time, speed, accuracy }, index) => (
         <Text key={index}>{time} · {speed} · {accuracy}</Text>
       ))}
     </ScrollView>

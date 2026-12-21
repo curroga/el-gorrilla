@@ -5,7 +5,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start --go",
-    "test": "node --test format.test.mjs parking.test.mjs",
+    "test": "node --test format.test.mjs parking.test.mjs session.test.mjs",
     "simulate:gps": "node simulate-gps.mjs",
     "typecheck": "tsc --noEmit --allowImportingTsExtensions"
   },
