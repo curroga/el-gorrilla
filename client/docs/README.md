@@ -20,7 +20,7 @@ La **propuesta de producto** (visión, modelo de avisos y niveles de disponibili
 
 ## Empieza aquí
 
-Puesta en marcha rápida (detalle en [local-setup](operations/local-setup.md)): con Node 24 y el servidor arrancado en local,
+Puesta en marcha rápida (detalle en [local-setup](operations/local-setup.md)): con Node 26.15.1 y el servidor arrancado en local,
 
 ```bash
 npm ci
@@ -36,7 +36,7 @@ No hace falta `VITE_SERVER_URL`: el cliente apunta por defecto a `http://localho
 |---|---|
 | [architecture/components.md](architecture/components.md) | C4 nivel 3 de la SPA: rutas, páginas, `AuthContext`/`IsPrivate`, servicios y API. |
 | [architecture/estilos-y-temas.md](architecture/estilos-y-temas.md) | Tokens semánticos (`src/styles/tokens.css`), tema claro/oscuro/automático, script sin destello y `useTheme`. |
-| [architecture/deployment.md](architecture/deployment.md) | Build y redirecciones en Netlify, Node 24 y el workflow de CI. |
+| [architecture/deployment.md](architecture/deployment.md) | Build y redirecciones en Netlify, Node 26.15.1 y el workflow de CI. |
 | [operations/local-setup.md](operations/local-setup.md) | Requisitos, pasos para arrancarlo en local, verificación y problemas frecuentes. |
 | [operations/config.md](operations/config.md) | `VITE_SERVER_URL` y su valor por defecto, ajustes de Vite y el desajuste de puertos con el servidor. |
 | [operations/errors.md](operations/errors.md) | Qué ve el usuario ante cada error de la API, pantalla por pantalla. |

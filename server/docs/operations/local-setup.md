@@ -22,9 +22,9 @@ Objetivo: de un clon limpio a la app funcionando en menos de 15 minutos. Los pas
 
 | Herramienta | Versión | Fuente |
 |---|---|---|
-| Node.js | 22 (la de CI); `npm run clean:phantom-cars` necesita 22.9 o superior | `.github/workflows/server.yml` en la raíz del repositorio (`node-version: 22`); `Readme.md`, "Limpiar coches fantasma". `package.json` no fija `engines`. |
+| Node.js | 26.15.1 (la de CI); `npm run clean:phantom-cars` necesita 22.9 o superior | `.github/workflows/server.yml` en la raíz del repositorio (`node-version-file: .nvmrc`); `Readme.md`, "Limpiar coches fantasma". `package.json` declara `engines.node: ^26.15.1`. |
 | Docker con Compose | TBD (owner: curroga) | `docker-compose.yml` |
-| Cliente (opcional) | Node 24 | [`netlify.toml`](../../../client/netlify.toml) y CI del cliente |
+| Cliente (opcional) | Node 26.15.1 | [`netlify.toml`](../../../client/netlify.toml) y CI del cliente |
 
 ## Pasos
 

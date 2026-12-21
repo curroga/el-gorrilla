@@ -42,10 +42,10 @@ Pruebas de cada app, desde su carpeta: `npm run test:run`.
 
 ## Integración continua
 
-Cada app tiene su propio workflow, que solo se ejecuta cuando cambian sus archivos:
+Los dos workflows usan Node.js 26.15.1 y se ejecutan cuando cambia la [`.nvmrc`](.nvmrc) de la raíz, su propio archivo o los archivos de la aplicación correspondiente:
 
-- [`.github/workflows/client.yml`](.github/workflows/client.yml): Node 24, `npm ci`, `npm run test:run` y `npm run build` en `client/`.
-- [`.github/workflows/server.yml`](.github/workflows/server.yml): Node 22, `npm ci` y `npm run test:run` en `server/` (MongoDB en memoria).
+- [`.github/workflows/client.yml`](.github/workflows/client.yml): `npm ci`, `npm run test:run` y `npm run build` en `client/`.
+- [`.github/workflows/server.yml`](.github/workflows/server.yml): `npm ci` y `npm run test:run` en `server/` (MongoDB en memoria).
 
 ## Despliegue
 

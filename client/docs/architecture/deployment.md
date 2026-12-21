@@ -12,7 +12,7 @@ status: current
 
 # Despliegue y CI
 
-El cliente se publica como sitio estático en Netlify (`netlify.toml`). La CI de GitHub Actions ejecuta tests y build en cada PR y en cada push a `master` que cambie `client/` (`.github/workflows/client.yml`, en la raíz del repositorio). El despliegue del servidor está documentado en `server/`: [deployment del servidor](../../../server/docs/architecture/deployment.md).
+El cliente se publica como sitio estático en Netlify (`netlify.toml`). La CI de GitHub Actions ejecuta tests y build en cada PR y en cada push a `master` que cambie `client/`, `.nvmrc` o el propio workflow (`.github/workflows/client.yml`, en la raíz del repositorio). El despliegue del servidor está documentado en `server/`: [deployment del servidor](../../../server/docs/architecture/deployment.md).
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
 |---|---|---|
 | Comando | `npm run build` (→ `vite build`) | `netlify.toml:[build].command`, `package.json:scripts.build` |
 | Directorio publicado | `build` | `netlify.toml:[build].publish`, `vite.config.js:build.outDir` |
-| Versión de Node | `24` | `netlify.toml:[build.environment].NODE_VERSION` |
+| Versión de Node | `26.15.1` | `netlify.toml:[build.environment].NODE_VERSION` |
 | Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` |
 | `VITE_SERVER_URL` en producción | TBD (owner: curroga) | no está en el repositorio |
 
@@ -47,12 +47,12 @@ La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/
 
 | Paso | Detalle |
 |---|---|
-| Disparadores | `pull_request` (cualquier rama) y `push` a `master`, solo si cambian `client/**` o el propio workflow |
+| Disparadores | `pull_request` (cualquier rama) y `push` a `master`, solo si cambian `client/**`, `.nvmrc` o el propio workflow |
 | Permisos | `contents: read` |
 | Concurrencia | grupo `client-ci-<ref>` en PRs (cancela la ejecución anterior) y `client-ci-<sha>` en pushes a `master` |
 | Runner | `ubuntu-latest`, `timeout-minutes: 15`, comandos en `client/` (`defaults.run.working-directory`) |
 | Checkout | `actions/checkout@v5` con `persist-credentials: false` |
-| Node | `actions/setup-node@v5`, `node-version: 24` (npm 10 de Node 22 falla resolviendo peer dependencies, según el comentario del workflow) |
+| Node | `actions/setup-node@v5`, `node-version-file: .nvmrc` (npm 10 de Node 22 falla resolviendo peer dependencies, según el comentario del workflow) |
 | Instalación | `npm ci --no-audit --no-fund` |
 | Tests | `npm run test:run` (`vitest run`) |
 | Build | `npm run build` |
@@ -61,7 +61,6 @@ La CI no despliega: solo valida. No hay paso de lint ni de cobertura.
 
 ## Hallazgos
 
-- `README.md` («Requirements») dice «Node.js 20 (same version Netlify uses)», pero `netlify.toml` fija `NODE_VERSION = "24"` y la CI usa Node 24.
 - El servidor todavía no está desplegado (decisión S3 de `odd/tasks/architecture-docs.md`), así que un cliente publicado en Netlify no tiene API a la que llamar hasta que exista una URL de producción.
 
 ## Open questions

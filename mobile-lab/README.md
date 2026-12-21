@@ -1,6 +1,6 @@
 # Probar el GPS en el iPhone
 
-Usa Node.js 24 o posterior en Linux y Expo Go compatible con SDK 58 en el iPhone. Conecta ambos a la misma red wifi.
+Usa Node.js 26.15.1 en Linux y Expo Go compatible con SDK 58 en el iPhone. Conecta ambos a la misma red wifi.
 
 Desde la raíz del repositorio:
 

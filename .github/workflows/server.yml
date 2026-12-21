@@ -3,11 +3,13 @@ name: Server CI
 on:
   pull_request:
     paths:
+      - ".nvmrc"
       - "server/**"
       - ".github/workflows/server.yml"
   push:
     branches: [master]
     paths:
+      - ".nvmrc"
       - "server/**"
       - ".github/workflows/server.yml"
 
@@ -36,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       # Install the exact versions pinned in package-lock.json.
       - name: Install dependencies
