@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createMovementEstimator } from './movement.ts';
 import { formatReading } from './format.ts';
 
 test('muestra coordenadas, convierte m/s a km/h y conserva la precisión en metros', () => {
@@ -17,4 +18,49 @@ test('distingue el reposo de la falta de datos', () => {
     position: '0.000000, 0.000000', speed: '—', accuracy: '—',
   });
   assert.equal(formatReading({ ...point, speed: -1 }).speed, '—');
+});
+
+const unknown = 'Sin determinar';
+
+test('exige tres muestras consecutivas por estado e ignora picos aislados', () => {
+  const estimate = createMovementEstimator();
+  const speeds = [0, 0.1, 0.3, 12, 0.8, 1.4, 2, 6, 9, 12];
+  assert.deepEqual(speeds.map((speed, i) =>
+    estimate(i * 1000, { speed, accuracy: 15 }, i * 1000)
+  ), [
+    unknown, unknown, 'Reposo', unknown, unknown, unknown, 'A pie',
+    unknown, unknown, 'Posible vehículo',
+  ]);
+});
+
+test('las velocidades ambiguas y las lecturas no fiables rompen la secuencia', () => {
+  const good = { speed: 1, accuracy: 5 };
+  for (const change of [
+    { speed: 0.5 }, { speed: 4 }, { speed: null }, { speed: -1 }, { speed: Infinity },
+    { accuracy: null }, { accuracy: -1 }, { accuracy: 16 }, { accuracy: NaN },
+  ]) {
+    const estimate = createMovementEstimator();
+    const samples = [good, good, ...Array(3).fill({ ...good, ...change }), good, good];
+    assert.deepEqual(samples.map((coords, i) => estimate(i * 1000, coords, i * 1000)),
+      Array(samples.length).fill(unknown));
+  }
+});
+
+test('descarta muestras antiguas, futuras, repetidas o desordenadas', () => {
+  const coords = { speed: 0, accuracy: 5 };
+  for (const [timestamp, now] of [[NaN, 2000], [500, 2000], [1000, 2000], [2000, 8000], [3000, 2000]]) {
+    const estimate = createMovementEstimator();
+    estimate(0, coords, 0);
+    estimate(1000, coords, 1000);
+    assert.equal(estimate(timestamp, coords, now), unknown);
+    assert.equal(estimate(now, coords, now), unknown);
+  }
+});
+
+test('tras una pausa o al iniciar otra sesión vuelve a reunir muestras', () => {
+  const estimate = createMovementEstimator();
+  const coords = { speed: 10, accuracy: 5 };
+  assert.deepEqual([0, 1000, 2000, 8000, 9000, 10000].map(t => estimate(t, coords, t)),
+    [unknown, unknown, 'Posible vehículo', unknown, unknown, 'Posible vehículo']);
+  assert.equal(createMovementEstimator()(11000, coords, 11000), unknown);
 });

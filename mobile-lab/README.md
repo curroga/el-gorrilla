@@ -17,3 +17,11 @@ Comprueba al aire libre que aparecen las coordenadas, la velocidad en km/h y la 
 Pulsa **Detener GPS** o pasa la app a segundo plano: las lecturas deben desaparecer. Para reanudar, vuelve a pulsar **Iniciar GPS**. El laboratorio no guarda ni envía las coordenadas.
 
 En `mobile-lab/`, ejecuta `npm test` para comprobar el formato y `npm run typecheck` para verificar los tipos.
+
+## Movimiento estimado en primer plano
+
+La estimación experimental usa la velocidad GPS en m/s, sin redondear. Los umbrales son provisionales y no están calibrados: **Reposo** de 0 a 0,3 m/s, **A pie** de 0,8 a 2 m/s y **Posible vehículo** desde 6 m/s. No identifica quién conduce ni detecta aparcamientos.
+
+Cada sesión requiere tres muestras consecutivas de la misma categoría, con precisión horizontal de 0 a 15 m, en orden y separadas por un máximo de 5 s. Si faltan datos, la velocidad es ambigua, la muestra tiene más de 5 s o se interrumpe la secuencia, vuelve a **Sin determinar**. Sin nuevas lecturas, la estimación caduca a los 5 s de la última muestra.
+
+`npm test` también reproduce trayectos simulados sin conectar el teléfono.

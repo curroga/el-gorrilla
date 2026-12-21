@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { AppState, Button, ScrollView, StyleSheet, Text } from 'react-native';
 import * as Location from 'expo-location';
+import { createMovementEstimator, maxAgeMs, unknownMovement } from './movement';
 import { formatReading } from './format';
 
 export default function App() {
   const [running, setRunning] = useState(false);
+  const [movement, setMovement] = useState(unknownMovement);
   const [status, setStatus] = useState('Detenido');
   const [reading, setReading] = useState<Location.LocationObjectCoords | null>(null);
 
   function stop(message: string) {
     setRunning(false);
+    setMovement(unknownMovement);
     setReading(null);
     setStatus(message);
   }
@@ -17,6 +20,8 @@ export default function App() {
   useEffect(() => {
     if (!running) return;
 
+    const estimate = createMovementEstimator();
+    let expiry: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
     let subscription: Location.LocationSubscription | undefined;
     const listener = AppState.addEventListener('change', state => {
@@ -36,6 +41,13 @@ export default function App() {
         { accuracy: Location.Accuracy.High, distanceInterval: 0 },
         location => {
           if (cancelled) return;
+          const now = Date.now();
+          const current = estimate(location.timestamp, location.coords, now);
+          setMovement(current);
+          clearTimeout(expiry);
+          if (current !== unknownMovement) {
+            expiry = setTimeout(() => setMovement(unknownMovement), maxAgeMs - (now - location.timestamp));
+          }
           setReading(location.coords);
           setStatus('Recibiendo datos');
         },
@@ -51,6 +63,7 @@ export default function App() {
     start().catch(failed);
     return () => {
       cancelled = true;
+      clearTimeout(expiry);
       listener.remove();
       subscription?.remove();
     };
@@ -65,6 +78,7 @@ export default function App() {
       <Text style={styles.value}>{values?.position ?? '—'}</Text>
       <Text>Velocidad</Text>
       <Text style={styles.value}>{values?.speed ?? '—'}</Text>
+      <Text>Movimiento estimado: {movement}</Text>
       <Text>Precisión horizontal</Text>
       <Text style={styles.value}>{values?.accuracy ?? '—'}</Text>
       <Button
