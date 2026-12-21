@@ -11,6 +11,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "seed:demo": "node scripts/seed-demo.js",
+    "simulate:demo": "node scripts/simulate-demo.js",
+    "simulate:dinamico": "node scripts/simulate-dinamico.js",
     "clean:phantom-cars": "node --env-file-if-exists=env/.env scripts/clean-phantom-cars.js"
   },
   "dependencies": {

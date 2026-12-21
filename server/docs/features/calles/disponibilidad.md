@@ -7,6 +7,8 @@ sources:
   - models/Eventos.model.js
   - routes/calle.routes.js
   - tests/publico.test.mjs
+  - services/cambiosPublicos.js
+  - tests/cambios.test.mjs
 verified: pendiente (rama feat/fase-1-avisos)
 status: current
 ---
@@ -37,6 +39,20 @@ Sin login. Devuelve `[{_id, name, positionMarker, disponibilidad, historico}]` p
 1. Una consulta de calles con `lean()` y proyección `{name, positionMarker}` (sin coches ni virtuales).
 2. **Una sola** consulta de eventos para todas las calles: `{calle: {$in: ids de las calles}, fecha: {$gt: inicioVentanaEventos(ahora), $lte: ahora}}`, con `lean()` y proyección `{calle, tipo, valor, usuario, fecha}`, servida por el índice `{calle: 1, fecha: -1}` (advisory R4-001). Los eventos de calles borradas no se leen (advisory A2).
 3. `calcularDisponibilidad` por calle con sus eventos. El `usuario` solo se usa para deduplicar; nunca sale en la respuesta.
+
+## Avisos en tiempo real (`GET /api/calle/publico/cambios`)
+
+Sin login. Server-Sent Events para que el mapa público se actualice sin recargar ([ADR 0005](../../adr/0005-change-stream-y-sse-para-el-mapa.md), `services/cambiosPublicos.js`). Va antes de `/:calleId` en `routes/calle.routes.js`.
+
+- Respuesta `200` con `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-cache, no-transform`, `Connection: keep-alive`, `X-Accel-Buffering: no` y el CORS del resto de la API. Lo primero que se envía es `retry: 5000\n\n`; después, el comentario `: latido\n\n` cada 25 s.
+- Cada aviso es exactamente `event: cambio\ndata: {}\n\n`: ni ids, ni usuarios, ni tipos, ni fechas. El cliente vuelve a pedir `GET /api/calle/publico`.
+- Detección: **un** change stream de MongoDB por proceso sobre `eventos` (insert) y `calles` (insert, update, replace, delete), con proyección mínima (`_id`, `operationType`). Ve las escrituras de la API y de procesos externos (`npm run simulate:dinamico`). Se abre con el primer suscriptor y se cierra con el último. Los cambios de `users` y `cars` no avisan.
+- Agrupación: como mucho un `cambio` por suscriptor cada 1000 ms; un cambio dentro del intervalo se envía al final, nunca se pierde.
+- Si el stream falla, cada suscriptor recibe un `cambio` y se reabre tras 1 s, 2 s, 4 s… hasta 30 s, mientras queden suscriptores. Al volver a escuchar, cada suscriptor recibe otro `cambio` (agrupado como siempre), así que lo escrito durante la espera no se pierde. Quien se suscribe con una reapertura pendiente no abre el stream antes: espera a esa reapertura y recibe su `cambio`. La espera vuelve a 1 s solo cuando el stream reabierto aguanta 30 s sin fallar o entrega un cambio.
+- Límites: 5 conexiones simultáneas por IP (`req.socket.remoteAddress`, como `loginThrottle`) y 500 en total. Por encima, `429` `{ "errorMessage": "Demasiadas conexiones de actualización. Inténtalo más tarde." }`. Al cerrar el cliente se libera su hueco y se limpian sus temporizadores.
+- Apagado: con SIGINT/SIGTERM, `server.js` cierra las respuestas SSE y el stream, deja de aceptar conexiones, desconecta Mongoose y sale con `0` (forzado a los 5 s).
+
+Tests: `tests/cambios.test.mjs` (servidor HTTP real, incluido un proceso externo `simulate:demo` + `simulate:dinamico`).
 
 ## Niveles
 
