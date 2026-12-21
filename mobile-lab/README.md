@@ -25,3 +25,13 @@ La estimación experimental usa la velocidad GPS en m/s, sin redondear. Los umbr
 Cada sesión requiere tres muestras consecutivas de la misma categoría, con precisión horizontal de 0 a 15 m, en orden y separadas por un máximo de 5 s. Si faltan datos, la velocidad es ambigua, la muestra tiene más de 5 s o se interrumpe la secuencia, vuelve a **Sin determinar**. Sin nuevas lecturas, la estimación caduca a los 5 s de la última muestra.
 
 `npm test` también reproduce trayectos simulados sin conectar el teléfono.
+
+## Simular aparcamientos en el ordenador
+
+Desde `mobile-lab/`, ejecuta `npm run simulate:gps` con Node.js 24 o posterior. No hace falta teléfono, servidor ni red. Se reproducen siete trayectos ficticios a una muestra por segundo, sin esperas. Cada línea muestra los indicios y los segundos desde el inicio del trayecto, o «sin indicios». `npm test` comprueba también los instantes y el punto de parada.
+
+- **Aparcamiento:** tras detectar vehículo y reposo, se conserva la posición de la parada. El reposo debe mantenerse en un radio de 12 m. La marcha a pie debe confirmarse en los siguientes 120 s y a no más de 15 m de la parada, continuar al menos 20 s desde la confirmación y alcanzar 35 m de distancia.
+- **Liberación:** hay que volver a pie a 12 m o menos de esa posición y alejarse en vehículo hasta al menos 40 m en los 15 s siguientes a la última lectura confirmada a pie cerca del coche. Alejarse andando cancela el regreso.
+- Se usan los umbrales de movimiento anteriores. Se permiten dos lecturas sin categoría confirmada para cambiar de estado, pero interrumpen la caminata. Una tercera, un salto de más de 5 s o una lectura inválida descartan la secuencia provisional. Si ya había indicio de aparcamiento se conserva su posición, pero hay que volver a demostrar el regreso.
+
+Son hipótesis locales, no avisos ni plazas confirmadas. Por ejemplo, al recoger algo se ve el aparcamiento previo, pero no una liberación. Un vehículo que avanza a velocidad de peatón durante suficiente tiempo puede confundirse con una caminata. Los umbrales son experimentales y este detector no se ejecuta en la app.

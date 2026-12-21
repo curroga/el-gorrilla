@@ -5,8 +5,9 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start --go",
-    "test": "node --test format.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test format.test.mjs parking.test.mjs",
+    "simulate:gps": "node simulate-gps.mjs",
+    "typecheck": "tsc --noEmit --allowImportingTsExtensions"
   },
   "dependencies": {
     "expo": "~58.1.4",
