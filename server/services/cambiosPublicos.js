@@ -19,6 +19,9 @@ const CONFIG = Object.freeze({
   // reapertura del stream tras un error: 1 s, doblando hasta 30 s
   esperaInicialMs: 1000,
   esperaMaximaMs: 30000,
+  // la cuenta de fallos vuelve a 0 si el stream reabierto aguanta esto sin fallar
+  // (o entrega un cambio); escuchar sin más no basta
+  sanoTrasReaperturaMs: 30000,
   // conexiones simultáneas por IP (mismo criterio que loginThrottle) y en total
   maxPorIp: 5,
   maxTotal: 500,
@@ -37,6 +40,8 @@ let stream = null;
 let listoPromesa = null;
 let reapertura = null;
 let fallos = 0;
+// cuenta el periodo sano de un stream reabierto
+let sano = null;
 
 // La API recibe conexiones directas: no se confía en cabeceras reenviadas.
 const ipDe = (req) => req.socket.remoteAddress;
@@ -75,10 +80,11 @@ const PIPELINE = [
 ];
 
 function abrirStream() {
-  // un suscriptor puede abrirlo durante la espera tras un error: anula esa
-  // reapertura pendiente para no abrir otro stream encima y dejar este huérfano
+  // salvaguarda: nunca dejar una reapertura pendiente que abra otro stream
+  // encima de este y lo deje huérfano
   clearTimeout(reapertura);
   reapertura = null;
+  const esReapertura = fallos > 0;
   const propio = { cs: null, cerrado: false };
   stream = propio;
   listoPromesa = (async () => {
@@ -88,17 +94,29 @@ function abrirStream() {
     propio.cs = cs;
     // la primera respuesta del aggregate trae el token de reanudación: desde ahí ya escucha
     const iniciado = new Promise((resolve) => {
-      cs.once("resumeTokenChanged", resolve);
-      cs.once("error", resolve);
-      cs.once("close", resolve);
+      cs.once("resumeTokenChanged", () => resolve(true));
+      cs.once("error", () => resolve(false));
+      cs.once("close", () => resolve(false));
     });
     cs.on("change", () => {
       fallos = 0;
+      clearTimeout(sano);
+      sano = null;
       avisarATodos();
     });
     cs.on("error", (err) => fallar(propio, err));
     cs.on("close", () => fallar(propio));
-    await iniciado;
+    const escuchando = await iniciado;
+    if (!escuchando || propio.cerrado || stream !== propio || !esReapertura) return;
+    // lo escrito mientras el stream estaba cerrado no llegó por él: un `cambio`
+    // a cada suscriptor (agrupado como siempre) para que vuelvan a leer
+    avisarATodos();
+    if (fallos > 0) {
+      sano = setTimeout(() => {
+        sano = null;
+        fallos = 0;
+      }, config.sanoTrasReaperturaMs);
+    }
   })().catch((err) => fallar(propio, err));
 }
 
@@ -118,6 +136,8 @@ function fallar(propio, err) {
 function cerrarStream() {
   clearTimeout(reapertura);
   reapertura = null;
+  clearTimeout(sano);
+  sano = null;
   if (stream) {
     stream.cerrado = true;
     stream.cs?.close().catch(() => {});
@@ -162,7 +182,8 @@ function suscribir(req, res) {
   req.on("close", alCerrar);
   res.on("close", alCerrar);
 
-  if (!stream) abrirStream();
+  // con una reapertura pendiente tras un error, se espera a ella (y a su `cambio`)
+  if (!stream && !reapertura) abrirStream();
 }
 
 // Apagado: termina todas las respuestas SSE y cierra el stream.
@@ -177,7 +198,7 @@ function cerrarTodo() {
 
 // --- solo para pruebas ---
 const estado = () => {
-  let temporizadores = reapertura ? 1 : 0;
+  let temporizadores = (reapertura ? 1 : 0) + (sano ? 1 : 0);
   for (const s of suscriptores) temporizadores += (s.timer ? 1 : 0) + (s.latido ? 1 : 0);
   return { suscriptores: suscriptores.size, stream: Boolean(stream), temporizadores };
 };

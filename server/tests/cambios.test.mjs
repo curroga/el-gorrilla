@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const uri = new URL(process.env.MONGODB_URI);
 uri.pathname = "/cambios-demo";
 process.env.MONGODB_URI = uri.href;
-const { app, connected, loginAs, Calles, User, api } = await import("./helpers.mjs");
+const { app, connected, loginAs, Calles, Eventos, User, api } = await import("./helpers.mjs");
 const cambios = require("../services/cambiosPublicos");
 
 const RETRY = "retry: 5000\n\n";
@@ -212,25 +212,95 @@ describe("S3/S4: aviso de cambios", () => {
     expect(a.texto).toBe(RETRY + CAMBIO + CAMBIO);
   });
 
+  // Adaptada a S11: antes el suscriptor nuevo abría el stream en el acto; ahora
+  // espera a la reapertura pendiente. Sigue comprobando que no queda ningún huérfano.
   it("un suscriptor nuevo durante la espera de reapertura no deja un change stream huérfano", async () => {
-    cambios._configurar({ esperaInicialMs: 300 });
+    cambios._configurar({ esperaInicialMs: 400 });
     const a = await suscribirListo();
     cambios._streamActual().emit("error", new Error("fallo simulado"));
     await esperarA(() => !cambios.estado().stream, 5000, "cierre tras el error");
-    // llega otro cliente antes de que venza la espera: abre el stream en el acto
-    const b = await suscribirListo();
-    const intermedio = cambios._streamActual();
-    // solo los dos latidos: ya no queda una reapertura pendiente
-    expect(cambios.estado().temporizadores).toBe(2);
+    await esperarA(() => a.cambios.length === 1, 5000, "cambio tras el error");
+    // llega otro cliente antes de que venza la espera: no abre el stream antes de tiempo
+    const b = await suscribir();
+    await esperarA(() => b.texto.startsWith(RETRY), 5000, "retry");
+    // dos latidos y una única reapertura pendiente
+    expect(cambios.estado()).toEqual({ suscriptores: 2, stream: false, temporizadores: 3 });
+    expect(cambios._streamActual()).toBeUndefined();
+    await esperarA(() => cambios.estado().stream, 5000, "reapertura");
+    await cambios.listo();
+    const reabierto = cambios._streamActual();
+    expect(reabierto).toBeDefined();
+    // también el que llegó durante la espera recibe el aviso de la reapertura
+    await esperarA(() => a.cambios.length === 2 && b.cambios.length === 1, 5000, "cambio tras reabrir");
     await dormir(600);
     await cambios.listo();
-    // vencida la espera, sigue el mismo stream (no se abrió otro encima)
-    expect(cambios._streamActual()).toBe(intermedio);
+    // sigue el mismo stream (no se abrió otro encima)
+    expect(cambios._streamActual()).toBe(reabierto);
+    expect(a.texto).toBe(RETRY + CAMBIO + CAMBIO);
+    expect(b.texto).toBe(RETRY + CAMBIO);
     a.cerrar();
     b.cerrar();
     await sinSuscriptores();
-    await esperarA(() => intermedio.closed, 2000, "cierre del stream intermedio");
+    await esperarA(() => reabierto.closed, 2000, "cierre del stream reabierto");
+    expect(cambios.estado()).toEqual({ suscriptores: 0, stream: false, temporizadores: 0 });
   });
+});
+
+// S11: ningún aviso se pierde al reconectar y la espera solo vuelve a 1 s con un
+// stream que de verdad funciona.
+describe("S11: reapertura tras un fallo del stream", () => {
+  // Simula un fallo y devuelve cuánto tardó en reabrirse (ya escuchando).
+  async function fallarYReabrir() {
+    const inicio = Date.now();
+    cambios._streamActual().emit("error", new Error("fallo simulado"));
+    await esperarA(() => !cambios.estado().stream, 5000, "cierre tras el error");
+    await esperarA(() => cambios.estado().stream, 10000, "reapertura");
+    const ms = Date.now() - inicio;
+    await cambios.listo();
+    return ms;
+  }
+
+  it("lo escrito durante la espera se avisa al reabrir y GET /publico lo refleja", async () => {
+    cambios._configurar({ esperaInicialMs: 600 });
+    const a = await suscribirListo();
+    const b = await suscribirListo();
+    cambios._streamActual().emit("error", new Error("fallo simulado"));
+    await esperarA(() => a.cambios.length === 1 && b.cambios.length === 1, 5000, "cambio tras el error");
+    // se escribe con el stream cerrado, mientras corre la espera
+    const calle = await crearCalle({ name: "Durante la espera" });
+    await Eventos.create({ calle: calle._id, tipo: "huecos_vistos", valor: "varios" });
+    expect(cambios.estado().stream).toBe(false);
+    await esperarA(() => cambios.estado().stream, 5000, "reapertura");
+    await cambios.listo();
+    await esperarA(() => a.cambios.length === 2 && b.cambios.length === 2, 5000, "cambio tras reabrir");
+    await dormir(1200);
+    // exactamente uno por la reapertura, además del del error
+    for (const cliente of [a, b]) expect(cliente.texto).toBe(RETRY + CAMBIO + CAMBIO);
+    const { body } = await api().get("/api/calle/publico").expect(200);
+    expect(body.find((c) => c.name === "Durante la espera").disponibilidad).toMatchObject({ tipo: "huecos_vistos" });
+   }, 15000);
+
+  it("si falla justo tras cada reapertura la espera sigue creciendo y vuelve a 1 s tras 30 s sano (aquí acortado)", async () => {
+    expect(cambios.CONFIG.sanoTrasReaperturaMs).toBe(30000);
+    cambios._configurar({ esperaInicialMs: 100, sanoTrasReaperturaMs: 1500 });
+    await suscribirListo();
+    // 100, 200, 400 y 800 ms: escuchar no basta para volver a empezar
+    for (const espera of [100, 200, 400, 800]) expect(await fallarYReabrir()).toBeGreaterThanOrEqual(espera - 5);
+    // la siguiente sería de 1600 ms; tras el periodo sano vuelve a 100 ms
+    await dormir(1700);
+    expect(await fallarYReabrir()).toBeLessThan(1000);
+  }, 20000);
+
+  it("la espera vuelve a 1 s cuando el stream reabierto entrega un cambio", async () => {
+    cambios._configurar({ esperaInicialMs: 100 });
+    const a = await suscribirListo();
+    for (const espera of [100, 200, 400, 800]) expect(await fallarYReabrir()).toBeGreaterThanOrEqual(espera - 5);
+    await dormir(1100);
+    const antes = a.cambios.length;
+    await crearCalle();
+    await esperarA(() => a.cambios.length > antes, 5000, "cambio entregado");
+    expect(await fallarYReabrir()).toBeLessThan(1000);
+  }, 20000);
 });
 
 describe("S5: límites de conexiones", () => {
