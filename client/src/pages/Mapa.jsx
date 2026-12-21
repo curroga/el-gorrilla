@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/auth.context'
 import { getCallesPublicasService } from '../services/calles.service'
@@ -26,9 +26,8 @@ function Mapa() {
   const [cochesMovidos, setCochesMovidos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [consulta, setConsulta] = useState(0)
-  // Las lecturas en vivo usan su propio disparador para no reactivar AvisosAparcados.
-  const [enVivo, setEnVivo] = useState(0)
-  const segundoPlano = useRef(false)
+  // Lectura pública en curso y si llegó algún aviso en vivo mientras tanto.
+  const lectura = useRef({ actual: null, otra: false })
   const hayLectura = useRef(false)
   const [abierta, setAbierta] = useState(false)
   const [aviso, setAviso] = useState(() => {
@@ -46,10 +45,18 @@ function Mapa() {
   const reanudar = calle && isLoggedIn && (pendiente === 'aparcar'
     || RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === pendiente)) ? pendiente : null
 
-  useEffect(() => {
+  // Una lectura del usuario (carga inicial, Reintentar, tras aparcar o salir) sustituye
+  // a la que haya en curso y muestra su error. Una en vivo nunca aborta la que está en
+  // curso: los avisos que llegan mientras tanto se juntan en una sola lectura más,
+  // que empieza cuando termine la actual (con éxito o con error).
+  const leer = useCallback((delUsuario) => {
+    const estado = lectura.current
+    estado.actual?.abort()
+    estado.otra = false
     const peticion = new AbortController()
+    estado.actual = peticion
     // Sin una lectura previa no hay marcadores que conservar: el fallo se muestra.
-    const enSegundoPlano = segundoPlano.current && hayLectura.current
+    const enSegundoPlano = !delUsuario && hayLectura.current
     getCallesPublicasService(peticion.signal).then(({ data }) => {
       if (peticion.signal.aborted) return
       const recibidaEn = Date.now()
@@ -62,13 +69,29 @@ function Mapa() {
     }).catch(() => {
       // Un fallo en segundo plano conserva los últimos marcadores y el estado.
       if (!peticion.signal.aborted && !enSegundoPlano) setEstado('error')
+    }).finally(() => {
+      if (estado.actual !== peticion) return
+      estado.actual = null
+      if (estado.otra) leer(false)
     })
-    return () => peticion.abort()
-  }, [consulta, enVivo])
+  }, [])
 
+  useEffect(() => {
+    const estado = lectura.current
+    return () => {
+      estado.actual?.abort()
+      estado.actual = null
+    }
+  }, [])
+
+  useEffect(() => {
+    leer(true)
+  }, [consulta, leer])
+
+  // Las lecturas en vivo no cambian `consulta`, para no reactivar AvisosAparcados.
   useCambiosPublicos(() => {
-    segundoPlano.current = true
-    setEnVivo((valor) => valor + 1)
+    if (lectura.current.actual) lectura.current.otra = true
+    else leer(false)
   })
 
   useEffect(() => {
@@ -92,7 +115,6 @@ function Mapa() {
     navigate('/', { replace: true })
   }
   const refrescar = () => {
-    segundoPlano.current = false
     setConsulta((valor) => valor + 1)
   }
   const aparcar = (cocheId) => {

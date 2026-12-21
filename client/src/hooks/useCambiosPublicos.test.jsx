@@ -132,3 +132,84 @@ it('S7: sin EventSource no falla y mantiene visibilidad e intervalo', () => {
   unmount()
   expect(vi.getTimerCount()).toBe(0)
 })
+
+// Un EventSource queda CLOSED (readyState 2) tras un 429 o una respuesta que no es SSE:
+// el navegador ya no reintenta por su cuenta.
+function cerrar(fuente) {
+  fuente.readyState = 2
+  fuente.emitir('error')
+}
+
+it('S12: si la conexión queda cerrada crea otra tras 5, 10, 20, 40, 60 y 60 s', () => {
+  vi.useFakeTimers()
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  renderHook(() => useCambiosPublicos(alCambiar))
+  const esperas = [5_000, 10_000, 20_000, 40_000, 60_000, 60_000]
+  for (const [i, espera] of esperas.entries()) {
+    const fuente = FakeEventSource.instancias.at(-1)
+    cerrar(fuente)
+    expect(fuente.cerrada).toBe(true)
+    act(() => vi.advanceTimersByTime(espera - 1))
+    expect(FakeEventSource.instancias).toHaveLength(i + 1)
+    act(() => vi.advanceTimersByTime(1))
+    expect(FakeEventSource.instancias).toHaveLength(i + 2)
+    expect(FakeEventSource.instancias.at(-1).url).toBe(URL_CAMBIOS)
+  }
+  expect(alCambiar).not.toHaveBeenCalled()
+})
+
+it('S12: cada reapertura con éxito avisa una vez y vuelve a esperar 5 s', () => {
+  vi.useFakeTimers()
+  renderHook(() => useCambiosPublicos(alCambiar))
+  cerrar(FakeEventSource.instancias[0])
+  act(() => vi.advanceTimersByTime(5_000))
+  cerrar(FakeEventSource.instancias[1])
+  act(() => vi.advanceTimersByTime(10_000))
+  expect(FakeEventSource.instancias).toHaveLength(3)
+  const nueva = FakeEventSource.instancias[2]
+  nueva.emitir('open')
+  expect(alCambiar).toHaveBeenCalledOnce()
+  nueva.emitir('cambio', '{}')
+  expect(alCambiar).toHaveBeenCalledTimes(2)
+  cerrar(nueva)
+  act(() => vi.advanceTimersByTime(4_999))
+  expect(FakeEventSource.instancias).toHaveLength(3)
+  act(() => vi.advanceTimersByTime(1))
+  expect(FakeEventSource.instancias).toHaveLength(4)
+  FakeEventSource.instancias[3].emitir('open')
+  expect(alCambiar).toHaveBeenCalledTimes(3)
+  FakeEventSource.instancias[3].emitir('open')
+  expect(alCambiar).toHaveBeenCalledTimes(3)
+})
+
+it('S12: un error con reconexión del navegador (CONNECTING) no crea otra conexión', () => {
+  vi.useFakeTimers()
+  renderHook(() => useCambiosPublicos(alCambiar))
+  const [fuente] = FakeEventSource.instancias
+  fuente.readyState = 0
+  fuente.emitir('error')
+  act(() => vi.advanceTimersByTime(120_000))
+  expect(FakeEventSource.instancias).toHaveLength(1)
+  expect(fuente.cerrada).toBe(false)
+})
+
+it('S12: al desmontar con una reconexión pendiente cancela el temporizador', () => {
+  vi.useFakeTimers()
+  const { unmount } = renderHook(() => useCambiosPublicos(alCambiar))
+  cerrar(FakeEventSource.instancias[0])
+  unmount()
+  expect(vi.getTimerCount()).toBe(0)
+  act(() => vi.advanceTimersByTime(120_000))
+  expect(FakeEventSource.instancias).toHaveLength(1)
+})
+
+it('S12: al desmontar tras reconectar cierra la conexión nueva', () => {
+  vi.useFakeTimers()
+  const { unmount } = renderHook(() => useCambiosPublicos(alCambiar))
+  cerrar(FakeEventSource.instancias[0])
+  act(() => vi.advanceTimersByTime(5_000))
+  const nueva = FakeEventSource.instancias[1]
+  unmount()
+  expect(nueva.cerrada).toBe(true)
+  expect(vi.getTimerCount()).toBe(0)
+})

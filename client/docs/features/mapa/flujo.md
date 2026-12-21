@@ -16,10 +16,22 @@
   minutos y la caducidad de los avisos cambian con el tiempo. Los marcadores
   no se vacían durante la lectura y una ficha abierta no se vuelve a montar
   (conserva, por ejemplo, el coche elegido). Si una de estas lecturas falla,
-  se mantienen los últimos marcadores sin mostrar error. Estas lecturas no
+  se mantienen los últimos marcadores sin mostrar error. Un aviso en vivo nunca
+  cancela la lectura en curso: todos los que llegan mientras tanto (por muchos
+  que sean) se juntan en una sola lectura más, que empieza cuando termina la
+  actual, con éxito o con error. Así el mapa siempre acaba mostrando datos
+  leídos después del último aviso, aunque haya ráfagas de cambios y lecturas
+  lentas. Los refrescos que hace el usuario (Reintentar, tras aparcar o salir)
+  siguen sustituyendo a la lectura en curso y muestran su error aunque lleguen
+  avisos en vivo mientras esperan. Si la conexión queda cerrada (por ejemplo,
+  un 429 por exceso de conexiones o una respuesta que no es de eventos), el
+  navegador ya no reintenta: el mapa abre otra conexión tras 5 s y, si vuelve
+  a cerrarse, dobla la espera hasta 60 s. Una apertura con éxito vuelve a la
+  espera de 5 s y provoca una relectura. Estas lecturas no
   reactivan las comprobaciones privadas de salida. Sin `EventSource` en el
   navegador el mapa funciona igual, con la relectura al volver a la pestaña
-  y cada minuto. Al salir del mapa se cierran la conexión y el temporizador.
+  y cada minuto. Al salir del mapa se cierran la conexión, los temporizadores
+  y la lectura en curso, y no se empieza ninguna lectura pendiente.
 - La lista prioriza hueco avisado, varios huecos o 1–2 vistos, histórico
   favorable/intermedio/difícil, aviso reciente de que no había sitio y
   calles sin datos. El servidor decide niveles, minutos y categoría:
