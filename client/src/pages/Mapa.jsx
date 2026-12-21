@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/auth.context'
 import { getCallesPublicasService } from '../services/calles.service'
+import useCambiosPublicos from '../hooks/useCambiosPublicos'
 import { callesParaElMapa } from '../utils/disponibilidad'
 import { rutaActual } from '../utils/volverA'
 import { avisoDelDato, minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
@@ -25,6 +26,10 @@ function Mapa() {
   const [cochesMovidos, setCochesMovidos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [consulta, setConsulta] = useState(0)
+  // Las lecturas en vivo usan su propio disparador para no reactivar AvisosAparcados.
+  const [enVivo, setEnVivo] = useState(0)
+  const segundoPlano = useRef(false)
+  const hayLectura = useRef(false)
   const [abierta, setAbierta] = useState(false)
   const [aviso, setAviso] = useState(() => {
     try {
@@ -43,19 +48,28 @@ function Mapa() {
 
   useEffect(() => {
     const peticion = new AbortController()
+    // Sin una lectura previa no hay marcadores que conservar: el fallo se muestra.
+    const enSegundoPlano = segundoPlano.current && hayLectura.current
     getCallesPublicasService(peticion.signal).then(({ data }) => {
       if (peticion.signal.aborted) return
       const recibidaEn = Date.now()
       const lista = callesParaElMapa(data)
       const minutos = new Map(data.map((dato) => [dato?._id, minutosDelAviso(dato?.disponibilidad)]))
       const avisos = new Map(data.map((dato) => [dato?._id, avisoDelDato(dato?.disponibilidad, recibidaEn)]))
+      hayLectura.current = true
       setLectura({ calles: lista, minutos, avisos, recibidaEn })
       setEstado('listo')
     }).catch(() => {
-      if (!peticion.signal.aborted) setEstado('error')
+      // Un fallo en segundo plano conserva los últimos marcadores y el estado.
+      if (!peticion.signal.aborted && !enSegundoPlano) setEstado('error')
     })
     return () => peticion.abort()
-  }, [consulta])
+  }, [consulta, enVivo])
+
+  useCambiosPublicos(() => {
+    segundoPlano.current = true
+    setEnVivo((valor) => valor + 1)
+  })
 
   useEffect(() => {
     // Solo se retoma la selección, nunca se envía la acción desde la navegación.
@@ -77,7 +91,10 @@ function Mapa() {
     devolverFoco.current = true
     navigate('/', { replace: true })
   }
-  const refrescar = () => setConsulta((valor) => valor + 1)
+  const refrescar = () => {
+    segundoPlano.current = false
+    setConsulta((valor) => valor + 1)
+  }
   const aparcar = (cocheId) => {
     setCochesMovidos((coches) => coches.includes(cocheId) ? coches : [...coches, cocheId])
     refrescar()

@@ -594,3 +594,161 @@ it.each([[4, minuto], [9, 6 * minuto]])(
     expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }]])
   }
 )
+
+class FakeEventSource {
+  static instancias = []
+  constructor(url, opciones) {
+    this.url = url
+    this.opciones = opciones
+    this.cerrada = false
+    this.oyentes = new Map()
+    FakeEventSource.instancias.push(this)
+  }
+  addEventListener(tipo, oyente) {
+    if (!this.oyentes.has(tipo)) this.oyentes.set(tipo, new Set())
+    this.oyentes.get(tipo).add(oyente)
+  }
+  removeEventListener(tipo, oyente) {
+    this.oyentes.get(tipo)?.delete(oyente)
+  }
+  emitir(tipo, data) {
+    if (this.cerrada) return
+    act(() => this.oyentes.get(tipo)?.forEach((oyente) => oyente(new MessageEvent(tipo, { data }))))
+  }
+  close() {
+    this.cerrada = true
+  }
+}
+
+function conCambios() {
+  FakeEventSource.instancias = []
+  vi.stubGlobal('EventSource', FakeEventSource)
+}
+const fuenteCambios = () => FakeEventSource.instancias.at(-1)
+const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de la Macarena' }))
+  .findByRole('button', { name: `Calle Feria: ${texto}` })
+const pocosFeria = { ...feria, disponibilidad: vistos('pocos', 1) }
+
+it('S7: un cambio vuelve a leer la lista pública sin quitar los marcadores ni avisar a AvisosAparcados', async () => {
+  conCambios()
+  datosPropios([coche], [{ _id: 'feria', coches: [coche._id] }])
+  getPrivado.mockRejectedValueOnce(new Error('sin conexión'))
+  let resolver
+  publico.mockResolvedValueOnce({ data: [feria] })
+    .mockReturnValueOnce(new Promise((resolve) => { resolver = resolve }))
+  montar(true)
+  expect(await marcadorFeria('Hueco avisado hace 0 min')).toBeVisible()
+  await waitFor(() => expect(getPrivado).toHaveBeenCalledOnce())
+  expect(FakeEventSource.instancias).toHaveLength(1)
+  expect(fuenteCambios().url).toBe(`${privado.defaults.baseURL}/calle/publico/cambios`)
+  expect(fuenteCambios().opciones?.withCredentials ?? false).toBe(false)
+  fuenteCambios().emitir('cambio', '{}')
+  await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
+  expect(publico.mock.calls.map(([url]) => url)).toEqual(['/calle/publico', '/calle/publico'])
+  expect(screen.getByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })).toBeVisible()
+  expect(screen.queryByText('Cargando calles…')).not.toBeInTheDocument()
+  await act(async () => resolver({ data: [pocosFeria] }))
+  expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+  expect(getPrivado).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('region', { name: '¿Te vas de Calle Feria?' })).not.toBeInTheDocument()
+})
+
+it('S7: vuelve a leer al reabrir la conexión tras un error, no en la primera apertura', async () => {
+  conCambios()
+  publico.mockResolvedValueOnce({ data: [feria] }).mockResolvedValue({ data: [pocosFeria] })
+  montar()
+  await marcadorFeria('Hueco avisado hace 0 min')
+  fuenteCambios().emitir('open')
+  await act(async () => {})
+  expect(publico).toHaveBeenCalledOnce()
+  fuenteCambios().emitir('error')
+  fuenteCambios().emitir('open')
+  expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+  expect(publico).toHaveBeenCalledTimes(2)
+})
+
+it('S7: vuelve a leer al volver a la pestaña', async () => {
+  conCambios()
+  publico.mockResolvedValueOnce({ data: [feria] }).mockResolvedValue({ data: [pocosFeria] })
+  montar()
+  await marcadorFeria('Hueco avisado hace 0 min')
+  visibilidad('hidden')
+  await act(async () => {})
+  expect(publico).toHaveBeenCalledOnce()
+  visibilidad('visible')
+  expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+  expect(publico).toHaveBeenCalledTimes(2)
+})
+
+it('S7: vuelve a leer cada 60 s mientras la pestaña está visible', async () => {
+  conCambios()
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  try {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    publico.mockResolvedValueOnce({ data: [feria] }).mockResolvedValue({ data: [pocosFeria] })
+    montar()
+    await marcadorFeria('Hueco avisado hace 0 min')
+    act(() => vi.advanceTimersByTime(59_999))
+    expect(publico).toHaveBeenCalledOnce()
+    act(() => vi.advanceTimersByTime(1))
+    expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+    expect(publico).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('S7: si falla una lectura en segundo plano conserva los marcadores sin mostrar error', async () => {
+  conCambios()
+  publico.mockResolvedValueOnce({ data: [feria] }).mockRejectedValueOnce(new Error('sin conexión'))
+    .mockResolvedValue({ data: [pocosFeria] })
+  montar()
+  await marcadorFeria('Hueco avisado hace 0 min')
+  fuenteCambios().emitir('cambio', '{}')
+  await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
+  await act(async () => {})
+  expect(screen.getByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  fuenteCambios().emitir('cambio', '{}')
+  expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+})
+
+it('S7: un cambio no vuelve a montar la ficha abierta', async () => {
+  conCambios()
+  datosPropios([coche])
+  publico.mockResolvedValueOnce({ data: [feria] }).mockResolvedValue({ data: [pocosFeria] })
+  montar(true)
+  await abrirFeria()
+  const titulo = screen.getByRole('heading', { name: 'Calle Feria' })
+  fireEvent.click(screen.getByRole('button', { name: 'Aparcar aquí' }))
+  const selector = await screen.findByRole('combobox', { name: 'Elige un coche' })
+  fireEvent.change(selector, { target: { value: coche._id } })
+  fuenteCambios().emitir('cambio', '{}')
+  expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Calle Feria' })).toBe(titulo)
+  expect(screen.getByRole('combobox', { name: 'Elige un coche' })).toBe(selector)
+  expect(selector).toHaveValue(coche._id)
+  expect(postPrivado).not.toHaveBeenCalled()
+})
+
+it('S7: al desmontar cierra la conexión de cambios', async () => {
+  conCambios()
+  const vista = montar()
+  await marcadorFeria('Hueco avisado hace 0 min')
+  const fuente = fuenteCambios()
+  expect(fuente.cerrada).toBe(false)
+  vista.unmount()
+  expect(fuente.cerrada).toBe(true)
+  visibilidad('visible')
+  await act(async () => {})
+  expect(publico).toHaveBeenCalledOnce()
+})
+
+it('S7: sin EventSource el mapa carga como antes', async () => {
+  vi.stubGlobal('EventSource', undefined)
+  montar()
+  expect(await marcadorFeria('Hueco avisado hace 0 min')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(publico.mock.calls.map(([url]) => url)).toEqual(['/calle/publico'])
+})

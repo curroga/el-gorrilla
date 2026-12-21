@@ -7,6 +7,19 @@
   un token. Sin token almacenado tampoco se verifica una sesión. El mapa
   no usa matrículas, propietarios, ocupación ni capacidad para mostrar
   disponibilidad. Una calle sin coordenadas sigue apareciendo en la lista.
+- **Actualización automática.** La portada abre un `EventSource` sin
+  credenciales a `GET /api/calle/publico/cambios` (misma URL base que la
+  lectura pública). Cada evento `cambio` llega con `data: {}`, sin IDs ni
+  datos: solo indica que hay que volver a pedir `GET /api/calle/publico`.
+  También se vuelve a leer cuando la conexión se recupera tras un error,
+  al volver a la pestaña y cada 60 s mientras está visible, porque los
+  minutos y la caducidad de los avisos cambian con el tiempo. Los marcadores
+  no se vacían durante la lectura y una ficha abierta no se vuelve a montar
+  (conserva, por ejemplo, el coche elegido). Si una de estas lecturas falla,
+  se mantienen los últimos marcadores sin mostrar error. Estas lecturas no
+  reactivan las comprobaciones privadas de salida. Sin `EventSource` en el
+  navegador el mapa funciona igual, con la relectura al volver a la pestaña
+  y cada minuto. Al salir del mapa se cierran la conexión y el temporizador.
 - La lista prioriza hueco avisado, varios huecos o 1–2 vistos, histórico
   favorable/intermedio/difícil, aviso reciente de que no había sitio y
   calles sin datos. El servidor decide niveles, minutos y categoría:
