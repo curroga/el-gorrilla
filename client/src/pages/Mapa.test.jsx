@@ -661,7 +661,7 @@ function conCambios() {
   vi.stubGlobal('EventSource', FakeEventSource)
 }
 const fuenteCambios = () => FakeEventSource.instancias.at(-1)
-const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de la Macarena' }))
+const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de tu barrio' }))
   .findByRole('button', { name: `Calle Feria: ${texto}` })
 const pocosFeria = { ...feria, disponibilidad: vistos('pocos', 1) }
 
