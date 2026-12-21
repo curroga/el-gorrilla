@@ -6,6 +6,7 @@ sources:
   - models/Calles.model.js
   - db/**
   - server.js
+  - services/cambiosPublicos.js
   - ../.github/workflows/server.yml
 verified: 5b04d6c
 status: current
@@ -24,7 +25,7 @@ Cada objetivo necesita una fuente (una decisión, un contrato, una persona). Los
 | Rendimiento / límites de escala | TBD (owner: curroga) | TBD | — | Sin medir; sin paginación: `GET /api/calle` devuelve todas las calles con sus coches (`routes/calle.routes.js`) |
 | Retención de datos | TBD (owner: curroga) | — | — | No hay borrado automático: usuarios, coches y calles se guardan hasta que alguien los borra |
 | Copias de seguridad (RPO / RTO) | TBD (owner: curroga) | — | — | Ninguna en el código; en local los datos viven en el volumen Docker `mongo-data` (`docker-compose.yml`) |
-| Límite de peticiones (rate limiting) | TBD (owner: curroga) | — | — | No hay ninguno (`config/index.js` no lo configura) |
+| Límite de peticiones (rate limiting) | TBD (owner: curroga) | — | — | No hay uno general (`config/index.js` no lo configura); solo el de login y el de conexiones SSE (abajo) |
 
 ## Lo que el código sí garantiza
 
@@ -36,6 +37,8 @@ Cada objetivo necesita una fuente (una decisión, un contrato, una persona). Los
 | Sesión acotada | El token caduca a las **3 horas** (`expiresIn: "3h"`); no hay renovación. | `routes/auth.routes.js` (`POST /login`) |
 | Coste del hash de contraseñas | bcrypt con `genSalt(12)`. | `routes/auth.routes.js` (`POST /signup`) |
 | Arranque seguro | El servidor no escucha hasta tener la base de datos conectada y los índices únicos creados; si falla, sale con código 1. | `server.js`, `db/index.js` |
+| Conexiones de tiempo real acotadas | `GET /api/calle/publico/cambios`: como mucho 5 conexiones SSE simultáneas por IP y 500 en total por proceso (`429` por encima); un solo change stream por proceso, abierto solo mientras hay suscriptores; como mucho un aviso por segundo y suscriptor; latido cada 25 s; reapertura del stream con espera de 1 s a 30 s ([ADR 0005](../adr/0005-change-stream-y-sse-para-el-mapa.md)). | `services/cambiosPublicos.js`; probado en `tests/cambios.test.mjs` |
+| Apagado ordenado | Con SIGINT/SIGTERM se cierran las respuestas SSE y el change stream, se deja de aceptar conexiones, se desconecta Mongoose y se sale con `0` (forzado a los 5 s). | `server.js`; probado en `tests/cambios.test.mjs` |
 | Unicidad de usuarios | Índices únicos en `username` y `email`, también ante registros simultáneos. | `models/User.model.js`, `routes/auth.routes.js` (error `11000` → 409) |
 
 ## Open questions

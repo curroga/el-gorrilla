@@ -58,6 +58,7 @@ A continuación se detallan los endpoints disponibles.
 | `GET`    | `/`                         | Obtiene todas las calles.                  | **Sí**                 | No         |
 | `POST`   | `/`                         | Crea una nueva calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
 | `GET`    | `/publico`                  | Mapa público, **sin login**: `[{_id, name, positionMarker, disponibilidad, historico}]` por calle ([niveles](docs/features/calles/disponibilidad.md)). Nunca devuelve coches, dueños, usuarios, `ocupadosExternos`, plazas ni favoritos. Ignora la cabecera `Authorization`. | No                     | No         |
+| `GET`    | `/publico/cambios`          | Avisos en tiempo real del mapa público, **sin login** (Server-Sent Events): `retry: 5000`, después `event: cambio` con `data: {}` cuando cambian calles o eventos (como mucho uno por segundo) y `: latido` cada 25 s. No envía datos: el cliente vuelve a pedir `/publico`. `429` `{errorMessage: "Demasiadas conexiones de actualización. Inténtalo más tarde."}` con más de 5 conexiones por IP o 500 en total ([detalles](docs/features/calles/disponibilidad.md#avisos-en-tiempo-real-get-apicallepublicocambios)). | No                     | No         |
 | `GET`    | `/:calleId`                 | Obtiene los detalles de una calle.         | **Sí**                 | No         |
 | `PATCH`  | `/:calleId`                 | Actualiza una calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
 | `DELETE` | `/:calleId`                 | Elimina una calle vacía y la quita de favoritos. Con coches aparcados responde 409. | **Sí**                 | **Sí**     |
@@ -236,6 +237,23 @@ Uso: `npm run simulate:dinamico -- [--zona utrera] [--semilla <entero>] [--pasos
 - Escribe una línea por paso (`Paso 1: vecino07 sale de Feria (hueco libre).`, `Paso 2: vecino12 aparca en Parras.`) y al final `Simulación dinámica terminada: <N> pasos (<a> aparcamientos y <s> salidas).`. Ctrl+C (SIGINT) o SIGTERM paran entre pasos, sin dejar ninguno a medias, imprimen la línea final y salen con código 0.
 - Igual que `simulate:demo`, exige que la base termine en `-demo` y no lee `env/.env`. Si la base no tiene el escenario del simulador para esa zona (sus seis calles y coches de vecinos `@demo.invalid`), sale con código 1 sin escribir nada: «La base demo no tiene un escenario del simulador para esta zona. Ejecuta antes npm run simulate:demo.».
 - Úsalo solo en una base `-demo` propia y local: no lo lances contra una demo compartida o que otra persona esté usando, porque escribe aparcamientos y avisos que verán en su mapa. No usa GPS ni WebSockets.
+
+#### Ver el mapa en tiempo real
+
+Con la API arrancada sobre la **misma** base `-demo` (misma `MONGODB_URI`) y el mapa público abierto, los marcadores cambian solos mientras `simulate:dinamico` escribe, sin recargar el navegador: la API detecta los cambios con un change stream de MongoDB (también los de procesos externos) y avisa al mapa por `GET /api/calle/publico/cambios` ([ADR 0005](docs/adr/0005-change-stream-y-sse-para-el-mapa.md)).
+
+```bash
+# terminal 1
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:demo -- --semilla 42
+TOKEN_SECRET=solo-demo-local node server.js
+
+# terminal 2 (misma base)
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:dinamico -- --pasos 30 --cada 10
+```
+
+`node server.js` no lee `env/.env`: así la API usa la base de demo de esa terminal. Ctrl+C (SIGINT) o SIGTERM cierran las conexiones de tiempo real y salen con código 0.
 
 ### Limpiar coches fantasma
 
