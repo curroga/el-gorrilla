@@ -48,14 +48,15 @@ Configura `TOKEN_SECRET` de forma privada antes de arrancar: dejarla vacía no s
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/el-gorrilla-server?directConnection=true` (la réplica local de `docker-compose.yml`) | Base de datos. Tiene que ser una réplica (*replica set*) porque la API usa transacciones ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). | Fuera de local | Sí, si incluye usuario y contraseña | `db/uri.js` (lo usan `db/index.js` y `scripts/clean-phantom-cars.js`) |
 | `PORT` | `5005` | Puerto HTTP de la API. | Opcional | No | `server.js` |
 | `ORIGIN` | `http://localhost:3000` | Único origen aceptado por CORS (la URL del cliente). Coincide con el puerto de Vite del cliente (`server.port: 3000` en [`vite.config.js`](../../../client/vite.config.js)). | Fuera de local | No | `config/index.js` (`FRONTEND_URL`) |
+| `TRUST_PROXY` | `0` | Número de proxies de confianza delante de la API (`app.set("trust proxy", n)`). Con `0` se ignora `X-Forwarded-For` y la IP del cliente es la del socket, así nadie puede falsearla. Detrás del proxy de un hosting (Fly.io, Render…) pon `1` para que los límites por IP usen la IP real del usuario. Si no es un entero ≥ 0, el servidor sale con código 1 antes de cargar la aplicación: `No se puede iniciar el servidor: TRUST_PROXY debe ser el número de proxies de confianza (0, 1, 2…).` | Detrás de un proxy | No | `config/proxy.js` (lo usan `server.js` y `config/index.js`) |
 
-Configuración fija en código (no se cambia por entorno): `app.set("trust proxy", 1)` y `morgan("dev")` (`config/index.js`); caducidad del token `3h` (`routes/auth.routes.js`).
+Configuración fija en código (no se cambia por entorno): `morgan("dev")` (`config/index.js`); caducidad del token `3h` (`routes/auth.routes.js`).
 
 ## Límite de inicio de sesión (demo)
 
 `POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal. Cada validación en curso reserva un intento: si entre fallos y validaciones se alcanza el límite, las nuevas peticiones reciben `429`. Al terminar se libera la reserva y solo se contabilizan los fallos de credenciales.
 
-El contador está en memoria, caduca por IP y se pierde al reiniciar. Es para una demo de un solo proceso con conexiones directas: usa la IP del socket e ignora las cabeceras reenviadas, sin cambiar `trust proxy` global. Detrás de un proxy compartirían el límite todas las conexiones que lleguen desde su IP; antes del despliegue hay que revisar la topología de proxies de confianza y la forma de identificar la IP del cliente.
+El contador está en memoria, caduca por IP y se pierde al reiniciar, así que sirve para un solo proceso. La IP es `req.ip`: con `TRUST_PROXY=0` (por defecto) es la del socket y se ignoran las cabeceras reenviadas; detrás del proxy de un hosting hay que poner `TRUST_PROXY=1` para que cada usuario tenga su propio límite. Si no, todas las conexiones llegarían desde la IP del proxy y compartirían el límite. El mismo criterio vale para las conexiones del mapa en directo.
 
 ## Puerto por defecto del cliente
 

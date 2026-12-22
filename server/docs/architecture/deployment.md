@@ -58,7 +58,7 @@ Ambos tienen `permissions: contents: read` y cancelan la ejecución anterior del
 
 Lo que el código ya prevé aunque no haya despliegue:
 
-- `app.set("trust proxy", 1)` en `config/index.js`: el comentario dice que el servidor "se despliega detrás de un proxy".
+- `TRUST_PROXY` (por defecto `0`) fija los proxies de confianza; detrás del proxy de un hosting se pone `1` para que los límites por IP usen la IP real ([config.md](../operations/config.md)).
 - `MONGODB_URI` puede apuntar a una réplica gestionada; `Readme.md` cita MongoDB Atlas.
 - CORS solo acepta el origen de `ORIGIN` ([config.md](../operations/config.md)).
 

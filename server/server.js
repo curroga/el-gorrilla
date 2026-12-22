@@ -4,6 +4,13 @@ if (!process.env.TOKEN_SECRET) {
   return;
 }
 
+const { saltosDeProxy, PROXY_INVALIDO } = require("./config/proxy");
+if (saltosDeProxy() === null) {
+  console.error(PROXY_INVALIDO);
+  process.exitCode = 1;
+  return;
+}
+
 const mongoose = require("mongoose");
 const app = require("./app");
 const dbReady = require("./db");
