@@ -2,19 +2,21 @@ import { useEffect, useRef } from 'react'
 import service from '../services/config.service'
 
 const CADA = 60_000
-// Espera antes de crear otra conexión si la anterior quedó cerrada (doblando hasta el máximo).
+// Espera antes de crear otra conexión tras un fallo (doblando hasta el máximo),
+// con hasta un 20 % de variación al azar para que los clientes no vuelvan a la vez.
 const ESPERA_INICIAL = 5_000
 const ESPERA_MAXIMA = 60_000
-const CERRADA = 2 // EventSource.CLOSED
+const VARIACION = 0.2
 // Misma URL base que `getCallesPublicasService`; el canal no lleva sesión.
 export const urlCambiosPublicos = () => `${service.defaults.baseURL}/calle/publico/cambios`
 
 // Avisa de que conviene volver a leer la lista pública: cuando el servidor notifica
 // un `cambio`, cuando la conexión se recupera tras un error, al volver a la pestaña
 // y cada minuto mientras está visible (los minutos y la caducidad cambian solos).
-// Si la conexión queda cerrada (un 429 o una respuesta que no es SSE), el navegador
-// no reintenta: se crea otra tras 5 s, doblando la espera hasta 60 s; una apertura
-// con éxito vuelve a la espera inicial.
+// Cualquier fallo de la conexión la cierra y se crea otra tras 5 s, doblando la
+// espera hasta 60 s; una apertura con éxito vuelve a la espera inicial. No se deja
+// reintentar al navegador: sin servidor (o tras una caída) lo haría cada 3-5 s sin
+// límite, y tras un 429 o una respuesta que no es SSE no lo haría nunca.
 // El aviso no trae datos: quien lo recibe vuelve a pedir la lista pública.
 export default function useCambiosPublicos(alCambiar, { url = urlCambiosPublicos(), cada = CADA } = {}) {
   const avisar = useRef(alCambiar)
@@ -44,10 +46,9 @@ export default function useCambiosPublicos(alCambiar, { url = urlCambiosPublicos
       actual.addEventListener('error', () => {
         if (actual !== fuente) return
         caida = true
-        // Mientras está CONNECTING el propio navegador vuelve a intentarlo.
-        if (actual.readyState !== CERRADA) return
         actual.close()
-        reintento = setTimeout(conectar, espera)
+        const variacion = 1 - VARIACION + 2 * VARIACION * Math.random()
+        reintento = setTimeout(conectar, Math.round(espera * variacion))
         espera = Math.min(espera * 2, ESPERA_MAXIMA)
       })
       actual.addEventListener('open', () => {

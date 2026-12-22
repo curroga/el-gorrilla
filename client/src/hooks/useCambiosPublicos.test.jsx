@@ -39,6 +39,8 @@ let alCambiar
 beforeEach(() => {
   FakeEventSource.instancias = []
   vi.stubGlobal('EventSource', FakeEventSource)
+  // Sin variación al azar: cada espera es exactamente la nominal.
+  vi.spyOn(Math, 'random').mockReturnValue(0.5)
   alCambiar = vi.fn()
 })
 afterEach(() => {
@@ -60,15 +62,18 @@ it('S7: se suscribe a la URL base de la API sin credenciales y avisa en cada cam
 })
 
 it('S7: la primera apertura no avisa; reabrir tras un error sí', () => {
+  vi.useFakeTimers()
   renderHook(() => useCambiosPublicos(alCambiar))
   const [fuente] = FakeEventSource.instancias
   fuente.emitir('open')
   expect(alCambiar).not.toHaveBeenCalled()
   fuente.emitir('error')
   expect(alCambiar).not.toHaveBeenCalled()
-  fuente.emitir('open')
+  act(() => vi.advanceTimersByTime(5_000))
+  const nueva = FakeEventSource.instancias[1]
+  nueva.emitir('open')
   expect(alCambiar).toHaveBeenCalledOnce()
-  fuente.emitir('open')
+  nueva.emitir('open')
   expect(alCambiar).toHaveBeenCalledOnce()
 })
 
@@ -182,15 +187,44 @@ it('S12: cada reapertura con éxito avisa una vez y vuelve a esperar 5 s', () =>
   expect(alCambiar).toHaveBeenCalledTimes(3)
 })
 
-it('S12: un error con reconexión del navegador (CONNECTING) no crea otra conexión', () => {
-  vi.useFakeTimers()
-  renderHook(() => useCambiosPublicos(alCambiar))
-  const [fuente] = FakeEventSource.instancias
+// Sin servidor (conexión rechazada) o tras una caída, el EventSource sigue en
+// CONNECTING (readyState 0) y el navegador reintentaría solo cada 3-5 s sin límite.
+function fallarConectando(fuente) {
   fuente.readyState = 0
   fuente.emitir('error')
-  act(() => vi.advanceTimersByTime(120_000))
+}
+
+it('S12: un error mientras conecta cierra la conexión y reintenta tras 5, 10, 20, 40 y 60 s', () => {
+  vi.useFakeTimers()
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  renderHook(() => useCambiosPublicos(alCambiar))
+  for (const [i, espera] of [5_000, 10_000, 20_000, 40_000, 60_000].entries()) {
+    const fuente = FakeEventSource.instancias.at(-1)
+    fallarConectando(fuente)
+    expect(fuente.cerrada).toBe(true)
+    act(() => vi.advanceTimersByTime(espera - 1))
+    expect(FakeEventSource.instancias).toHaveLength(i + 1)
+    act(() => vi.advanceTimersByTime(1))
+    expect(FakeEventSource.instancias).toHaveLength(i + 2)
+  }
+  expect(alCambiar).not.toHaveBeenCalled()
+})
+
+it('S12: cada espera varía al azar hasta un 20 % para que los clientes no vuelvan a la vez', () => {
+  vi.useFakeTimers()
+  renderHook(() => useCambiosPublicos(alCambiar))
+  Math.random.mockReturnValue(0)
+  fallarConectando(FakeEventSource.instancias[0])
+  act(() => vi.advanceTimersByTime(3_999))
   expect(FakeEventSource.instancias).toHaveLength(1)
-  expect(fuente.cerrada).toBe(false)
+  act(() => vi.advanceTimersByTime(1))
+  expect(FakeEventSource.instancias).toHaveLength(2)
+  Math.random.mockReturnValue(0.99999)
+  fallarConectando(FakeEventSource.instancias[1])
+  act(() => vi.advanceTimersByTime(11_999))
+  expect(FakeEventSource.instancias).toHaveLength(2)
+  act(() => vi.advanceTimersByTime(1))
+  expect(FakeEventSource.instancias).toHaveLength(3)
 })
 
 it('S12: al desmontar con una reconexión pendiente cancela el temporizador', () => {

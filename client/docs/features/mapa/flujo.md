@@ -24,11 +24,13 @@
   leídos después del último aviso, aunque haya ráfagas de cambios y lecturas
   lentas. Los refrescos que hace el usuario (Reintentar, tras aparcar o salir)
   siguen sustituyendo a la lectura en curso y muestran su error aunque lleguen
-  avisos en vivo mientras esperan. Si la conexión queda cerrada (por ejemplo,
-  un 429 por exceso de conexiones o una respuesta que no es de eventos), el
-  navegador ya no reintenta: el mapa abre otra conexión tras 5 s y, si vuelve
-  a cerrarse, dobla la espera hasta 60 s. Una apertura con éxito vuelve a la
-  espera de 5 s y provoca una relectura. Estas lecturas no
+  avisos en vivo mientras esperan. Cualquier fallo de la conexión (servidor
+  caído o inalcanzable, un 429 por exceso de conexiones o una respuesta que no
+  es de eventos) la cierra: el mapa abre otra tras 5 s y, si vuelve a fallar,
+  dobla la espera hasta 60 s. Cada espera varía al azar hasta un 20 % para que
+  los clientes no vuelvan todos a la vez. No se deja reintentar al navegador,
+  que sin servidor lo haría cada 3-5 s sin límite. Una apertura con éxito
+  vuelve a la espera de 5 s y provoca una relectura. Estas lecturas no
   reactivan las comprobaciones privadas de salida. Sin `EventSource` en el
   navegador el mapa funciona igual, con la relectura al volver a la pestaña
   y cada minuto. Al salir del mapa se cierran la conexión, los temporizadores

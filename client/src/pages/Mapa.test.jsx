@@ -661,6 +661,15 @@ function conCambios() {
   vi.stubGlobal('EventSource', FakeEventSource)
 }
 const fuenteCambios = () => FakeEventSource.instancias.at(-1)
+// Un error cierra la conexión y el mapa abre otra tras 4-6 s (5 s con variación).
+// Solo se simula el temporizador de esa espera; el resto sigue con tiempo real.
+function reabrirTrasError() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  fuenteCambios().emitir('error')
+  act(() => vi.advanceTimersByTime(6_000))
+  vi.useRealTimers()
+  fuenteCambios().emitir('open')
+}
 const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de tu barrio' }))
   .findByRole('button', { name: `Calle Feria: ${texto}` })
 const pocosFeria = { ...feria, disponibilidad: vistos('pocos', 1) }
@@ -697,8 +706,7 @@ it('S7: vuelve a leer al reabrir la conexión tras un error, no en la primera ap
   fuenteCambios().emitir('open')
   await act(async () => {})
   expect(publico).toHaveBeenCalledOnce()
-  fuenteCambios().emitir('error')
-  fuenteCambios().emitir('open')
+  reabrirTrasError()
   expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
   expect(publico).toHaveBeenCalledTimes(2)
 })
@@ -801,8 +809,7 @@ const variosFeria = { ...feria, disponibilidad: vistos('varios', 2) }
 function rafaga() {
   for (let i = 0; i < 10; i++) fuenteCambios().emitir('cambio', '{}')
   visibilidad('visible')
-  fuenteCambios().emitir('error')
-  fuenteCambios().emitir('open')
+  reabrirTrasError()
 }
 
 it('S13: una ráfaga no aborta la lectura lenta y deja una sola lectura más con los últimos datos', async () => {
