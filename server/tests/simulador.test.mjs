@@ -139,7 +139,7 @@ describe("npm run simulate:demo", { timeout: 60000 }, () => {
   });
 
   it.each([["--semilla", "uno"], ["--semilla", "1.5"], ["--ahora", "ayer"], ["--otra"], ["--semilla"],
-    ["--zona"], ["--zona", "desconocida"]])(
+    ["--zona"], ["--zona", "desconocida"], ["--sin-acceso", "si"]])(
     "rechaza argumentos inválidos sin escribir nada (%s %s)",
     async (...args) => {
       const target = new URL(uri);
@@ -148,7 +148,7 @@ describe("npm run simulate:demo", { timeout: 60000 }, () => {
       try {
         expect(await simular(target.href, ...args.filter(a => a !== undefined))).toEqual({
           status: 1, stdout: "",
-          stderr: "Uso: npm run simulate:demo -- [--semilla <entero>] [--ahora <fecha ISO>] [--zona utrera]\n",
+          stderr: "Uso: npm run simulate:demo -- [--semilla <entero>] [--ahora <fecha ISO>] [--zona utrera] [--sin-acceso]\n",
         });
         expect(await client.db().listCollections().toArray()).toEqual([]);
       } finally {
@@ -254,5 +254,38 @@ describe("npm run simulate:demo", { timeout: 60000 }, () => {
     const login = await api().post("/api/auth/login").send({ username: "vecino01", password: "Demo1234" });
     expect(login.status).toBe(200);
     expect(login.body.authToken).toEqual(expect.any(String));
+  });
+
+  it("--sin-acceso crea los mismos datos, pero los vecinos tienen una contraseña aleatoria que no se muestra", async () => {
+    const args = ["--zona", "utrera", "--semilla", "3", "--ahora", AHORA_CLI];
+    const conAcceso = new URL(uri);
+    conAcceso.pathname = "/con-acceso-demo";
+    const sinAcceso = new URL(uri);
+    sinAcceso.pathname = "/sin-acceso-demo";
+    const referencia = await simular(conAcceso.href, ...args);
+    const result = await simular(sinAcceso.href, "--sin-acceso", ...args);
+    expect(referencia.status).toBe(0);
+
+    const lineas = (r) => r.stdout.trimEnd().split("\n");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).not.toContain("Demo1234");
+    expect(lineas(result)[1]).toBe("Vecinos ficticios sin acceso: su contraseña es aleatoria y no se muestra.");
+    // mismo resumen y mismas calles que sin la opción
+    expect(lineas(result)[0]).toBe(lineas(referencia)[0]);
+    expect(lineas(result).slice(2)).toEqual(lineas(referencia).slice(2));
+
+    const client = await mongoose.mongo.MongoClient.connect(sinAcceso.href);
+    try {
+      const usuarios = await client.db().collection("users").find().toArray();
+      expect(usuarios).toHaveLength(40);
+      const bcrypt = require("bcryptjs");
+      for (const { password } of usuarios) {
+        expect(password).toMatch(/^\$2[aby]\$10\$/);
+        expect(bcrypt.compareSync("Demo1234", password)).toBe(false);
+      }
+    } finally {
+      await client.close();
+    }
   });
 });

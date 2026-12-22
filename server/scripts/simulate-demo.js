@@ -1,11 +1,12 @@
 // Crea en una base -demo vacía un escenario sintético y reproducible de la
 // Macarena o Utrera y resume la disponibilidad que mostrará la API.
+const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const MONGO_URI = require("../db/uri");
 const { generarEscenario, resumirEscenario } = require("./lib/escenario-demo");
 
-const USO = "Uso: npm run simulate:demo -- [--semilla <entero>] [--ahora <fecha ISO>] [--zona utrera]";
+const USO = "Uso: npm run simulate:demo -- [--semilla <entero>] [--ahora <fecha ISO>] [--zona utrera] [--sin-acceso]";
 const CONTRASENA = "Demo1234";
 // sal fija: el hash de la contraseña también es reproducible
 const SAL = "$2b$10$SimuladorMacarenaDemo.";
@@ -14,8 +15,14 @@ const COLECCIONES = ["users", "cars", "calles", "eventos"];
 
 function leerArgumentos(args) {
   const opciones = { semilla: 1, ahora: new Date() };
-  for (let i = 0; i < args.length; i += 2) {
-    const [nombre, valor] = [args[i], args[i + 1]];
+  for (let i = 0; i < args.length; i++) {
+    const nombre = args[i];
+    // la única opción sin valor
+    if (nombre === "--sin-acceso") {
+      opciones.sinAcceso = true;
+      continue;
+    }
+    const valor = args[++i];
     if (nombre === "--semilla" && /^\d+$/.test(valor ?? "") && Number(valor) <= 0xffffffff) {
       opciones.semilla = Number(valor);
     } else if (nombre === "--ahora" && FECHA_ISO.test(valor ?? "") && !Number.isNaN(Date.parse(valor))) {
@@ -77,7 +84,11 @@ async function main() {
 
     const { semilla, ahora } = opciones;
     const escenario = generarEscenario(opciones);
-    const password = bcrypt.hashSync(CONTRASENA, SAL);
+    // --sin-acceso: contraseña aleatoria que no se guarda ni se muestra, para
+    // publicar la demo sin que nadie pueda entrar como un vecino ficticio
+    const password = opciones.sinAcceso
+      ? bcrypt.hashSync(crypto.randomBytes(32).toString("base64url"), 10)
+      : bcrypt.hashSync(CONTRASENA, SAL);
     // marcas de tiempo fijas en `ahora` para que dos ejecuciones iguales coincidan
     const conFechas = (docs) => docs.map(d => ({ ...d, createdAt: ahora, updatedAt: ahora }));
 
@@ -92,7 +103,9 @@ async function main() {
     const { usuarios, coches, calles, eventos } = escenario;
     console.log(`Simulación creada con semilla ${semilla} para ${ahora.toISOString()}: `
       + `${usuarios.length} vecinos, ${coches.length} coches, ${calles.length} calles y ${eventos.length} eventos.`);
-    console.log(`Contraseña de los vecinos ficticios: ${CONTRASENA}`);
+    console.log(opciones.sinAcceso
+      ? "Vecinos ficticios sin acceso: su contraseña es aleatoria y no se muestra."
+      : `Contraseña de los vecinos ficticios: ${CONTRASENA}`);
     for (const calle of resumirEscenario(escenario, ahora)) console.log(describir(calle));
   } finally {
     await client.close();
