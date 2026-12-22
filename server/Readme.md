@@ -28,7 +28,7 @@
     Si ya tenías el volumen `mongo-data` del setup anterior (con usuario `root`), los datos se conservan; la réplica arranca sin autenticación.
 
 3.  **Ejecutar en Modo Desarrollo:**
-    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). Tanto `npm run dev` como `npm start` requieren `env/.env` y un `TOKEN_SECRET` no vacío.
+    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` no vacío.
     ```bash
     npm run dev
     ```
@@ -37,6 +37,12 @@
 4.  **Ejecutar en Modo Producción:**
     ```bash
     npm start
+    ```
+
+5.  **Imagen Docker:**
+    `Dockerfile` construye una imagen sin secretos para cualquier hosting de contenedores; las variables llegan del entorno y el chequeo de salud es `GET /api/salud` (`200` con MongoDB conectado, `503` si no). La API todavía no está desplegada: plan y variables en [docs/architecture/deployment.md](docs/architecture/deployment.md).
+    ```bash
+    docker build -t el-gorrilla-api .
     ```
 
 ## Endpoints de la API

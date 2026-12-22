@@ -62,9 +62,9 @@ El contador está en memoria, caduca por IP y se pierde al reiniciar, así que s
 
 El cliente llama por defecto a `http://localhost:5005/api` (`VITE_SERVER_URL || "http://localhost:5005/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), el mismo puerto `5005` en que escucha la API por defecto (`server.js`). Con los valores por defecto de `client/` y `server/` funcionan juntos en local. Si cambias `PORT`, define en el cliente `VITE_SERVER_URL=http://localhost:<PORT>/api`.
 
-Quién cambia cada variable en cada entorno: TBD (owner: curroga); solo existe el entorno local ([deployment.md](../architecture/deployment.md)).
+Quién cambia cada variable en cada entorno: TBD (owner: curroga); solo existe el entorno local. Valores previstos para producción (contenedor de `Dockerfile`, Atlas, Netlify): [deployment.md](../architecture/deployment.md#variables-en-producción).
 
 ## Open questions
 
 - ~~¿Qué puerto por defecto debe quedar, 5000 o 5005?~~ Resuelto: queda **5005**; el cliente cambió su valor por defecto (fase 1, pulido S5). Sustituye la decisión anterior de quedarse con el 5000 ([#21](https://github.com/curroga/el-gorrilla-server/issues/21)).
-- ¿Dónde se guardarán `TOKEN_SECRET` y `MONGODB_URI` en producción? (owner: curroga)
+- ¿Dónde se guardarán `TOKEN_SECRET` y `MONGODB_URI` en producción? Como secretos del hosting, que está sin elegir. (owner: curroga)

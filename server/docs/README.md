@@ -46,7 +46,7 @@ El código está organizado por capas (`models/`, `routes/`, `middlewares/`); la
 
 ## Arquitectura
 
-- [Despliegue](architecture/deployment.md): la API aún no está desplegada; el cliente se publica en Netlify. CI de ambos repositorios.
+- [Despliegue](architecture/deployment.md): la API aún no está desplegada; imagen Docker y plan de producción (Netlify, contenedor, Atlas) con el hosting por decidir; el cliente se publica en Netlify. CI de ambos repositorios.
 - [Requisitos no funcionales](architecture/nfr.md): lo que el código garantiza hoy y los objetivos pendientes de definir.
 
 ## Operación

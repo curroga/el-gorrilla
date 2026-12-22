@@ -50,7 +50,7 @@ Los dos workflows usan Node.js 26.15.1 y se ejecutan cuando cambia la [`.nvmrc`]
 ## Despliegue
 
 - **Cliente:** Netlify, con directorio base `client` (configuración en [client/netlify.toml](client/netlify.toml)).
-- **Servidor:** todavía no está desplegado.
+- **Servidor:** todavía no está desplegado. Imagen Docker, variables y plan de despliegue en [server/docs/architecture/deployment.md](server/docs/architecture/deployment.md).
 
 ## Historia
 

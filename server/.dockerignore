@@ -1,0 +1,16 @@
+# Fuera de la imagen: dependencias locales, secretos, tests y documentación
+node_modules
+env/
+.env*
+**/.env*
+tests/
+docs/
+coverage/
+logs/
+*.log
+.git
+.gitignore
+Dockerfile
+.dockerignore
+docker-compose.yml
+requests.http
