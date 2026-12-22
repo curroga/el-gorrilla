@@ -29,10 +29,18 @@ const base = (nombre) => {
 
 // Asíncrono a propósito (ver simular() en simulador.test.mjs): con spawnSync la
 // tubería del log de mongod se llena y la réplica se detiene.
-function ejecutar(script, target, args, { alEscribir } = {}) {
+// Con `directo`, el script se ejecuta con Node sin pasar por npm. Así las pruebas
+// de señales comprueban la parada del simulador sin depender de /bin/sh: bash
+// hace exec del comando y le llegan las señales de npm, pero dash (Ubuntu, CI)
+// no las reenvía y muere con SIGTERM antes de que el simulador termine.
+function ejecutar(script, target, args, { alEscribir, directo } = {}) {
   return new Promise((resolve, reject) => {
     const inicio = Date.now();
-    const child = spawn("npm", ["run", "--silent", script, "--", ...args], {
+    const [comando, argumentos] = directo
+      ? [process.execPath, [`scripts/${script.replace(":", "-")}.js`, ...args]]
+      : ["npm", ["run", "--silent", script, "--", ...args]];
+    const child = spawn(comando, argumentos, {
+      cwd: new URL("..", import.meta.url),
       env: { ...process.env, MONGODB_URI: target },
       timeout: 150000,
     });
@@ -326,6 +334,7 @@ describe("npm run simulate:dinamico", { timeout: 60000 }, () => {
     let enviado = false;
     const result = await dinamico(target, ["--pasos", "3", "--cada", "3600"], {
       conTiempo: true,
+      directo: true,
       alEscribir: (stdout, child) => {
         if (!enviado && /^Paso 1: /.test(stdout)) {
           enviado = true;
@@ -348,6 +357,7 @@ describe("npm run simulate:dinamico", { timeout: 60000 }, () => {
     const desde = Date.now();
     let enviado = false;
     const result = await dinamico(target, ["--pasos", "10000", "--cada", "0"], {
+      directo: true,
       alEscribir: (stdout, child) => {
         if (!enviado && /^Paso 3: /m.test(stdout)) {
           enviado = true;
