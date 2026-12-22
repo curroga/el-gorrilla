@@ -28,7 +28,8 @@ Lo que cualquier despliegue de la API necesitará, según el código:
 ## Verificar
 
 - El proceso solo escucha cuando la base de datos está conectada y con índices; si no, sale con código 1 (`server.js`, `db/index.js`). Un proceso vivo que responde implica base de datos lista.
-- `GET /api` responde `"All good in here"` (`routes/index.routes.js`). No hay endpoint de salud que compruebe MongoDB.
+- `GET /api` responde `"All good in here"` (`routes/index.routes.js`).
+- `GET /api/salud` es el chequeo de salud para el hosting: `200` `{"estado":"ok","mongo":"conectado"}` si MongoDB está conectado y `503` `{"estado":"error","mongo":"desconectado"}` si no.
 - Paneles, alertas y pruebas de humo: TBD (owner: curroga).
 
 ## Volver atrás

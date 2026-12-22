@@ -48,7 +48,7 @@ El contrato HTTP entre la SPA y la API está en [Readme.md, "Endpoints de la API
 
 Orden en que una petición atraviesa la API (`app.js`):
 
-1. `config/index.js`: `trust proxy`, CORS con un único origen (`ORIGIN`), registro con `morgan("dev")`, `express.json`, `express.urlencoded`, `cookieParser`.
+1. `config/index.js`: `trust proxy`, CORS con los orígenes de `ORIGIN` (lista separada por comas), registro con `morgan("dev")`, `express.json`, `express.urlencoded`, `cookieParser`.
 2. `routes/index.routes.js`: monta `/api/auth`, `/api/calle` y `/api/car`; cada ruta protegida aplica `isAuthenticated` y, si procede, `isAdmin` (`middlewares/auth.middlewares.js`).
 3. `error-handling/index.js`: 404 para rutas inexistentes y manejador central de errores ([errors.md](../operations/errors.md)).
 

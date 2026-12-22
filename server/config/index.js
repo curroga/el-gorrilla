@@ -5,7 +5,12 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const { saltosDeProxy, PROXY_INVALIDO } = require("./proxy");
 
-const FRONTEND_URL = process.env.ORIGIN || "http://localhost:3000";
+// orígenes del cliente separados por comas (producción, vistas previas…);
+// se ignoran los espacios y la barra final
+const ORIGENES = (process.env.ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((origen) => origen.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 // Middleware configuration
 module.exports = (app) => {
@@ -16,11 +21,7 @@ module.exports = (app) => {
   app.set("trust proxy", saltos);
 
   // solo se aceptan peticiones del frontend (ORIGIN)
-  app.use(
-    cors({
-      origin: [FRONTEND_URL]
-    })
-  );
+  app.use(cors({ origin: ORIGENES }));
 
   app.use(logger("dev"));
 

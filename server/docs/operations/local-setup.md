@@ -51,6 +51,7 @@ Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run de
 
 - La consola muestra `Connected to Mongo! Database name: "el-gorrilla-server"` (`db/index.js`) y `Server listening on http://localhost:5005` (`server.js`, o el `PORT` que hayas puesto).
 - `curl http://localhost:5005/api` responde `"All good in here"` (`routes/index.routes.js`).
+- `curl http://localhost:5005/api/salud` responde `{"estado":"ok","mongo":"conectado"}` cuando MongoDB está conectado.
 - `npm run test:run` pasa la suite; no necesita Docker ni `env/.env` porque levanta su propio MongoDB en memoria (`tests/setup.mjs`). La primera vez descarga el binario de MongoDB (`vitest.config.mjs`, comentario de `hookTimeout`).
 - No hay usuarios de prueba: regístrate con `POST /api/auth/signup`. Para tener un admin, cambia `role` a `"admin"` en `mongosh` (no hay endpoint para ello; ver [auth.md](../security/auth.md)).
 
