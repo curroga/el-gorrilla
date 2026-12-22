@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Button, ScrollView, StyleSheet, Text } from 'react-native';
+import { AppState, Button, ScrollView, Share, StyleSheet, Text } from 'react-native';
 import * as Location from 'expo-location';
 import { maxAgeMs } from './movement';
+import { buildReport } from './report';
 import { createSession } from './session';
 import { trajectories } from './trajectories.mjs';
 
@@ -10,14 +11,17 @@ const empty = createSession().snapshot();
 export default function App() {
   const active = useRef<ReturnType<typeof createSession> | null>(null);
   const [mode, setMode] = useState<string | null>(null);
+  const [run, setRun] = useState<string | null>(null);
   const [status, setStatus] = useState('Detenido');
   const [view, setView] = useState(empty);
   const route = mode && mode !== 'GPS' ? trajectories[mode] : null;
 
   function begin(source: string) {
-    active.current = createSession();
+    // El GPS usa la hora real; la simulación, el reloj ficticio del trayecto.
+    active.current = createSession(source === 'GPS' ? Date.now : undefined);
     setView(empty);
     setMode(source);
+    setRun(source === 'GPS' ? 'GPS' : `Simulación · ${source}`);
     setStatus(source === 'GPS' ? 'Comprobando permiso…' : `Simulación · ${source}`);
   }
 
@@ -32,8 +36,14 @@ export default function App() {
     if (active.current && route) setView(active.current.advance(route));
   }
 
-  function resolve(confirmed: boolean) {
-    if (active.current) setView(active.current.resolve(confirmed));
+  function resolve(id: number | null, confirmed: boolean) {
+    if (active.current) setView(active.current.resolve(id, confirmed));
+  }
+
+  function share() {
+    if (!run) return;
+    Share.share({ message: buildReport(run, view) })
+      .catch(() => setStatus('No se pudieron compartir los resultados.'));
   }
 
   useEffect(() => {
@@ -92,6 +102,7 @@ export default function App() {
   }, [mode]);
 
   const values = view.reading;
+  const pendingId = view.pendingId;
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Gorrilla Lab</Text>
@@ -107,11 +118,11 @@ export default function App() {
       <Text>{view.pending ? `Posible ${view.pending}` : view.parked ? 'Coche aparcado' : 'Sin referencia de coche'}</Text>
       {view.pending && <>
         <Text>Revisión opcional. No uses el móvil mientras conduces.</Text>
-        <Button title={`Confirmar ${view.pending}`} onPress={() => resolve(true)} />
-        <Button title={`Descartar ${view.pending}`} onPress={() => resolve(false)} />
+        <Button title={`Confirmar ${view.pending}`} onPress={() => resolve(pendingId, true)} />
+        <Button title={`Descartar ${view.pending}`} onPress={() => resolve(pendingId, false)} />
       </>}
       {route && <>
-        {view.history.length < route.length
+        {view.cursor < route.length
           ? <Button title="Avanzar al siguiente cambio" onPress={advance} />
           : <Text>Fin del trayecto</Text>}
         <Button title="Detener simulación" onPress={() => stop(`Simulación detenida · ${mode}`)} />
@@ -124,6 +135,7 @@ export default function App() {
           <Button key={name} title={name} onPress={() => begin(name)} />
         ))}
       </>}
+      {run && view.history.length > 0 && <Button title="Compartir resultados" onPress={share} />}
       {view.transitions.length > 0 && <Text>Historial de transiciones</Text>}
       {view.transitions.map((message, index) => <Text key={index}>{message}</Text>)}
       {view.history.length > 0 && <Text>Historial de lecturas</Text>}

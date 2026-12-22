@@ -14,19 +14,40 @@ Escanea el QR con la cámara del iPhone y abre Expo Go. Pulsa **Iniciar GPS** y 
 
 Comprueba al aire libre que aparecen las coordenadas, la velocidad en km/h y la precisión horizontal en metros. **—** indica que falta la lectura, no que sea cero.
 
-Mantén la app en primer plano mientras caminas. El **Historial de lecturas** muestra solo la hora local de cada muestra (HH:mm:ss), la velocidad y la precisión horizontal. El **Historial de transiciones** registra los cambios de movimiento, los indicios y tus decisiones. Las coordenadas solo se usan en memoria para el detector y la lectura en directo; no se incluyen en los historiales ni se envían.
+Mantén la app en primer plano mientras caminas. El **Historial de lecturas** muestra solo la hora local de cada muestra (HH:mm:ss), la velocidad y la precisión horizontal. El **Historial de transiciones** registra los cambios de movimiento, los indicios y tus decisiones. Los cambios de movimiento y los indicios llevan la hora de la lectura que los produce; tus decisiones y la caducidad por falta de señal, la hora real en que ocurren. Las coordenadas solo se usan en memoria para el detector y la lectura en directo; no se incluyen en los historiales ni se envían.
 
-Pulsa **Detener GPS** o pasa la app a segundo plano: los datos en directo desaparecen, pero puedes revisar el historial al volver. Se pierde la referencia del coche. Los historiales solo se conservan en memoria hasta iniciar otra sesión o cerrar la app.
+Pulsa **Detener GPS** o pasa la app a segundo plano: los datos en directo desaparecen, pero puedes revisar y compartir el historial al volver. Se pierde la referencia del coche. Los historiales solo se conservan en memoria hasta iniciar otra sesión o cerrar la app.
+
+**Compartir resultados** aparece en cuanto hay lecturas, durante la sesión o después de detenerla. Abre la hoja de compartir de iOS con un texto que indica el modo (GPS o el nombre del trayecto simulado), el historial de transiciones (movimiento, indicios y tus decisiones, con su hora) y las lecturas (hora, velocidad y precisión horizontal). **Nunca incluye coordenadas** ni posiciones derivadas. La app no envía nada por sí sola: tú eliges el destino en la hoja de compartir.
 
 ## Probar el detector en el móvil
 
-En **Simulación local**, elige uno de los siete trayectos. No se pide permiso de ubicación ni se usa el GPS. Pulsa **Avanzar al siguiente cambio** para procesar las muestras hasta otra transición o el final, sin esperas. Las horas corresponden al reloj ficticio del trayecto. Pulsa **Detener simulación** antes de elegir otro recorrido o usar el GPS.
+En **Simulación local**, elige uno de los siete trayectos. No se pide permiso de ubicación ni se usa el GPS. Pulsa **Avanzar al siguiente cambio** para procesar las muestras hasta otra transición o el final, sin esperas. La reproducción continúa desde la última muestra procesada del trayecto. Las horas, también las de tus decisiones, corresponden al reloj ficticio del trayecto: una decisión lleva la hora de la última muestra procesada. Pulsa **Detener simulación** antes de elegir otro recorrido o usar el GPS.
 
 Prueba **Vuelves al coche y arrancas**: al detectar un posible aparcamiento aparece la distancia en línea recta al punto de parada. Confirmar conserva ese punto; descartar lo elimina. Una posible liberación retira la referencia: confirmarla la deja retirada y descartarla recupera el punto anterior. La distancia se muestra solo con una lectura válida.
 
-En ambos modos puedes revisar el último indicio antes de detener la sesión. No es obligatorio: el detector continúa aunque no respondas y el siguiente indicio sustituye al anterior. **No manipules el móvil mientras conduces.** Las decisiones son locales y no publican plazas.
+En ambos modos puedes revisar el último indicio antes de detener la sesión. No es obligatorio: el detector continúa aunque no respondas y el siguiente indicio sustituye al anterior. Cada botón actúa solo sobre el indicio para el que se mostró: si pulsas sobre un indicio que ya ha sido sustituido o resuelto, la pulsación se ignora y no cambia nada. **No manipules el móvil mientras conduces.** Las decisiones son locales y no publican plazas.
 
-En `mobile-lab/`, ejecuta `npm test` para comprobar el formato y `npm run typecheck` para verificar los tipos.
+En `mobile-lab/`, ejecuta `npm test` para comprobar el formato, la sesión y el resumen compartido, y `npm run typecheck` para verificar los tipos.
+
+## Prueba en la calle
+
+Prepara la prueba en un lugar seguro, con el iPhone cargado, la ubicación exacta activada y la app abierta en Expo Go. **Mantén la app en primer plano y la pantalla encendida durante toda la prueba:** si pasa a segundo plano, el GPS se detiene. Lleva papel o una nota aparte para apuntar la hora del reloj del iPhone en cada cambio.
+
+1. **Prueba a pie (1 minuto).** Al aire libre, pulsa **Iniciar GPS** y espera a que el estado diga «Recibiendo datos» y la precisión baje de 15 m.
+   - **Parado 15 s.** Anota la hora al empezar.
+   - **Andando 30 s** a paso normal, en línea recta si puedes. Anota la hora al arrancar.
+   - **Parado 15 s.** Anota la hora al pararte.
+   - Pulsa **Detener GPS** y después **Compartir resultados**.
+2. **Prueba aparcando de verdad.** Antes de arrancar, aparca el móvil en un soporte o déjalo quieto, pulsa **Iniciar GPS** y no lo toques mientras conduces.
+   - Conduce un trayecto corto, aparca de verdad y bájate. Anota la hora al parar el motor.
+   - Aléjate andando al menos 2 minutos (más de 35 m). Si aparece «Posible aparcamiento», confirma o descarta según lo que haya pasado y anota la hora.
+   - Vuelve andando al coche, arranca y aléjate. **No mires ni toques el móvil conduciendo:** revisa el aviso de liberación solo cuando hayas aparcado otra vez.
+   - Con el coche parado, pulsa **Detener GPS** y después **Compartir resultados**.
+
+Anota a mano, para cada tramo: la hora de inicio y fin, qué hacías (parado, andando, conduciendo, aparcado), si el cielo estaba despejado o había edificios altos o árboles, los avisos que esperabas y no aparecieron, los que aparecieron sin motivo y cualquier corte de señal.
+
+Comparte cada prueba por separado desde la hoja de compartir de iOS (por ejemplo, por Mensajes o guardándola en Notas) y adjunta tus notas. El resumen no lleva coordenadas, así que no revela dónde estabas ni dónde aparcaste.
 
 ## Movimiento estimado en primer plano
 

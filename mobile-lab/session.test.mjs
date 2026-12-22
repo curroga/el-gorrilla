@@ -10,16 +10,19 @@ for (const [name, samples] of Object.entries(trajectories)) {
     const session = createSession();
     const events = [];
     let view = session.snapshot();
-    while (view.history.length < samples.length) {
+    while (view.cursor < samples.length) {
       const previous = view;
       view = session.advance(samples);
-      assert.ok(view.history.length > previous.history.length);
+      assert.ok(view.cursor > previous.cursor);
+      assert.equal(view.history.length, view.cursor);
       if (view.history.length < samples.length) {
         assert.equal(view.transitions.length, previous.transitions.length + 1);
       }
       if (view.pending && view.pending !== previous.pending) events.push(view.pending);
     }
     assert.equal(view.history.length, samples.length);
+    assert.equal(view.cursor, samples.length);
+    assert.equal(session.advance(samples), view, 'un trayecto terminado no avanza más');
     const expected = {
       'Conduces, paras y caminas': ['aparcamiento'],
       'Paras en un semáforo y arrancas': [],
@@ -54,7 +57,7 @@ test('descartar el aparcamiento borra el punto y evita una falsa liberación', (
   const view = route.slice(0, 35).map(s => session.receive(s)).at(-1);
   assert.equal(view.distance, 36);
   assert.equal(view.pending, 'aparcamiento');
-  const corrected = session.resolve(false);
+  const corrected = session.resolve(view.pendingId, false);
   assert.equal(corrected.distance, null);
   assert.equal(corrected.pending, null);
   assert.match(corrected.transitions.at(-1), /aparcamiento descartado/);
@@ -63,15 +66,15 @@ test('descartar el aparcamiento borra el punto y evita una falsa liberación', (
 
 test('confirmar conserva el punto y descartar la liberación lo recupera', () => {
   const session = createSession();
-  for (const sample of route.slice(0, 35)) session.receive(sample);
-  const confirmed = session.resolve(true);
+  const parkedView = route.slice(0, 35).map(s => session.receive(s)).at(-1);
+  const confirmed = session.resolve(parkedView.pendingId, true);
   assert.equal(confirmed.pending, null);
   assert.equal(confirmed.distance, 36);
   assert.match(confirmed.transitions.at(-1), /aparcamiento confirmado/);
   const end = route.slice(35).map(s => session.receive(s)).at(-1);
   assert.equal(end.pending, 'liberación');
   assert.equal(end.distance, null);
-  const restored = session.resolve(false);
+  const restored = session.resolve(end.pendingId, false);
   assert.equal(restored.pending, null);
   assert.equal(restored.distance, 100);
   assert.match(restored.transitions.at(-1), /liberación descartada/);
@@ -80,9 +83,57 @@ test('confirmar conserva el punto y descartar la liberación lo recupera', () =>
 
 test('confirmar la liberación deja la sesión sin coche', () => {
   const session = createSession();
-  for (const sample of route) session.receive(sample);
-  const confirmed = session.resolve(true);
+  const end = route.map(s => session.receive(s)).at(-1);
+  const confirmed = session.resolve(end.pendingId, true);
   assert.equal(confirmed.pending, null);
   assert.equal(confirmed.distance, null);
   assert.match(confirmed.transitions.at(-1), /liberación confirmada/);
+});
+
+test('ignora pulsaciones sobre un indicio ya sustituido o resuelto', () => {
+  const session = createSession();
+  const parkedView = route.slice(0, 35).map(s => session.receive(s)).at(-1);
+  assert.equal(parkedView.pending, 'aparcamiento');
+  const stale = parkedView.pendingId;
+  assert.equal(typeof stale, 'number');
+  const end = route.slice(35).map(s => session.receive(s)).at(-1);
+  assert.equal(end.pending, 'liberación');
+  assert.notEqual(end.pendingId, stale);
+  const ignored = session.resolve(stale, true);
+  assert.deepEqual(ignored, end, 'la pulsación obsoleta no cambia nada');
+  assert.equal(ignored.transitions.length, end.transitions.length);
+  const released = session.resolve(end.pendingId, false);
+  assert.equal(released.pending, null);
+  assert.equal(released.pendingId, null);
+  assert.equal(released.distance, 100);
+  assert.match(released.transitions.at(-1), /liberación descartada/);
+  assert.deepEqual(session.resolve(end.pendingId, true), released, 'repetir la pulsación no hace nada');
+  assert.deepEqual(session.resolve(null, true), released);
+  const other = createSession();
+  const otherView = route.slice(0, 35).map(s => other.receive(s)).at(-1);
+  assert.ok(![stale, end.pendingId].includes(otherView.pendingId), 'otra sesión no reutiliza identificadores');
+});
+
+const clockTime = (h, m, s) => new Date(2026, 11, 23, h, m, s).getTime();
+
+test('las decisiones y la caducidad usan la hora real del reloj de la sesión', () => {
+  let now = clockTime(9, 15, 42);
+  const session = createSession(() => now);
+  const parkedView = route.slice(0, 35).map(s => session.receive(s)).at(-1);
+  const lastReading = parkedView.history.at(-1).time;
+  assert.notEqual(lastReading, '09:15:42');
+  const confirmed = session.resolve(parkedView.pendingId, true);
+  assert.equal(confirmed.transitions.at(-1), '09:15:42 · aparcamiento confirmado');
+  now = clockTime(9, 16, 3);
+  const expired = session.expire();
+  assert.equal(expired.transitions.at(-1), '09:16:03 · Sin determinar');
+  assert.equal(expired.history.at(-1).time, lastReading, 'las lecturas conservan su propia hora');
+});
+
+test('en la simulación las decisiones siguen el reloj ficticio del trayecto', () => {
+  const session = createSession();
+  let view = session.snapshot();
+  while (!view.pending) view = session.advance(route);
+  const decided = session.resolve(view.pendingId, false);
+  assert.equal(decided.transitions.at(-1), `${view.history.at(-1).time} · aparcamiento descartado`);
 });

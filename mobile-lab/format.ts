@@ -10,10 +10,13 @@ export function formatReading({ latitude, longitude, speed, accuracy }: Reading)
   };
 }
 
-export function formatHistoryEntry(timestamp: number, coords: Reading) {
+export function formatTime(timestamp: number) {
   const date = new Date(timestamp);
-  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
     .map(value => String(value).padStart(2, '0')).join(':');
+}
+
+export function formatHistoryEntry(timestamp: number, coords: Reading) {
   const { speed, accuracy } = formatReading(coords);
-  return { time, speed, accuracy };
+  return { time: formatTime(timestamp), speed, accuracy };
 }

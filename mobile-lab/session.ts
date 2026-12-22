@@ -1,67 +1,86 @@
-import { formatHistoryEntry, formatReading } from './format.ts';
+import { formatHistoryEntry, formatReading, formatTime } from './format.ts';
 import { unknownMovement } from './movement.ts';
 import { createParkingTracker, type Sample } from './parking.ts';
 
 type Detection = 'aparcamiento' | 'liberación';
 
-export function createSession() {
+// Identificadores únicos también entre sesiones: una pulsación antigua nunca coincide con otra.
+let detections = 0;
+
+// Sin reloj propio, la sesión sigue la hora de la última muestra: el reloj ficticio de la simulación.
+export function createSession(clock?: () => number) {
   const tracker = createParkingTracker();
   let pending: Detection | null = null;
+  let pendingId: number | null = null;
+  let cursor = 0;
+  let lastTimestamp = 0;
   let movement = unknownMovement;
   let reading: ReturnType<typeof formatReading> | null = null;
   let history: ReturnType<typeof formatHistoryEntry>[] = [];
   let transitions: string[] = [];
+  let view = build();
 
-  function snapshot() {
-    return { history, transitions, pending, reading, movement,
+  function build() {
+    return { history, transitions, pending, pendingId, cursor, reading, movement,
       distance: tracker.distance, parked: tracker.parked };
   }
 
-  function log(message: string) {
-    transitions = [...transitions, `${history.at(-1)?.time} · ${message}`];
+  function snapshot() {
+    return view;
   }
 
-  function updateMovement() {
+  function log(time: number, message: string) {
+    transitions = [...transitions, `${formatTime(time)} · ${message}`];
+  }
+
+  function now() {
+    return clock ? clock() : lastTimestamp;
+  }
+
+  function updateMovement(time: number) {
     if (movement === tracker.movement) return;
     movement = tracker.movement;
-    log(movement);
+    log(time, movement);
   }
 
   function receive(sample: Sample, now = sample.timestamp) {
     const event = tracker.detect(sample, now);
+    lastTimestamp = sample.timestamp;
     reading = formatReading(sample);
     history = [...history, formatHistoryEntry(sample.timestamp, sample)];
-    updateMovement();
+    updateMovement(sample.timestamp);
     if (event) {
       pending = event.type;
-      log(`Posible ${pending}`);
+      pendingId = ++detections;
+      log(sample.timestamp, `Posible ${pending}`);
     }
-    return snapshot();
+    return view = build();
   }
 
   function advance(route: Sample[]) {
     const count = transitions.length;
-    while (history.length < route.length && transitions.length === count) {
-      receive(route[history.length]);
+    while (cursor < route.length && transitions.length === count) {
+      receive(route[cursor++]);
     }
-    return snapshot();
+    return view;
   }
 
   function expire() {
     tracker.expire();
     reading = null;
-    updateMovement();
-    return snapshot();
+    updateMovement(now());
+    return view = build();
   }
 
-  function resolve(confirmed: boolean) {
-    if (pending) {
-      tracker.resolve(confirmed);
-      if (pending === 'aparcamiento') log(confirmed ? 'aparcamiento confirmado' : 'aparcamiento descartado');
-      else log(confirmed ? 'liberación confirmada' : 'liberación descartada');
-      pending = null;
-    }
-    return snapshot();
+  // Solo cuenta la pulsación hecha sobre el indicio que sigue en pantalla.
+  function resolve(id: number | null, confirmed: boolean) {
+    if (!pending || id !== pendingId) return view;
+    tracker.resolve(confirmed);
+    if (pending === 'aparcamiento') log(now(), confirmed ? 'aparcamiento confirmado' : 'aparcamiento descartado');
+    else log(now(), confirmed ? 'liberación confirmada' : 'liberación descartada');
+    pending = null;
+    pendingId = null;
+    return view = build();
   }
 
   return { receive, advance, expire, resolve, snapshot };
