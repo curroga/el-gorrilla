@@ -1,7 +1,8 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/auth.context'
 import { getCallesPublicasService } from '../services/calles.service'
+import useCambiosPublicos from '../hooks/useCambiosPublicos'
 import { callesParaElMapa } from '../utils/disponibilidad'
 import { rutaActual } from '../utils/volverA'
 import { avisoDelDato, minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
@@ -25,6 +26,9 @@ function Mapa() {
   const [cochesMovidos, setCochesMovidos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [consulta, setConsulta] = useState(0)
+  // Lectura pública en curso y si llegó algún aviso en vivo mientras tanto.
+  const lectura = useRef({ actual: null, otra: false })
+  const hayLectura = useRef(false)
   const [abierta, setAbierta] = useState(false)
   const [aviso, setAviso] = useState(() => {
     try {
@@ -41,21 +45,54 @@ function Mapa() {
   const reanudar = calle && isLoggedIn && (pendiente === 'aparcar'
     || RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === pendiente)) ? pendiente : null
 
-  useEffect(() => {
+  // Una lectura del usuario (carga inicial, Reintentar, tras aparcar o salir) sustituye
+  // a la que haya en curso y muestra su error. Una en vivo nunca aborta la que está en
+  // curso: los avisos que llegan mientras tanto se juntan en una sola lectura más,
+  // que empieza cuando termine la actual (con éxito o con error).
+  const leer = useCallback((delUsuario) => {
+    const estado = lectura.current
+    estado.actual?.abort()
+    estado.otra = false
     const peticion = new AbortController()
+    estado.actual = peticion
+    // Sin una lectura previa no hay marcadores que conservar: el fallo se muestra.
+    const enSegundoPlano = !delUsuario && hayLectura.current
     getCallesPublicasService(peticion.signal).then(({ data }) => {
       if (peticion.signal.aborted) return
       const recibidaEn = Date.now()
       const lista = callesParaElMapa(data)
       const minutos = new Map(data.map((dato) => [dato?._id, minutosDelAviso(dato?.disponibilidad)]))
       const avisos = new Map(data.map((dato) => [dato?._id, avisoDelDato(dato?.disponibilidad, recibidaEn)]))
+      hayLectura.current = true
       setLectura({ calles: lista, minutos, avisos, recibidaEn })
       setEstado('listo')
     }).catch(() => {
-      if (!peticion.signal.aborted) setEstado('error')
+      // Un fallo en segundo plano conserva los últimos marcadores y el estado.
+      if (!peticion.signal.aborted && !enSegundoPlano) setEstado('error')
+    }).finally(() => {
+      if (estado.actual !== peticion) return
+      estado.actual = null
+      if (estado.otra) leer(false)
     })
-    return () => peticion.abort()
-  }, [consulta])
+  }, [])
+
+  useEffect(() => {
+    const estado = lectura.current
+    return () => {
+      estado.actual?.abort()
+      estado.actual = null
+    }
+  }, [])
+
+  useEffect(() => {
+    leer(true)
+  }, [consulta, leer])
+
+  // Las lecturas en vivo no cambian `consulta`, para no reactivar AvisosAparcados.
+  useCambiosPublicos(() => {
+    if (lectura.current.actual) lectura.current.otra = true
+    else leer(false)
+  })
 
   useEffect(() => {
     // Solo se retoma la selección, nunca se envía la acción desde la navegación.
@@ -77,7 +114,9 @@ function Mapa() {
     devolverFoco.current = true
     navigate('/', { replace: true })
   }
-  const refrescar = () => setConsulta((valor) => valor + 1)
+  const refrescar = () => {
+    setConsulta((valor) => valor + 1)
+  }
   const aparcar = (cocheId) => {
     setCochesMovidos((coches) => coches.includes(cocheId) ? coches : [...coches, cocheId])
     refrescar()
@@ -85,11 +124,11 @@ function Mapa() {
 
   return (
     <section className="portada" aria-labelledby="portada-titulo">
-      <h1 id="portada-titulo" className="solo-lector">Calles de la Macarena</h1>
+      <h1 id="portada-titulo" className="solo-lector">Calles de tu barrio</h1>
       {aviso && <aside className="portada-aviso" aria-label="Qué es El Gorrilla">
         <div>
-          <strong>Tu gorrilla digital: mira dónde hay sitio antes de dar vueltas</strong>
-          <p>El Gorrilla funciona de momento en estas calles de la Macarena</p>
+          <strong>Más barrio, menos vueltas</strong>
+          <p>Consulta avisos de aparcamiento en tu barrio.</p>
         </div>
         <button type="button" className="boton-icono" aria-label="Cerrar aviso" onClick={() => {
           setAviso(false)

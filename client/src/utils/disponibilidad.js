@@ -21,19 +21,27 @@ function senalPublica(dato) {
   if (!Number.isInteger(dato?.minutos) || dato.minutos < 0) return SIN_DATOS
 
   const hace = `hace ${dato.minutos} min`
+  const ahora = dato.minutos === 0 ? 'ahora mismo' : null
+  const fraseReciente = (texto) => ({
+    frase: `${texto} ${hace}`,
+    fraseFicha: ahora && `${texto} ${ahora}`
+  })
   if (dato.nivel === '1' && dato.tipo === 'hueco_avisado') {
-    return { orden: 0, estado: 'libre', frase: `Hueco avisado ${hace}`, fuente: `Avisado por un vecino · ${dato.minutos} min` }
+    const fuenteFicha = 'Avisado por un vecino'
+    return { orden: 0, estado: 'libre', ...fraseReciente('Hueco avisado'),
+      fuente: `${fuenteFicha} · ${dato.minutos} min`, fuenteFicha }
   }
   if (dato.nivel === '1b' && dato.tipo === 'huecos_vistos') {
     const fuente = 'Respuesta de un vecino al aparcar'
     if (dato.valor === 'varios') {
-      return { orden: 1, estado: 'pocas', frase: `Un vecino vio varios huecos ${hace}`, fuente }
+      return { orden: 1, estado: 'pocas', ...fraseReciente('Un vecino vio varios huecos'), fuente }
     }
     if (dato.valor === 'pocos') {
-      return { orden: 2, estado: 'pocas', frase: `Un vecino vio 1-2 huecos ${hace}`, fuente }
+      return { orden: 2, estado: 'pocas', ...fraseReciente('Un vecino vio 1-2 huecos'), fuente }
     }
     if (dato.valor === 'ninguno') {
-      return { orden: 6, estado: 'dificil', frase: `Hace ${dato.minutos} min no había sitio`, fuente }
+      return { orden: 6, estado: 'dificil', frase: `Hace ${dato.minutos} min no había sitio`,
+        fraseFicha: ahora && `Un vecino no vio huecos ${ahora}`, fuente }
     }
   }
   return SIN_DATOS

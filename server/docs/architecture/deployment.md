@@ -41,16 +41,16 @@ flowchart TB
 | Entorno | URL | Dónde se ejecuta | Desplegado por | Datos |
 |---|---|---|---|---|
 | Local | API: `http://localhost:5005` (o `PORT`); SPA: `http://localhost:3000` | Máquina del desarrollador: API con Node (`package.json`, scripts `dev`/`start`), MongoDB en Docker (`docker-compose.yml`), SPA con Vite ([`vite.config.js`](../../../client/vite.config.js), `server.port: 3000`) | A mano ([local-setup.md](../operations/local-setup.md)) | Los del volumen Docker `mongo-data` |
-| CI | — | GitHub Actions, `ubuntu-latest`, Node 22 (servidor) / Node 24 (cliente) | `push` a `master` y `pull_request` | Servidor: MongoDB en memoria temporal (`tests/setup.mjs`, `MongoMemoryReplSet`) |
-| Producción, cliente | TBD (owner: curroga) | Netlify: `npm run build`, publica `build`, `NODE_VERSION = "24"`, redirección SPA `/*` → `/index.html` ([`netlify.toml`](../../../client/netlify.toml)) | Netlify | — |
+| CI | — | GitHub Actions, `ubuntu-latest`, Node 26.15.1 (desde `.nvmrc`) | `push` a `master` y `pull_request` | Servidor: MongoDB en memoria temporal (`tests/setup.mjs`, `MongoMemoryReplSet`) |
+| Producción, cliente | TBD (owner: curroga) | Netlify: `npm run build`, publica `build`, `NODE_VERSION = "26.15.1"`, redirección SPA `/*` → `/index.html` ([`netlify.toml`](../../../client/netlify.toml)) | Netlify | — |
 | Producción, API | — (no desplegada) | TBD (owner: curroga) | TBD (owner: curroga) | TBD (owner: curroga) |
 
 ## Integración continua
 
 | Repositorio | Workflow | Disparadores | Pasos | Límite |
 |---|---|---|---|---|
-| Servidor | `.github/workflows/server.yml` (job `test`) | `pull_request` y `push` a `master` que cambien `server/` | `actions/checkout@v5` sin credenciales persistidas → Node 22 → `npm ci --no-audit --no-fund` → `npm run test:run` | `timeout-minutes: 15` |
-| Cliente | [`.github/workflows/client.yml`](../../../.github/workflows/client.yml) (job `test-and-build`) | `pull_request` y `push` a `master` que cambien `client/` | checkout → Node 24 → `npm ci --no-audit --no-fund` → `npm run test:run` → `npm run build` | `timeout-minutes: 15` |
+| Servidor | `.github/workflows/server.yml` (job `test`) | `pull_request` y `push` a `master` que cambien `server/`, `.nvmrc` o el propio workflow | `actions/checkout@v5` sin credenciales persistidas → Node 26.15.1 → `npm ci --no-audit --no-fund` → `npm run test:run` | `timeout-minutes: 15` |
+| Cliente | [`.github/workflows/client.yml`](../../../.github/workflows/client.yml) (job `test-and-build`) | `pull_request` y `push` a `master` que cambien `client/`, `.nvmrc` o el propio workflow | checkout → Node 26.15.1 → `npm ci --no-audit --no-fund` → `npm run test:run` → `npm run build` | `timeout-minutes: 15` |
 
 Ambos tienen `permissions: contents: read` y cancelan la ejecución anterior del mismo PR (`concurrency`).
 

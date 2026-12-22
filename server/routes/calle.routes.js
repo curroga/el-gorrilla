@@ -11,6 +11,7 @@ const {
   OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG, CALLE_NO_ENCONTRADA_MSG, COCHE_NO_ENCONTRADO_MSG
 } = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
+const cambiosPublicos = require("../services/cambiosPublicos")
 
 // un usuario no puede repetir el mismo aviso en la misma calle hasta pasados estos minutos (S14)
 const ESPERA_AVISO_REPETIDO_MIN = 10
@@ -81,6 +82,14 @@ router.get("/publico", async (req, res, next) => {
     return { _id: calle._id, name: calle.name, positionMarker: calle.positionMarker ?? [], disponibilidad, historico }
   })
   res.status(200).json(response)
+})
+
+// GET "/api/calle/publico/cambios" => avisos en tiempo real (SSE) para el mapa
+// público, SIN login. Solo envía `event: cambio` con `data: {}`: el cliente
+// vuelve a pedir /publico. Límites: 5 conexiones por IP y 500 en total (429).
+// Va antes de "/:calleId".
+router.get("/publico/cambios", (req, res) => {
+  cambiosPublicos.suscribir(req, res)
 })
 
 // GET "/api/calle/favoritos" => las calles favoritas del usuario

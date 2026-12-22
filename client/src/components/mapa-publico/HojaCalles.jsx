@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { SimboloEstado } from './SimboloEstado'
 
 const LEYENDA = [
-  ['libre', 'Buena señal'], ['pocas', 'Alguna señal'], ['dificil', 'Difícil'], ['sin-datos', 'Sin datos']
+  ['libre', 'Más probable'], ['pocas', 'Posible'], ['dificil', 'Difícil'], ['sin-datos', 'Sin datos']
 ]
 
 export default function HojaCalles({ calles, abierta, alternar, alElegir, controlRef }) {
@@ -28,12 +28,15 @@ export default function HojaCalles({ calles, abierta, alternar, alElegir, contro
         {abierta ? 'Ocultar calles' : `${calles.length} ${calles.length === 1 ? 'calle' : 'calles'} · desliza para ver`}
       </button>
       {!abierta && (
-        <ul className="mapa-leyenda" aria-label="Leyenda">
-          {LEYENDA.map(([estado, nombre]) => <li key={estado}><SimboloEstado estado={estado} />{nombre}</li>)}
-        </ul>
+        <>
+          <p className="mapa-leyenda-titulo" id={`${id}-leyenda`}>Posibilidad de encontrar aparcamiento</p>
+          <ul className="mapa-leyenda" aria-labelledby={`${id}-leyenda`}>
+            {LEYENDA.map(([estado, nombre]) => <li key={estado}><SimboloEstado estado={estado} />{nombre}</li>)}
+          </ul>
+        </>
       )}
       <div id={id} hidden={!abierta} className="mapa-lista-contenido">
-        <h2>Calles de la Macarena</h2>
+        <h2>Calles de tu barrio</h2>
         <p>Ordenadas por probabilidad de encontrar sitio</p>
         <label htmlFor={`${id}-buscar`} className="solo-lector">Buscar calle</label>
         <input id={`${id}-buscar`} type="search" placeholder="Buscar calle"

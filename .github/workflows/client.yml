@@ -3,11 +3,13 @@ name: Client CI
 on:
   pull_request:
     paths:
+      - ".nvmrc"
       - "client/**"
       - ".github/workflows/client.yml"
   push:
     branches: [master]
     paths:
+      - ".nvmrc"
       - "client/**"
       - ".github/workflows/client.yml"
 
@@ -34,12 +36,12 @@ jobs:
           # Do not leave the token in .git/config for later steps (npm scripts).
           persist-credentials: false
 
-      # Node 24 ships npm 11. npm 10 (Node 22) crashes resolving this
+      # Node 26.15.1 ships npm 11. npm 10 (Node 22) crashes resolving this
       # project's peer dependencies: "Cannot read properties of null
       # (reading 'edgesOut')" in arborist #loadPeerSet.
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       # Install the exact versions pinned in package-lock.json.
       - name: Install dependencies

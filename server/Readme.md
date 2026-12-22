@@ -58,6 +58,7 @@ A continuación se detallan los endpoints disponibles.
 | `GET`    | `/`                         | Obtiene todas las calles.                  | **Sí**                 | No         |
 | `POST`   | `/`                         | Crea una nueva calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
 | `GET`    | `/publico`                  | Mapa público, **sin login**: `[{_id, name, positionMarker, disponibilidad, historico}]` por calle ([niveles](docs/features/calles/disponibilidad.md)). Nunca devuelve coches, dueños, usuarios, `ocupadosExternos`, plazas ni favoritos. Ignora la cabecera `Authorization`. | No                     | No         |
+| `GET`    | `/publico/cambios`          | Avisos en tiempo real del mapa público, **sin login** (Server-Sent Events): `retry: 5000`, después `event: cambio` con `data: {}` cuando cambian calles o eventos (como mucho uno por segundo) y `: latido` cada 25 s. No envía datos: el cliente vuelve a pedir `/publico`. `429` `{errorMessage: "Demasiadas conexiones de actualización. Inténtalo más tarde."}` con más de 5 conexiones por IP o 500 en total ([detalles](docs/features/calles/disponibilidad.md#avisos-en-tiempo-real-get-apicallepublicocambios)). | No                     | No         |
 | `GET`    | `/:calleId`                 | Obtiene los detalles de una calle.         | **Sí**                 | No         |
 | `PATCH`  | `/:calleId`                 | Actualiza una calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
 | `DELETE` | `/:calleId`                 | Elimina una calle vacía y la quita de favoritos. Con coches aparcados responde 409. | **Sí**                 | **Sí**     |
@@ -190,6 +191,69 @@ npm run dev
 El script requiere que el nombre de la base termine en `-demo`; si no, sale con código 1 antes de conectar. No lee `env/.env`. La API debe usar la misma URI de demo en esa terminal.
 
 Comprueba `GET /api/calle/publico`: verás Feria, Relator, San Luis, Parras, Castellar y Bustos Tavera con capacidades ficticias (no públicas). Los avisos sintéticos de Feria y Relator caducan en el mapa a los 15 minutos. No se crean cuentas. Ejecuta el script una sola vez por base: añade datos sin borrar los anteriores y repetirlo duplica las calles.
+
+### Simulador de la Macarena y Utrera
+
+Para repetir escenarios y comprobar los cálculos de disponibilidad, `simulate:demo` crea en una base `-demo` **vacía** seis calles (por defecto, las de la Macarena) con 40 vecinos ficticios (`vecino01` … `vecino40`, correos `@demo.invalid`), un coche por vecino y unas 8 semanas de llegadas sintéticas:
+
+```bash
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:demo -- --semilla 42
+npm run dev
+```
+
+Para probar el mapa alrededor de la calle Molares en Utrera sin modificar la demo de la Macarena, usa otra base vacía:
+
+```bash
+export MONGODB_URI='mongodb://127.0.0.1:27017/utrera-sim-demo?directConnection=true'
+npm run simulate:demo -- --zona utrera --semilla 42
+npm run dev
+```
+
+Con `--zona utrera`, los seis perfiles descritos abajo se aplican, en orden, a Molares, La Palma, Juan Domínguez, Coronil, San Juan Bosco y Daoiz. El simulador usa marcadores fijos de calles públicas, no la ubicación del teléfono. Las plazas y los avisos son ficticios. Fuente de los marcadores: [OpenAlfa](https://spain-streets.openalfa.com/streets/calle-molares-41710-utrera-province-of-sevilla), © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
+
+- `--semilla <entero>` (0 a 4294967295, por defecto 1) y `--ahora <fecha ISO con zona>` (por defecto, el momento actual; por ejemplo `2026-12-15T09:40:00Z`). En la misma zona, la misma semilla y el mismo `--ahora` crean exactamente los mismos datos, identificadores incluidos. La primera línea de la salida indica el `--ahora` usado para poder repetirlo.
+- Estado de la Macarena en `--ahora`: Feria con un hueco avisado hace 4 min (nivel 1), Relator con huecos vistos «varios» hace 6 min (nivel 1b), San Luis «normalmente hay sitio», Parras «difícil» y Castellar «a veces» (nivel 2, histórico) y Bustos Tavera sin datos (nivel 3). Hay 21 coches aparcados (7, 4, 5, 2, 3 y 0), coherentes entre la calle, el coche (`aparcadoDesde`) y su evento `aparcado`.
+- La salida resume por calle el nivel que calcula `services/disponibilidad.js`, el mismo que devolverá `GET /api/calle/publico` si la API arranca a la vez. Con un `--ahora` antiguo, los avisos de 15 min ya habrán caducado en la API.
+- Todos los vecinos usan la contraseña ficticia `Demo1234`, solo para bases de demo locales.
+- Igual que `seed:demo`, exige que la base termine en `-demo` y no lee `env/.env`. Si la base ya tiene usuarios, coches, calles o eventos, sale con código 1 sin escribir nada: «La base demo ya tiene datos. Usa una base -demo vacía para no mezclar escenarios.». Unos argumentos inválidos muestran el uso y salen con código 1.
+
+### Simulador dinámico de aparcamientos
+
+`simulate:dinamico` añade, sobre un escenario ya creado por `simulate:demo`, aparcamientos y salidas sucesivos de los vecinos ficticios, para ver cómo cambian el mapa y la disponibilidad con la API arrancada. **Necesita ejecutar antes `simulate:demo`** en la misma base y con la misma zona:
+
+```bash
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:demo -- --semilla 42
+npm run simulate:dinamico -- --pasos 30 --cada 10
+```
+
+Uso: `npm run simulate:dinamico -- [--zona utrera] [--semilla <entero>] [--pasos <entero>] [--cada <segundos>]`.
+
+- Por defecto: la Macarena, semilla 1, 20 pasos y 5 segundos entre pasos. `--zona utrera` usa el escenario de Utrera; `--semilla` va de 0 a 4294967295, `--pasos` de 1 a 10000 y `--cada` de 0 a 3600 (0 = sin espera). Unos argumentos inválidos o desconocidos muestran el uso y salen con código 1 sin escribir nada.
+- Cada paso es una acción elegida con la semilla a partir del estado actual de la base: un coche sin aparcar de un vecino `@demo.invalid` aparca en una calle de la zona (nunca en una con tantos coches de la app como `numAparcamientos`) o un coche aparcado sale y deja un hueco libre. Se escribe en una transacción igual que lo hace la API: la calle (`coches`), el coche (`aparcadoDesde`) y un evento `aparcado` o `hueco_libre` del dueño con la fecha real del paso, así que el mapa de la API lo refleja al momento. Un coche no está nunca en dos calles.
+- Un coche que acaba de actuar no se elige otra vez en los 10 minutos siguientes mientras haya otro candidato.
+- La misma zona, semilla y estado inicial de la base dan la misma secuencia de acciones; solo cambian las fechas.
+- Escribe una línea por paso (`Paso 1: vecino07 sale de Feria (hueco libre).`, `Paso 2: vecino12 aparca en Parras.`) y al final `Simulación dinámica terminada: <N> pasos (<a> aparcamientos y <s> salidas).`. Ctrl+C (SIGINT) o SIGTERM paran entre pasos, sin dejar ninguno a medias, imprimen la línea final y salen con código 0.
+- Igual que `simulate:demo`, exige que la base termine en `-demo` y no lee `env/.env`. Si la base no tiene el escenario del simulador para esa zona (sus seis calles y coches de vecinos `@demo.invalid`), sale con código 1 sin escribir nada: «La base demo no tiene un escenario del simulador para esta zona. Ejecuta antes npm run simulate:demo.».
+- Úsalo solo en una base `-demo` propia y local: no lo lances contra una demo compartida o que otra persona esté usando, porque escribe aparcamientos y avisos que verán en su mapa. No usa GPS ni WebSockets.
+
+#### Ver el mapa en tiempo real
+
+Con la API arrancada sobre la **misma** base `-demo` (misma `MONGODB_URI`) y el mapa público abierto, los marcadores cambian solos mientras `simulate:dinamico` escribe, sin recargar el navegador: la API detecta los cambios con un change stream de MongoDB (también los de procesos externos) y avisa al mapa por `GET /api/calle/publico/cambios` ([ADR 0005](docs/adr/0005-change-stream-y-sse-para-el-mapa.md)).
+
+```bash
+# terminal 1
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:demo -- --semilla 42
+TOKEN_SECRET=solo-demo-local node server.js
+
+# terminal 2 (misma base)
+export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
+npm run simulate:dinamico -- --pasos 30 --cada 10
+```
+
+`node server.js` no lee `env/.env`: así la API usa la base de demo de esa terminal. Ctrl+C (SIGINT) o SIGTERM cierran las conexiones de tiempo real y salen con código 0.
 
 ### Limpiar coches fantasma
 

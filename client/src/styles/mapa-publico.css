@@ -112,11 +112,17 @@
   list-style: none;
 }
 
+.mapa-leyenda-titulo {
+  margin: 0 0 var(--espacio-1);
+  text-align: center;
+  font-size: 0.875rem;
+}
+
 .mapa-leyenda {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--espacio-1) var(--espacio-3);
+  gap: var(--espacio-1) var(--espacio-2);
   color: var(--color-texto-secundario);
   font-size: 0.8rem;
 }

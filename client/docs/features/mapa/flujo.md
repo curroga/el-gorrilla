@@ -2,17 +2,48 @@
 
 - En `/` se puede consultar el mapa sin cuenta. Desliza la hoja o pulsa su
   asa para abrir la lista y buscar una calle. Un marcador y su fila abren
-  la misma ficha. Cerrar el aviso de bienvenida se recuerda en el dispositivo.
+  la misma ficha. Bajo «Más barrio, menos vueltas», la bienvenida indica:
+  «Consulta avisos de aparcamiento en tu barrio». Si la cierras, el dispositivo lo recuerda.
 - La portada carga las calles con `GET /api/calle/publico`, sin enviar
   un token. Sin token almacenado tampoco se verifica una sesión. El mapa
   no usa matrículas, propietarios, ocupación ni capacidad para mostrar
   disponibilidad. Una calle sin coordenadas sigue apareciendo en la lista.
+- **Actualización automática.** La portada abre un `EventSource` sin
+  credenciales a `GET /api/calle/publico/cambios` (misma URL base que la
+  lectura pública). Cada evento `cambio` llega con `data: {}`, sin IDs ni
+  datos: solo indica que hay que volver a pedir `GET /api/calle/publico`.
+  También se vuelve a leer cuando la conexión se recupera tras un error,
+  al volver a la pestaña y cada 60 s mientras está visible, porque los
+  minutos y la caducidad de los avisos cambian con el tiempo. Los marcadores
+  no se vacían durante la lectura y una ficha abierta no se vuelve a montar
+  (conserva, por ejemplo, el coche elegido). Si una de estas lecturas falla,
+  se mantienen los últimos marcadores sin mostrar error. Un aviso en vivo nunca
+  cancela la lectura en curso: todos los que llegan mientras tanto (por muchos
+  que sean) se juntan en una sola lectura más, que empieza cuando termina la
+  actual, con éxito o con error. Así el mapa siempre acaba mostrando datos
+  leídos después del último aviso, aunque haya ráfagas de cambios y lecturas
+  lentas. Los refrescos que hace el usuario (Reintentar, tras aparcar o salir)
+  siguen sustituyendo a la lectura en curso y muestran su error aunque lleguen
+  avisos en vivo mientras esperan. Cualquier fallo de la conexión (servidor
+  caído o inalcanzable, un 429 por exceso de conexiones o una respuesta que no
+  es de eventos) la cierra: el mapa abre otra tras 5 s y, si vuelve a fallar,
+  dobla la espera hasta 60 s. Cada espera varía al azar hasta un 20 % para que
+  los clientes no vuelvan todos a la vez. No se deja reintentar al navegador,
+  que sin servidor lo haría cada 3-5 s sin límite. Una apertura con éxito
+  vuelve a la espera de 5 s y provoca una relectura. Estas lecturas no
+  reactivan las comprobaciones privadas de salida. Sin `EventSource` en el
+  navegador el mapa funciona igual, con la relectura al volver a la pestaña
+  y cada minuto. Al salir del mapa se cierran la conexión, los temporizadores
+  y la lectura en curso, y no se empieza ninguna lectura pendiente.
 - La lista prioriza hueco avisado, varios huecos o 1–2 vistos, histórico
   favorable/intermedio/difícil, aviso reciente de que no había sitio y
   calles sin datos. El servidor decide niveles, minutos y categoría:
   el cliente no estima plazas libres ni calcula probabilidades.
-  La ficha conserva el histórico de la franja, si existe, aun con un aviso
-  más reciente. Las llegadas son la muestra histórica, no plazas.
+  En la ficha, la edad del aviso solo aparece en el resumen: «ahora mismo»
+  cuando el servidor indica 0 minutos, y «hace N min» en los demás avisos.
+  La ficha identifica la fuente y conserva el histórico de la franja, si
+  existe. Un aviso no garantiza que quede sitio; las llegadas son la muestra
+  histórica, no plazas.
 - **Aparcar aquí** abre el panel de cuenta para visitantes. Entrar o crear
   una cuenta devuelve a la ficha (`/?calle=<id>#ficha`) con el selector
   abierto. El selector solo lista los coches propios (`GET /api/car`).

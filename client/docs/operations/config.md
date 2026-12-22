@@ -19,7 +19,7 @@ El cliente tiene una sola variable de entorno. La configuración del servidor (`
 | `VITE_SERVER_URL` | `http://localhost:5005/api` | `baseURL` de todas las llamadas a la API | producción (en local, solo si el servidor no escucha en el puerto 5005) | no | `src/services/config.service.js:service` |
 | Puerto del servidor de desarrollo | `3000`, abre el navegador (`open: true`) | URL local de la SPA | local | no | `vite.config.js:server` |
 | Directorio de build | `build` | salida de `vite build`, publicada por Netlify | build | no | `vite.config.js:build.outDir`, `netlify.toml:[build].publish` |
-| Versión de Node en Netlify | `24` | Node del build en Netlify | build | no | `netlify.toml:[build.environment].NODE_VERSION` |
+| Versión de Node en Netlify | `26.15.1` | Node del build en Netlify | build | no | `netlify.toml:[build.environment].NODE_VERSION` |
 
 > Inferred: `VITE_SERVER_URL` no es secreta: Vite inserta las variables `VITE_*` en el bundle que descarga el navegador. No pongas nunca un secreto en una variable `VITE_*`.
 

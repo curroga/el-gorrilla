@@ -42,6 +42,7 @@ El código está organizado por capas (`models/`, `routes/`, `middlewares/`); la
 | [0002](adr/0002-ocupacion-calculada-al-leer.md) | accepted | La ocupación de la calle (`numOcupados`, `numLibres`) se calcula al leer, no se guarda. |
 | [0003](adr/0003-jwt-en-localstorage-con-cabecera-bearer.md) | accepted | El JWT se guarda en `localStorage` del cliente y se envía como cabecera `Bearer`. |
 | [0004](adr/0004-avisos-como-eventos.md) | accepted | Los avisos de los vecinos se guardan como eventos inmutables y aparcar ya no se bloquea por la cuenta de plazas (sin `409`). |
+| [0005](adr/0005-change-stream-y-sse-para-el-mapa.md) | accepted | El mapa público se actualiza en tiempo real con un change stream de MongoDB y SSE (`GET /api/calle/publico/cambios`), no con polling. |
 
 ## Arquitectura
 
