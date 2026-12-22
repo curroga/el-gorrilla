@@ -133,7 +133,8 @@ test('las decisiones y la caducidad usan la hora real del reloj de la sesión', 
 test('en la simulación las decisiones siguen el reloj ficticio del trayecto', () => {
   const session = createSession();
   let view = session.snapshot();
-  while (!view.pending) view = session.advance(route);
+  while (!view.pending && view.cursor < route.length) view = session.advance(route);
+  assert.ok(view.pending, 'el trayecto debe producir un indicio');
   const decided = session.resolve(view.pendingId, false);
   assert.equal(decided.transitions.at(-1), `${view.history.at(-1).time} · aparcamiento descartado`);
 });

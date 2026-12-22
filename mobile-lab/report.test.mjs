@@ -6,13 +6,14 @@ import { trajectories } from './trajectories.mjs';
 
 // Desplaza el trayecto a coordenadas reconocibles para buscarlas en el texto.
 const route = trajectories['Vuelves al coche y arrancas'].map(sample => ({
-  ...sample, latitude: 37.3891234 + sample.longitude, longitude: -5.9845678 + sample.longitude,
+  ...sample, latitude: 37.3891234 + sample.latitude, longitude: -5.9845678 + sample.longitude,
 }));
 
 function run() {
   const session = createSession();
   let view = session.snapshot();
-  while (!view.pending) view = session.advance(route);
+  while (!view.pending && view.cursor < route.length) view = session.advance(route);
+  assert.ok(view.pending, 'el trayecto debe producir un indicio');
   view = session.resolve(view.pendingId, true);
   while (view.cursor < route.length) view = session.advance(route);
   return view;

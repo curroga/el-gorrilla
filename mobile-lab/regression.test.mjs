@@ -30,10 +30,13 @@ test('S2: los identificadores no se repiten entre sesiones y uno ajeno se ignora
 test('S3: en la simulación la caducidad usa el reloj ficticio', () => {
   const s = createSession();
   let v = s.snapshot();
-  while (!v.pending) v = s.advance(route);
+  while (!v.pending && v.cursor < route.length) v = s.advance(route);
+  assert.ok(v.pending, 'el trayecto debe producir un indicio');
   const time = v.history.at(-1).time;
   const resolved = s.resolve(v.pendingId, true);
-  for (const message of s.expire().transitions.slice(resolved.transitions.length)) {
+  const added = s.expire().transitions.slice(resolved.transitions.length);
+  assert.ok(added.length > 0, 'la caducidad debe registrar una transición');
+  for (const message of added) {
     assert.ok(message.startsWith(time), message);
   }
 });
