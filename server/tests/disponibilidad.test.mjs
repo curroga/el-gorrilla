@@ -412,6 +412,19 @@ describe("one usuario cannot control a calle (S14)", () => {
       const eventos = [...huecos, ev("aparcado", "2026-12-15T09:55:00+01:00"), ev("aparcado", "2026-12-15T09:57:00+01:00")];
       expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
     });
+    it("leaving and parking again consumes the usuario's own hueco, also after consuming a neighbour's", () => {
+      const eventos = [
+        huecos[0],
+        de("luis", "aparcado", "2026-12-15T09:53:00+01:00"),
+        de("luis", "hueco_libre", "2026-12-15T09:55:00+01:00"),
+        de("luis", "aparcado", "2026-12-15T09:57:00+01:00"),
+      ];
+      expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
+    });
+    it("consumes the usuario's own hueco before a neighbour's older one", () => {
+      const eventos = [huecos[0], de("luis", "hueco_libre", "2026-12-15T09:55:00+01:00"), de("luis", "aparcado", "2026-12-15T09:57:00+01:00")];
+      expect(nivelDe(eventos)).toEqual(nivel1(10));
+    });
     it("an aparcado that consumed nothing does not use up the usuario's turn", () => {
       const eventos = [de("luis", "aparcado", "2026-12-15T09:45:00+01:00"), huecos[0], de("luis", "aparcado", "2026-12-15T09:55:00+01:00")];
       expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });

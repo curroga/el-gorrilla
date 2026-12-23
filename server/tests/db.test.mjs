@@ -78,6 +78,9 @@ describe("server.js start-up failures", () => {
 
       expect(code).toBe(1);
       expect(output).toContain("No se puede crear el índice único: hay usuarios duplicados");
+      // the duplicate value itself (a username or email) is personal data: only the field is logged
+      expect(output).toContain("username");
+      expect(output).not.toContain("maria");
       expect(output).not.toContain("Server listening");
       // nothing is deleted or changed: both accounts are still there
       expect(await db.collection("users").countDocuments({ username: "maria" })).toBe(2);
