@@ -9,3 +9,16 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Cabeceras de seguridad (docs/architecture/deployment.md). La huella sha256 es la del script de tema
+# de index.html: si cambia, src/cabeceras.test.js falla y muestra la nueva.
+# connect-src admite cualquier https: hasta conocer la dirección de la API; entonces, poner solo esa.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-FlwtlqsvnefpmN3sFobSvz9LS2hlWd3TyUT1vkYa80M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=()"
+    Strict-Transport-Security = "max-age=31536000"

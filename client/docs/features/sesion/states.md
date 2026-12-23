@@ -7,6 +7,7 @@ sources:
   - src/components/shell/AppShell.jsx
   - src/pages/Signup.jsx
   - src/components/IsPrivate.jsx
+  - src/components/profile/TuCuenta.jsx
 status: current
 ---
 
@@ -41,6 +42,7 @@ stateDiagram-v2
 | Validando | Anonimo | `verifyService` lanza | — | `authenticaUser` (bloque `catch`) |
 | Anonimo / Usuario / Admin | Validando | login correcto | token guardado en `localStorage` | `Login.handleLogin` o entrada automática de `Signup` |
 | Usuario / Admin | Validando | «Salir» | token borrado | `src/components/shell/AppShell.jsx:handleLogout` |
+| Usuario / Admin | Anonimo | cuenta borrada | token borrado | `src/components/profile/TuCuenta.jsx:BorrarCuenta` |
 
 El estado no se persiste: al recargar la página se vuelve a Validando y se pregunta al servidor. El token se guarda en `localStorage` como `authToken`. El [destino y la acción pendiente](flows.md) viajan en el estado de navegación de React Router, no en `AuthContext`.
 

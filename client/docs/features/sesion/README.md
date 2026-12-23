@@ -12,6 +12,7 @@ sources:
   - src/utils/volverA.js
   - src/pages/Signup.jsx
   - src/pages/Profile.jsx
+  - src/components/profile/TuCuenta.jsx
   - src/services/auth.service.js
   - src/services/config.service.js
 status: current
@@ -33,6 +34,7 @@ La marca vuelve a la portada. Sin sesión, la cabecera ofrece «Entrar» y el me
 | `/login` | Entrar | sí | `POST /auth/login` | `src/components/Login.jsx` |
 | `/signup` | Crear cuenta y entrar | sí | `POST /auth/signup`, después `POST /auth/login` | `src/pages/Signup.jsx` |
 | `/profile` | Perfil | no | `GET /calle/favoritos`, `GET /car` (contadores); además las de `ListaFavoritos` y `CarList` | `src/pages/Profile.jsx:Profile` |
+| `/profile` | [Tu cuenta](../perfil/README.md#tu-cuenta) | no | `PATCH /auth/password`, `DELETE /auth/me` | `src/components/profile/TuCuenta.jsx` |
 | todas | Barra de navegación | — | ninguna directa; el logout llama a `authenticaUser` → `GET /auth/verify` | `src/components/shell/AppShell.jsx:handleLogout` |
 | todas | Validación de sesión al arrancar | — | `GET /auth/verify` | `src/context/auth.context.js:authenticaUser` |
 

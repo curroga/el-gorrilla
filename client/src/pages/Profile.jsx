@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import ListaFavoritos from '../components/calles/ListaFavoritos'
 import CarList from '../components/cars/CarList'
 import { IconoApariencia, IconoCoche, IconoFavorito } from '../components/iconos'
+import TuCuenta from '../components/profile/TuCuenta'
 import { AuthContext } from '../context/auth.context'
 import { getCallesFavoritas } from '../services/calles.service'
 import { getAllCarsService } from '../services/cars.service'
@@ -58,6 +59,8 @@ function Profile() {
       <div hidden={activeTab !== 'vehiculos'}>
         <CarList enPerfil />
       </div>
+
+      <TuCuenta />
     </div>
   )
 }

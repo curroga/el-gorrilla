@@ -56,9 +56,13 @@ En **Perfil › Apariencia** (`/profile/apariencia`) puedes elegir **Automático
 **Claro** u **Oscuro**. Sin cuenta, usa **Menú › Tema**. La elección se guarda
 solo en este dispositivo.
 
+En **Perfil › Tu cuenta** puedes cambiar la contraseña o borrar la cuenta.
+
 [Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Perfil](docs/features/perfil/README.md) · [Mis coches](docs/features/coches/README.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
 ## Deployment
 
 Deployed on Netlify (`netlify.toml`): runs `npm run build`, publishes `build/`,
-and redirects every path to `index.html` so client-side routing works.
+and redirects every path to `index.html` so client-side routing works. It also sets the
+[security headers](docs/architecture/deployment.md#cabeceras-de-seguridad); changing the
+inline theme script in `index.html` means updating its hash there.

@@ -93,6 +93,73 @@
   outline-offset: -3px;
 }
 
+.perfil-tu-cuenta {
+  padding-top: var(--espacio-5);
+  border-top: 1px solid var(--color-borde);
+}
+
+.perfil-tu-cuenta .perfil-secciones,
+.perfil-tu-cuenta .formulario {
+  margin-top: var(--espacio-3);
+}
+
+.perfil-tu-cuenta .formulario {
+  width: 100%;
+  padding: var(--espacio-4);
+}
+
+.perfil-tu-cuenta .formulario-titulo {
+  font-size: 1.25rem;
+}
+
+.perfil-tu-cuenta .formulario p {
+  margin: 0;
+}
+
+.perfil-tu-cuenta .formulario .formulario-error,
+.perfil-tu-cuenta .perfil-aviso,
+.perfil-borrado strong {
+  color: var(--color-texto);
+}
+
+.perfil-tu-cuenta .perfil-aviso {
+  margin: 0;
+  font-weight: 600;
+}
+
+.perfil-tu-cuenta .perfil-aviso:not(:empty) {
+  margin-top: var(--espacio-3);
+}
+
+.perfil-tu-cuenta .boton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.perfil-tu-cuenta .perfil-borrado {
+  border-color: var(--estado-completo);
+}
+
+.perfil-secciones .perfil-borrar {
+  color: var(--estado-completo);
+}
+
+.perfil-confirmacion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--objetivo-minimo);
+  cursor: pointer;
+}
+
+.perfil-confirmacion input {
+  flex: none;
+  width: var(--espacio-6);
+  height: var(--espacio-6);
+  margin: 0;
+  accent-color: var(--color-accion);
+}
+
 .apariencia-cabecera {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
