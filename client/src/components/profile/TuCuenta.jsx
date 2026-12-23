@@ -61,7 +61,7 @@ function CampoContrasena({ etiqueta, ayuda, name, error, idError, ...props }) {
     <div className="campo">
       <label className="campo-etiqueta" htmlFor={id}>{etiqueta}</label>
       <input id={id} className="campo-entrada" type="password" name={name} required
-        aria-describedby={descripcion || undefined} {...props} />
+        aria-invalid={conError || undefined} aria-describedby={descripcion || undefined} {...props} />
       {ayuda && <p id={`${id}-ayuda`} className="campo-ayuda">{ayuda}</p>}
     </div>
   )

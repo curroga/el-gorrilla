@@ -132,6 +132,8 @@ describe('Cambiar contraseña', () => {
     await f.usuario.click(f.enviar)
     expect(await f.seccion.findByRole('alert')).toHaveTextContent(mensaje)
     expect(f[campo]).toHaveFocus()
+    expect(f[campo]).toBeInvalid()
+    expect(f[campo === 'nueva' ? 'actual' : 'nueva']).toBeValid()
     expect(f.enviar).toBeEnabled()
     expect(localStorage.getItem('authToken')).toBe('token-viejo')
   })
