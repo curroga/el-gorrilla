@@ -4,7 +4,7 @@ type Point = { latitude: number; longitude: number };
 export type Sample = Point & { timestamp: number; speed: number | null; accuracy: number | null };
 type Indication = Point & { type: 'aparcamiento' | 'liberación'; timestamp: number };
 
-function metres(a: Point, b: Point) {
+export function metres(a: Point, b: Point) {
   const rad = Math.PI / 180;
   const h = Math.sin((b.latitude - a.latitude) * rad / 2) ** 2 +
     Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) *
@@ -118,6 +118,8 @@ export function createParkingTracker() {
     get movement() { return movement; },
     get parked() { return parked !== null; },
     get distance() { return parked && current ? Math.round(metres(parked, current)) : null; },
+    // Metros hasta la parada que todavía puede acabar en aparcamiento.
+    get stopDistance() { return !parked && stop && current ? Math.round(metres(stop, current)) : null; },
     expire() {
       current = null;
       interrupt();
