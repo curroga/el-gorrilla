@@ -639,3 +639,126 @@ describe("plate rules on PATCH /api/car/:carId (S4, S5)", () => {
     expect(await Cars.findById(car._id)).toMatchObject({ modelo: "Polo", matricula: "zx", color: "azul" });
   });
 });
+
+// S2 (seguridad-abusos): máximo 10 coches por usuario y longitudes máximas.
+describe("car limits", () => {
+  const FULL = { errorMessage: "Ya tienes 10 coches, el máximo por usuario. Borra uno para añadir otro." };
+  const LONG_MODEL = "El modelo no puede superar los 50 caracteres";
+  const LONG_COLOR = "El color no puede superar los 30 caracteres";
+  const plate = (i) => `${1000 + i}ABC`;
+  const create = (auth, body) => api().post("/api/car").set("Authorization", auth).send(body);
+  const list = async (auth) => (await api().get("/api/car").set("Authorization", auth)).body;
+  const storeCars = (user, n) => Cars.create(Array.from({ length: n }, (_, i) => ({ ...carBody, matricula: plate(i), owner: user._id })));
+
+  it("accepts the 10th car, rejects the 11th and accepts another after deleting one", async () => {
+    const { user, auth } = await loginAs({ username: "ana" });
+    const { auth: other } = await loginAs({ username: "luis" });
+    await storeCars(user, 9);
+
+    expect((await create(auth, { ...carBody, matricula: plate(10) })).status).toBe(201);
+    const before = await list(auth);
+    const rejected = await create(auth, { ...carBody, matricula: plate(11) });
+    expect(rejected.status).toBe(409);
+    expect(rejected.body).toEqual(FULL);
+    expect(await list(auth)).toEqual(before);
+    expect((await create(other, { ...carBody, matricula: plate(11) })).status).toBe(201);
+
+    await api().delete(`/api/car/${before[0]._id}`).set("Authorization", auth).expect(200);
+    expect((await create(auth, { ...carBody, matricula: plate(11) })).status).toBe(201);
+    expect(await list(auth)).toHaveLength(10);
+  });
+
+  it("simultaneous creations never pass the limit", async () => {
+    const { user, auth } = await loginAs();
+    await storeCars(user, 5);
+
+    const responses = await Promise.all(Array.from({ length: 12 }, (_, i) => create(auth, { ...carBody, matricula: plate(20 + i) })));
+
+    expect(responses.map((r) => r.status).sort()).toEqual([...Array(5).fill(201), ...Array(7).fill(409)]);
+    for (const r of responses.filter((r) => r.status === 409)) expect(r.body).toEqual(FULL);
+    expect(await list(auth)).toHaveLength(10);
+  });
+
+  it("a user already above the limit keeps and edits their cars but cannot add more", async () => {
+    const { user, auth } = await loginAs();
+    const [first] = await storeCars(user, 12);
+
+    expect((await create(auth, { ...carBody, matricula: plate(20) })).body).toEqual(FULL);
+    const res = await api().patch(`/api/car/${first._id}`).set("Authorization", auth).send({ color: "azul" });
+
+    expect(res.status).toBe(200);
+    const cars = await list(auth);
+    expect(cars).toHaveLength(12);
+    expect(cars.find((c) => c._id === String(first._id)).color).toBe("azul");
+  });
+
+  it("an invalid car still answers 400 and a repeated plate its own 409 with the limit reached", async () => {
+    const { user, auth } = await loginAs();
+    await storeCars(user, 10);
+
+    const invalid = await create(auth, { matricula: plate(20) });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toEqual({ errorMessage: "El modelo es obligatorio" });
+    const repeated = await create(auth, { ...carBody, matricula: plate(1) });
+    expect(repeated.status).toBe(409);
+    expect(repeated.body).toEqual({ errorMessage: DUPLICADA_MSG });
+  });
+
+  it.each([
+    ["modelo", { modelo: "m".repeat(51) }, LONG_MODEL],
+    ["color", { color: "c".repeat(31) }, LONG_COLOR],
+    // Mongoose stores the _id text of an object as the string
+    ["modelo sent as an object", { modelo: { _id: "m".repeat(51) } }, LONG_MODEL],
+  ])("rejects a too long %s when creating and editing, without changes", async (_case, long, errorMessage) => {
+    const { auth } = await loginAs();
+    const created = await create(auth, { ...carBody, ...long });
+    expect(created.status).toBe(400);
+    expect(created.body).toEqual({ errorMessage });
+    expect(await list(auth)).toEqual([]);
+
+    await create(auth, carBody).expect(201);
+    const before = await list(auth);
+    const edited = await api().patch(`/api/car/${before[0]._id}`).set("Authorization", auth).send({ matricula: "9999ZZZ", ...long });
+    expect(edited.status).toBe(400);
+    expect(edited.body).toEqual({ errorMessage });
+    expect(await list(auth)).toEqual(before);
+  });
+
+  it("accepts modelo of 50 and color of 30 when creating and editing", async () => {
+    const { auth } = await loginAs();
+    await create(auth, { ...carBody, modelo: "m".repeat(50), color: "c".repeat(30) }).expect(201);
+    const [car] = await list(auth);
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", auth).send({ modelo: "n".repeat(50), color: "d".repeat(30) });
+    expect(res.status).toBe(200);
+    expect((await list(auth))[0]).toMatchObject({ modelo: "n".repeat(50), color: "d".repeat(30) });
+  });
+
+  it("an old car above the lengths can change its other fields, also when the form sends it all back", async () => {
+    const { user, auth } = await loginAs();
+    const old = { modelo: "m".repeat(80), matricula: "1234ABC", color: "c".repeat(60) };
+    // stored before the rule: written with the driver, without the model
+    const { insertedId } = await Cars.collection.insertOne({ ...old, owner: user._id });
+    const edit = (body) => api().patch(`/api/car/${insertedId}`).set("Authorization", auth).send(body);
+
+    expect((await edit({ matricula: "5678DEF" })).status).toBe(200);
+    expect((await edit({ ...old, matricula: "9999ZZZ" })).status).toBe(200);
+    expect((await list(auth))[0]).toMatchObject({ ...old, matricula: "9999ZZZ" });
+
+    const longer = await edit({ ...old, modelo: "x".repeat(80) });
+    expect(longer.status).toBe(400);
+    expect(longer.body).toEqual({ errorMessage: LONG_MODEL });
+    expect((await list(auth))[0]).toMatchObject({ ...old, matricula: "9999ZZZ" });
+
+    expect((await edit({ ...old, color: "rojo" })).status).toBe(200);
+    expect((await list(auth))[0]).toMatchObject({ modelo: old.modelo, color: "rojo" });
+  });
+
+  it("a too long modelo on another user's car answers 404", async () => {
+    const { user } = await loginAs({ username: "ana" });
+    const { auth: other } = await loginAs({ username: "luis" });
+    const [car] = await storeCars(user, 1);
+    const res = await api().patch(`/api/car/${car._id}`).set("Authorization", other).send({ modelo: "m".repeat(51) });
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ errorMessage: "Coche no encontrado" });
+  });
+});

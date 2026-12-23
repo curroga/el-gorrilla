@@ -35,9 +35,9 @@ Colección MongoDB: `cars` (modelo `Cars`, `models/Cars.models.js`). `USER` est�
 
 | Entidad.campo | Tipo | Significado | Valores válidos | Unidades | Escrito por |
 |---|---|---|---|---|---|
-| `Cars.modelo` | String | Modelo del coche | Obligatorio: "El modelo es obligatorio" | — | `routes/cars.routes.js:POST /`, `PATCH /:carId` |
+| `Cars.modelo` | String | Modelo del coche | Obligatorio: "El modelo es obligatorio"; máx. 50 caracteres | — | `routes/cars.routes.js:POST /`, `PATCH /:carId` |
 | `Cars.matricula` | String | Matrícula | Obligatoria: "La matrícula es obligatoria". Se guarda en mayúsculas sin espacios ni guiones; de 4 a 10 letras y números con al menos un número; única por dueño (ver [Matrícula](#matrícula)) | — | `POST /`, `PATCH /:carId` |
-| `Cars.color` | String | Color | Opcional; un tipo equivocado (p. ej. un objeto) → `400 "Formato de datos no válido"` | — | `POST /`, `PATCH /:carId` |
+| `Cars.color` | String | Color | Opcional; máx. 30 caracteres; un tipo equivocado (p. ej. un objeto) → `400 "Formato de datos no válido"` | — | `POST /`, `PATCH /:carId` |
 | `Cars.owner` | ObjectId → `User` | Dueño del coche | El `_id` del token; no obligatorio en el esquema. Un coche sin `owner` (creado fuera de la API) responde `404` en `GET` y `PATCH /:carId` | — | `POST /` (`owner: req.payload._id`); nunca se edita |
 | `Cars.aparcadoDesde` | Date | Llegada del coche a la calle actual | Opcional; misma `fecha` que el evento `aparcado` | ISO 8601 UTC en la API | Servidor, en la transacción de aparcamiento |
 | `Cars.parkVersion` | Number | [Bloqueo de aparcamiento](../../glossary.md): contador que cada aparcamiento incrementa para que dos operaciones sobre el mismo coche choquen | Entero creciente; ausente hasta el primer aparcamiento | — | `routes/calle.routes.js:POST /:calleId/coches/:cocheId` (`$inc`, con `timestamps: false`) |
@@ -62,7 +62,14 @@ Editar el coche o repetir el aparcamiento en la misma calle conserva la fecha. C
 - Los datos guardados no se migran. Las matrículas antiguas se normalizan solo para compararlas. Un coche anterior con matrícula fuera de formato puede editar el resto de campos si no envía `matricula`.
 - En `PATCH`, el orden es `404` (coche inexistente o ajeno) antes que `400` o `409`.
 
+## Máximo de coches
+
+- Cada usuario puede crear coches hasta tener 10. Con 10 o más → `409 {"errorMessage":"Ya tienes 10 coches, el máximo por usuario. Borra uno para añadir otro."}`. Quien ya tenía más los conserva y los puede editar. Un dato no válido (`400`) o una matrícula repetida se comprueban antes.
+- Altas simultáneas: cada alta va en una transacción que incrementa `User.carsVersion`, cuenta los coches y crea el nuevo. Dos altas del mismo usuario chocan al escribir ese campo, así que MongoDB repite una después de la otra y ninguna cuenta con datos viejos (test "simultaneous creations never pass the limit").
+
 ## Validación (400)
+
+- `modelo` (50) y `color` (30) tienen longitud máxima al crear y al editar. Un coche antiguo que las supera puede editar sus otros campos, también si la petición reenvía el mismo texto largo: ese campo no se valida ni se escribe.
 
 Los mensajes exactos están en [Datos no válidos (400)](../../../Readme.md#datos-no-válidos-400) y en [errores](../../operations/errors.md). En `PATCH`, los campos que no llegan no cambian (test "PATCH leaves the omitted fields unchanged").
 

@@ -25,7 +25,7 @@ Cada objetivo necesita una fuente (una decisión, un contrato, una persona). Los
 | Rendimiento / límites de escala | TBD (owner: curroga) | TBD | — | Sin medir; sin paginación: `GET /api/calle` devuelve todas las calles con sus coches (`routes/calle.routes.js`) |
 | Retención de datos | TBD (owner: curroga) | — | — | No hay borrado automático: usuarios, coches y calles se guardan hasta que alguien los borra |
 | Copias de seguridad (RPO / RTO) | TBD (owner: curroga) | — | — | Ninguna en el código; en local los datos viven en el volumen Docker `mongo-data` (`docker-compose.yml`) |
-| Límite de peticiones (rate limiting) | TBD (owner: curroga) | — | — | No hay uno general (`config/index.js` no lo configura); solo el de login y el de conexiones SSE (abajo) |
+| Límite de peticiones (rate limiting) | TBD (owner: curroga) | — | — | No hay uno general (`config/index.js` no lo configura); solo los de login, registro, aparcar y conexiones SSE ([config.md](../operations/config.md), abajo) |
 
 ## Lo que el código sí garantiza
 

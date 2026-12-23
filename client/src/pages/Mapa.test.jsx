@@ -199,6 +199,19 @@ it('S7: informa del fallo de lectura y distingue una respuesta vacía tras reint
   expect(postPrivado).not.toHaveBeenCalled()
 })
 
+it('al superar el límite de movimientos muestra el mensaje del servidor', async () => {
+  const errorMessage = 'Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos.'
+  getPrivado.mockResolvedValue({ data: [{ _id: 'ibiza', modelo: 'Ibiza', matricula: 'TEST' }] })
+  postPrivado.mockRejectedValueOnce({ response: { status: 429, data: { errorMessage } } })
+  publico.mockResolvedValueOnce({ data: [feria] })
+  montar(true)
+  await abrirFeria()
+  fireEvent.click(screen.getByRole('button', { name: 'Aparcar aquí' }))
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Elige un coche' }), { target: { value: 'ibiza' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar aparcamiento' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage)
+})
+
 it('S2/S5: un rechazo no registra, no pregunta ni refresca y permite confirmar de nuevo', async () => {
   const coches = [{ _id: 'ibiza', modelo: 'Ibiza', matricula: 'TEST' }]
   getPrivado.mockResolvedValue({ data: coches })
@@ -403,6 +416,16 @@ it('Retirar desde la lista privada conserva la URL sin el parámetro del mapa', 
   fireEvent.click(await screen.findByRole('button', { name: /Retirar/ }))
   await waitFor(() => expect(actualizar).toHaveBeenCalledOnce())
   expect(deletePrivado).toHaveBeenCalledExactlyOnceWith(parkUrl)
+})
+
+it('al superar el límite de movimientos, «Me voy» muestra el mensaje del servidor', async () => {
+  const errorMessage = 'Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos.'
+  datosPropios([coche], [{ _id: 'feria', coches: [coche._id] }])
+  publico.mockResolvedValue({ data: [sinSenal] })
+  deletePrivado.mockRejectedValueOnce({ response: { status: 429, data: { errorMessage } } })
+  montar(true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Me voy' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage)
 })
 
 it('S9: salir requiere coincidencia de id, conserva el aviso si DELETE falla y refresca al liberar', async () => {

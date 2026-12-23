@@ -8,6 +8,7 @@ sources:
   - config/index.js
   - middlewares/auth.middlewares.js
   - middlewares/loginThrottle.js
+  - middlewares/limitador.js
   - routes/auth.routes.js
   - tests/setup.mjs
 verified: 5b04d6c
@@ -57,6 +58,16 @@ Configuración fija en código (no se cambia por entorno): `morgan("dev")` (`con
 `POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal. Cada validación en curso reserva un intento: si entre fallos y validaciones se alcanza el límite, las nuevas peticiones reciben `429`. Al terminar se libera la reserva y solo se contabilizan los fallos de credenciales.
 
 El contador está en memoria, caduca por IP y se pierde al reiniciar, así que sirve para un solo proceso. La IP es `req.ip`: con `TRUST_PROXY=0` (por defecto) es la del socket y se ignoran las cabeceras reenviadas; detrás del proxy de un hosting hay que poner `TRUST_PROXY=1` para que cada usuario tenga su propio límite. Si no, todas las conexiones llegarían desde la IP del proxy y compartirían el límite. El mismo criterio vale para las conexiones del mapa en directo.
+
+## Límite de registros
+
+`POST /api/auth/signup` admite 10 intentos por IP (`req.ip`) y hora; después responde `429`. Cuentan los que pasan las validaciones de formato, se creen o no (`409`); cada uno se cuenta antes de consultar la base de datos y de calcular el hash, así que las peticiones simultáneas no superan el límite. Los rechazados no cuentan ni alargan la espera. Cada intento caduca una hora después de hacerse.
+
+El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso, se pierde al reiniciar y olvida las IP inactivas. Como en el inicio de sesión, quienes comparten IP comparten el límite y detrás de un proxy hay que fijar `TRUST_PROXY`.
+
+## Límite de movimientos al aparcar
+
+Aparcar y liberar (`POST` y `DELETE /api/calle/:calleId/coches/:cocheId`) comparten 20 movimientos por usuario en 10 minutos; después responden `429` sin cambiar datos ni escribir eventos. Solo cuentan los que cambian algo y, mientras se procesan, los que están en curso: repetir el aparcamiento, un `404` o un fallo no gastan movimientos. Con el límite alcanzado se rechaza cualquier petición de ese usuario, también la que no cambiaría nada. Un administrador siempre puede liberar plazas: esas liberaciones ni se limitan ni cuentan. Usa el mismo contador en memoria que los registros (`middlewares/limitador.js`).
 
 ## Puerto por defecto del cliente
 

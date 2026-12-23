@@ -33,7 +33,7 @@ Clases: público · interno · personal (PII) · restringido (credenciales). Las
 | Calles: `_id`, `name`, `positionMarker` | **público** | `calles` | **Cualquiera, sin login** (`GET /api/calle/publico`) | TBD / TBD | Hasta que un admin la borra |
 | Calles: `numAparcamientos`, `ocupadosExternos`, `numOcupados`/`numLibres` | interno | `calles` | Cualquier usuario autenticado vía lecturas privadas de calles; **nunca** el endpoint público | TBD / TBD | Hasta que un admin la borra |
 | `parkVersion` | interno | `cars.parkVersion` | Nadie (`select: false`, `models/Cars.models.js`) | — | — |
-| Logs de peticiones y errores | interno | Salida estándar: `morgan("dev")` (`config/index.js`) y `console.error("ERROR", req.method, req.path, err)` (`error-handling/index.js`) | Quien tenga acceso a la consola del servidor | — | TBD (owner: curroga) |
+| Logs de peticiones y errores | interno | Salida estándar: `morgan("dev")` (`config/index.js`) y `console.error("ERROR", ...)` con método, ruta, nombre, código y campos del error, sin valores enviados ni mensajes ([errors.md](../operations/errors.md#registro-de-errores)) | Quien tenga acceso a la consola del servidor | — | TBD (owner: curroga) |
 
 ## Qué es público (S7)
 

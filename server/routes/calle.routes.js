@@ -7,7 +7,7 @@ const Eventos = require("../models/Eventos.model")
 const { TIPOS_DE_VECINO } = require("../models/Eventos.model")
 const { plazasValidas, plazasValidasExpr, ocupadosExternosExpr } = require("../models/Calles.model");
 const {
-  FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG,
+  FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG, MOVIMIENTOS_MSG,
   OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG, CALLE_NO_ENCONTRADA_MSG, COCHE_NO_ENCONTRADO_MSG
 } = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
@@ -18,6 +18,25 @@ const ESPERA_AVISO_REPETIDO_MIN = 10
 // la consulta opcional de X-Preguntar-Huecos no puede retrasar el aparcamiento más de esto
 const LIMITE_CONSULTA_AVISOS_MS = 2000
 const {isAuthenticated, isAdmin} = require("../middlewares/auth.middlewares.js");
+const { crearLimitador } = require("../middlewares/limitador.js")
+
+// aparcar y desaparcar comparten 20 movimientos por usuario en 10 minutos
+const movimientosPorUsuario = crearLimitador({ max: 20, ventanaMs: 10 * 60_000 })
+
+// Ejecuta un aparcamiento o una salida dentro del límite del usuario. mover()
+// devuelve { cambiado, ... }: solo cuenta si ha cambiado algo; mientras está en curso
+// ocupa un movimiento. Devuelve null si no quedan (no se ejecuta nada).
+async function moverConLimite(usuarioId, mover) {
+  const movimiento = movimientosPorUsuario.reservar(usuarioId)
+  if (!movimiento) return null
+  try {
+    const result = await mover()
+    if (result.cambiado) movimiento.contar()
+    return result
+  } finally {
+    movimiento.soltar()
+  }
+}
 
 
 // El ajuste del admin es opcional; si llega, debe ser un entero >= 0 (el
@@ -282,7 +301,7 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
   // Todo el aparcamiento (o movimiento) va en una transacción: o se aplica
   // entero o no se aplica nada. withTransaction la reintenta si choca con otra.
   // transaction() devuelve lo que devuelve la función (driver de MongoDB 6 o superior).
-  const result = await mongoose.connection.transaction(async (session) => {
+  const aparcar = () => mongoose.connection.transaction(async (session) => {
     // solo se puede aparcar un coche propio que exista. Además se escribe el
     // coche (parkVersion) para que dos aparcamientos del mismo coche, o un
     // aparcamiento y el borrado del coche, choquen y se ejecuten uno tras otro
@@ -321,13 +340,19 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
       { $pull: { coches: cocheId } },
       { session }
     )
-    return { status: 200, body: { message: "Coche añadido a la calle" }, yaEstaba }
+    return { status: 200, body: { message: "Coche añadido a la calle" }, cambiado: !yaEstaba }
   })
+
+  const result = await moverConLimite(req.payload._id, aparcar)
+  if (!result) {
+    res.status(429).json({ errorMessage: MOVIMIENTOS_MSG })
+    return;
+  }
 
   if (result.status === 200) {
     const cabecera = "X-Preguntar-Huecos"
     let preguntar = false
-    if (!result.yaEstaba) {
+    if (result.cambiado) {
       // S5: consultar los avisos después de confirmar el aparcamiento.
       // Acotada a 2 s: maxTimeMS corta la consulta en MongoDB y el temporizador
       // responde aunque la consulta no llegue a contestar.
@@ -377,7 +402,7 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
   }
 
   // quitar el coche y escribir el hueco_libre van juntos: o se aplican los dos o ninguno
-  const calle = await mongoose.connection.transaction(async (session) => {
+  const quitar = () => mongoose.connection.transaction(async (session) => {
     // la calle de antes del cambio dice si el coche estaba de verdad en ella
     const antes = await Calles.findOneAndUpdate({ _id: calleId }, { $pull: { coches: cocheId } }, { session })
     const estaba = antes && (antes.coches || []).some((id) => id?.equals(cocheId))
@@ -387,9 +412,16 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
     if (estaba && esDueño) {
       await Eventos.create([{ calle: calleId, tipo: "hueco_libre", usuario: req.payload._id }], { session })
     }
-    return antes
+    return { existe: Boolean(antes), cambiado: Boolean(estaba) }
   })
-  if (!calle) {
+
+  // un administrador siempre puede liberar una plaza: ni se limita ni cuenta
+  const result = req.payload.role === "admin" ? await quitar() : await moverConLimite(req.payload._id, quitar)
+  if (!result) {
+    res.status(429).json({ errorMessage: MOVIMIENTOS_MSG })
+    return;
+  }
+  if (!result.existe) {
     res.status(404).json({ errorMessage: CALLE_NO_ENCONTRADA_MSG })
     return;
   }

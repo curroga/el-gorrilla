@@ -17,7 +17,7 @@ Cada usuario registra sus [coches](../../glossary.md) y solo él puede verlos, e
 Casos de uso:
 
 - Listar mis coches (`routes/cars.routes.js:GET /`, filtra por `owner: req.payload._id`).
-- Crear un coche; el dueño es siempre el usuario del token (`POST /`).
+- Crear un coche; el dueño es siempre el usuario del token (`POST /`). [Máximo 10 por usuario](data.md#máximo-de-coches).
 - Ver y editar un coche propio (`GET /:carId`, `PATCH /:carId`).
 - Borrar un coche propio y liberar su plaza (`DELETE /:carId`, en una [transacción](../../glossary.md)).
 
@@ -31,7 +31,7 @@ flowchart TB
     subgraph api["Contenedor API (Express)"]
         auth["isAuthenticated"]
         routes["cars.routes.js"]
-        tx["mongoose.connection.transaction<br/>(solo DELETE)"]
+        tx["mongoose.connection.transaction<br/>(POST y DELETE)"]
         cars["Cars model"]
         calles["Calles model"]
         errh["error-handling/index.js"]
@@ -50,6 +50,7 @@ flowchart TB
 | Componente | Responsabilidad | Código |
 |---|---|---|
 | Rutas de coches | CRUD limitado al dueño; responde `404 {"errorMessage":"Coche no encontrado"}` tanto si no existe como si es ajeno | `routes/cars.routes.js` |
+| Transacción de alta | Cuenta los coches del usuario y crea el nuevo; las altas simultáneas del mismo usuario van una tras otra | `routes/cars.routes.js:POST /` |
 | Transacción de borrado | Borra el coche (solo si es del usuario) y hace `$pull` del id en todas las calles; o todo o nada | `routes/cars.routes.js:DELETE /:carId` |
 | Modelo `Cars` | Esquema; `parkVersion` y `matriculaNormalizada` ocultos (`select: false`); índice único parcial `{ owner, matricula }` | `models/Cars.models.js` |
 | Manejador de errores | `400` por datos no válidos, `404` por id mal formado | `error-handling/index.js` |

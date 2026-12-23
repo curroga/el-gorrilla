@@ -2,12 +2,16 @@ const router = require("express").Router();
 const mongoose = require("mongoose");
 const Cars = require("../models/Cars.models")
 const Calles = require("../models/Calles.model")
+const User = require("../models/User.model")
+const { MAX_MODELO, MAX_COLOR } = require("../models/Cars.models")
 
 const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
 const { COCHE_NO_ENCONTRADO_MSG } = require("../models/messages")
 
 const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número."
 const MATRICULA_DUPLICADA_MSG = "Ya tienes un coche con esa matrícula."
+const MAX_COCHES = 10
+const MAX_COCHES_MSG = `Ya tienes ${MAX_COCHES} coches, el máximo por usuario. Borra uno para añadir otro.`
 // de 4 a 10 letras y números, con al menos un número (ya normalizada)
 const MATRICULA_REGEX = /^(?=.*[0-9])[A-Z0-9]{4,10}$/
 
@@ -70,13 +74,28 @@ router.post("/", isAuthenticated, async (req, res, next) => {
   }
   if (tieneMatricula(matricula)) newCoche.matriculaNormalizada = true
 
-  // usar la informacion para crear
+  // primero los requisitos del modelo: 400 antes que el máximo de coches
+  await new Cars(newCoche).validate()
+
+  // usar la informacion para crear, en una transacción que también escribe el
+  // usuario: dos altas simultáneas chocan y se ejecutan una tras otra, así que
+  // cada una cuenta los coches ya guardados y nunca se supera el máximo
+  let created
   try {
-    await Cars.create(newCoche)
+    created = await mongoose.connection.transaction(async (session) => {
+      await User.updateOne({ _id: owner }, { $inc: { carsVersion: 1 } }, { session, timestamps: false })
+      if (await Cars.countDocuments({ owner }).session(session) >= MAX_COCHES) return false
+      await Cars.create([newCoche], { session })
+      return true
+    })
   } catch (error) {
     // alta simultánea con la misma matrícula: el índice único deja pasar solo una
     if (!esMatriculaDuplicada(error)) throw error
     res.status(409).json({ errorMessage: MATRICULA_DUPLICADA_MSG })
+    return;
+  }
+  if (!created) {
+    res.status(409).json({ errorMessage: MAX_COCHES_MSG })
     return;
   }
   res.status(201).json("Coche creado en la BD")
@@ -151,6 +170,17 @@ router.patch("/:carId", isAuthenticated, async (req, res, next) => {
       return;
     }
     carUpdate.matriculaNormalizada = true
+  }
+
+  // un coche antiguo puede superar las longitudes máximas y el formulario reenvía
+  // todos los campos: un texto largo que no cambia no se valida ni se escribe
+  const largos = Object.entries({ modelo: MAX_MODELO, color: MAX_COLOR })
+    .filter(([campo, max]) => typeof carUpdate[campo] === "string" && carUpdate[campo].length > max)
+  if (largos.length > 0) {
+    const guardado = await Cars.findOne(filter).select("modelo color").lean()
+    for (const [campo] of largos) {
+      if (guardado?.[campo] === carUpdate[campo]) delete carUpdate[campo]
+    }
   }
 
   let car

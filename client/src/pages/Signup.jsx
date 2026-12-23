@@ -29,7 +29,7 @@ function Signup() {
       await signupService({ username, email, password });
     } catch (error) {
       setEnviando(false);
-      if (error.response && (error.response.status === 400 || error.response.status === 409)) {
+      if ([400, 409, 429].includes(error.response?.status)) {
         setErrorMessage(error.response.data?.errorMessage || "No hemos podido crear la cuenta.");
       } else {
         navigate("/error");

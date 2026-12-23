@@ -753,13 +753,14 @@ describe("park/move/delete races (S10)", () => {
 
   // even iterations start with the car on A (a move), odd ones with it unparked
   it("two simultaneous parks or moves of the same car leave it on exactly one street", async () => {
-    const { user, auth } = await loginAs();
-    const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", owner: user._id });
     const calleA = await createCalle({ name: "A" });
     const calleB = await createCalle({ name: "B" });
     const calleC = await createCalle({ name: "C" });
 
     for (let i = 0; i < ITERATIONS; i++) {
+      // two movements each time: a new user, below the limit of 20 per user
+      const { user, auth } = await loginAs({ username: `user${i}` });
+      const car = await Cars.create({ modelo: "Ibiza", matricula: "1234ABC", owner: user._id });
       await Calles.updateMany({}, { $set: { coches: [] } });
       if (i % 2 === 0) await Calles.updateOne({ _id: calleA._id }, { $set: { coches: [car._id] } });
 

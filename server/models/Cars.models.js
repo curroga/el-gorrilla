@@ -1,16 +1,23 @@
 const mongoose = require("mongoose")
 
+const MAX_MODELO = 50
+const MAX_COLOR = 30
+
 const carsSchema = new mongoose.Schema (
   {
   modelo: {
     type: String,
-    required: [true, "El modelo es obligatorio"]
+    required: [true, "El modelo es obligatorio"],
+    maxlength: [MAX_MODELO, `El modelo no puede superar los ${MAX_MODELO} caracteres`]
   },
   matricula: {
     type: String,
     required: [true, "La matrícula es obligatoria"]
   },
-  color: String,
+  color: {
+    type: String,
+    maxlength: [MAX_COLOR, `El color no puede superar los ${MAX_COLOR} caracteres`]
+  },
   owner: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
@@ -48,3 +55,5 @@ carsSchema.index(
 const Cars = mongoose.model("Cars", carsSchema);
 
 module.exports = Cars
+module.exports.MAX_MODELO = MAX_MODELO
+module.exports.MAX_COLOR = MAX_COLOR

@@ -69,7 +69,7 @@ Se mira primero la señal más fiable y reciente. Prioridad: **1 > 1b > 2 > 3**.
 
 - **Ventana de los últimos 15 min:** un aviso está dentro si tiene **menos** de 15 min (`ahora − fecha < 15 min`). Hace 14:59 está dentro; hace 15:00 o 15:01 ya no.
 - **Minutos (`minutos`):** minutos enteros desde el evento, redondeando hacia abajo (14:59 → `14`). Nunca negativos, porque los eventos futuros se ignoran.
-- **Hueco consumido:** se recorren los eventos en orden de fecha; cada `aparcado` consume el `hueco_libre` pendiente **más antiguo**. El nivel 1 muestra el `hueco_libre` pendiente más reciente que siga dentro de la ventana.
+- **Hueco consumido:** se recorren los eventos en orden de fecha; cada `aparcado` consume el `hueco_libre` pendiente de ese mismo usuario o, si no tiene, el **más antiguo** (de otros, como mucho uno por usuario, [abajo](#límites-por-usuario-s14)). El nivel 1 muestra el `hueco_libre` pendiente más reciente que siga dentro de la ventana.
   - Un `aparcado` solo consume huecos **anteriores**: si un `aparcado` y un `hueco_libre` tienen la misma fecha, el hueco no se consume.
   - Un `hueco_libre` deja de estar pendiente cuando sale de la ventana: un `aparcado` no gasta un aviso que ya tenía 15 min o más en ese momento, y pasa a consumir el siguiente aviso vigente.
 - **Base histórica:** solo eventos de las últimas 8 semanas (`fecha > ahora − 8 × 7 días`) cuya franja local coincide con la de `ahora`: mismo **tipo de día** (laborable lunes–viernes / fin de semana sábado–domingo) y misma **hora** local (de `HH:00:00` a `HH:59:59`) en `Europe/Madrid`.
@@ -84,11 +84,12 @@ Se mira primero la señal más fiable y reciente. Prioridad: **1 > 1b > 2 > 3**.
 
 Una sola cuenta no debe controlar la señal de una calle (advisories R1-001 y R1-002). Antes de calcular, por calle:
 
-- **Niveles 1 y 1b:** de cada `usuario` solo cuenta su **último** `hueco_libre` y su **último** `huecos_vistos`; los anteriores se descartan antes de recorrer los consumos. Ejemplo: Ana avisa dos huecos (09:50 y 09:55) y Luis aparca a las 09:57 → el aparcado de Luis consume el de las 09:55 (el único de Ana que cuenta) y la calle pasa a nivel 3. Con dos usuarias distintas quedaría un hueco.
+- **Niveles 1 y 1b:** de cada `usuario` solo cuenta su **último** `hueco_libre` y su **último** `huecos_vistos`; un aviso nuevo sustituye al suyo que siga pendiente. Ejemplo: Ana avisa dos huecos (09:50 y 09:55) y Luis aparca a las 09:57 → el aparcado de Luis consume el de las 09:55 (el único de Ana que cuenta) y la calle pasa a nivel 3. Con dos usuarias distintas quedaría un hueco.
   - Aparcar y liberar en bucle deja como mucho un hueco de ese usuario.
-  - Los `aparcado` no se deduplican: siempre pueden consumir un hueco.
+  - Los `aparcado` no se deduplican, pero cada `usuario` consume como mucho **un** `hueco_libre` de otros por calle dentro de la ventana de 15 min: si ya consumió uno hace menos de 15 min, sus siguientes `aparcado` solo pueden consumir el suyo, que no gasta ese turno. Así una cuenta no borra los huecos avisados por otros vecinos. Un `aparcado` que no encontró huecos pendientes no gasta ese turno.
+  - Quien se va y vuelve a aparcar en la misma calle, las veces que sea, solo consume sus propios avisos: los de los demás siguen visibles.
 - **Base histórica:** cada `usuario` cuenta como mucho **una llegada por calle y por día y hora locales** (`Europe/Madrid`, p. ej. lunes 14/12 de 10:00 a 10:59); si envía varias, cuenta la **última**. El mismo usuario en días distintos cuenta una vez por día.
-- Los eventos **sin `usuario`** (p. ej. una cámara futura, `fuente: "camara"`) no se deduplican.
+- Los eventos **sin `usuario`** (p. ej. una cámara futura, `fuente: "camara"`) no se deduplican, y un `aparcado` sin `usuario` siempre puede consumir un hueco.
 - Además, `POST /api/calle/:calleId/eventos` responde `429` "Ya has avisado hace poco en esta calle" si el mismo usuario repite el mismo `tipo` en la misma calle en menos de 10 min, y no guarda nada ([flujos](../aparcamiento/flows.md#avisos-de-vecinos-post-apicallecalleideventos)).
 - **Riesgo residual:** varias cuentas coordinadas siguen pudiendo mover la señal de una calle (cada una cuenta una vez). Ver [modelo de amenazas](../../security/threat-model.md).
 

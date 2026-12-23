@@ -68,6 +68,8 @@ flowchart TB
 
 - El registro siempre crea usuarios con `role: "user"`: el `role` que envía el cliente se ignora (`routes/auth.routes.js:POST /signup`, test `tests/auth.test.mjs` "ignores a role sent by the client"). No hay ningún endpoint que cree administradores.
 - Contraseña: mínimo 8 caracteres, al menos una minúscula, una mayúscula y un dígito (`passwordRegex` en `routes/auth.routes.js:POST /signup`). Se guarda el hash de bcrypt con `genSalt(12)`.
+- Longitudes máximas al registrarse: `username` 30 caracteres (sin contar los espacios de los extremos, que no se guardan), `email` 254 y contraseña 72 bytes en UTF-8, los que usa bcrypt. El login no las comprueba: las cuentas anteriores siguen entrando.
+- Registro limitado a 10 intentos por IP y hora ([detalles](../../operations/config.md#límite-de-registros)).
 - Solo se aceptan textos en `username`, `email` y `password`: un objeto (p. ej. `{"$gt": ""}`) responde `400 "Formato de datos no válido"` para que no llegue a la consulta como filtro (signup y login).
 - El login devuelve el mismo `401 "Credenciales no validas"` para usuario inexistente y contraseña incorrecta.
 - El token se firma con `HS256`, caduca a las `3h` (`expiresIn: "3h"`) y su payload es `_id`, `username`, `email`, `role` (`routes/auth.routes.js:POST /login`). `jsonwebtoken` añade `iat` y `exp`.

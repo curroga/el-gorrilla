@@ -392,6 +392,57 @@ describe("one usuario cannot control a calle (S14)", () => {
     });
   });
 
+  describe("nivel 1: each usuario consumes at most one hueco_libre within the window", () => {
+    const nivel1 = (minutos) => ({ nivel: "1", tipo: "hueco_avisado", minutos });
+    const nivelDe = (eventos, ahora = TUESDAY_10) => calcularDisponibilidad(eventos, at(ahora)).disponibilidad;
+    const huecos = [
+      de("ana", "hueco_libre", "2026-12-15T09:50:00+01:00"),
+      de("eva", "hueco_libre", "2026-12-15T09:52:00+01:00"),
+    ];
+
+    it("two aparcados from the same usuario consume only the oldest hueco", () => {
+      const eventos = [...huecos, de("luis", "aparcado", "2026-12-15T09:55:00+01:00"), de("luis", "aparcado", "2026-12-15T09:57:00+01:00")];
+      expect(nivelDe(eventos)).toEqual(nivel1(8));
+    });
+    it("two aparcados from different usuarios still consume both", () => {
+      const eventos = [...huecos, de("luis", "aparcado", "2026-12-15T09:55:00+01:00"), de("sol", "aparcado", "2026-12-15T09:57:00+01:00")];
+      expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
+    });
+    it("aparcados without usuario still consume one each", () => {
+      const eventos = [...huecos, ev("aparcado", "2026-12-15T09:55:00+01:00"), ev("aparcado", "2026-12-15T09:57:00+01:00")];
+      expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
+    });
+    it("leaving and parking again consumes the usuario's own hueco, also after consuming a neighbour's", () => {
+      const eventos = [
+        huecos[0],
+        de("luis", "aparcado", "2026-12-15T09:53:00+01:00"),
+        de("luis", "hueco_libre", "2026-12-15T09:55:00+01:00"),
+        de("luis", "aparcado", "2026-12-15T09:57:00+01:00"),
+      ];
+      expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
+    });
+    it("consumes the usuario's own hueco before a neighbour's older one", () => {
+      const eventos = [huecos[0], de("luis", "hueco_libre", "2026-12-15T09:55:00+01:00"), de("luis", "aparcado", "2026-12-15T09:57:00+01:00")];
+      expect(nivelDe(eventos)).toEqual(nivel1(10));
+    });
+    it("an aparcado that consumed nothing does not use up the usuario's turn", () => {
+      const eventos = [de("luis", "aparcado", "2026-12-15T09:45:00+01:00"), huecos[0], de("luis", "aparcado", "2026-12-15T09:55:00+01:00")];
+      expect(nivelDe(eventos)).toEqual({ nivel: "3", tipo: "sin_datos" });
+    });
+    it.each([
+      ["14:59 later, still in the window", "2026-12-15T10:04:59+01:00", nivel1(5)],
+      ["15:00 later, out of the window", "2026-12-15T10:05:00+01:00", { nivel: "3", tipo: "sin_datos" }],
+    ])("the usuario can consume another hueco once the window has passed (%s)", (_case, segundo, esperado) => {
+      const eventos = [
+        de("ana", "hueco_libre", "2026-12-15T09:49:00+01:00"),
+        de("luis", "aparcado", "2026-12-15T09:50:00+01:00"),
+        de("eva", "hueco_libre", "2026-12-15T10:00:00+01:00"),
+        de("luis", "aparcado", segundo),
+      ];
+      expect(nivelDe(eventos, "2026-12-15T10:05:30+01:00")).toEqual(esperado);
+    });
+  });
+
   describe("nivel 1b: only the latest huecos_vistos of each usuario counts", () => {
     it("the usuario's latest answer replaces their earlier one", () => {
       const eventos = [de("ana", "huecos_vistos", "2026-12-15T09:58:00+01:00", "ninguno"), de("ana", "huecos_vistos", "2026-12-15T09:50:00+01:00", "varios")];

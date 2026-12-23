@@ -6,17 +6,18 @@ import { aparcadosPropios } from '../../utils/avisosMapa'
 function AvisoAparcado({ aparcado, nombre, sesionVigente, alCerrar, alSalir }) {
   const id = useId()
   const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const { calleId, cocheId, modelo, matricula, antiguo } = aparcado
   const salir = async () => {
     if (enviando || !sesionVigente()) return
     setEnviando(true)
-    setError(false)
+    setError('')
     try {
       await deleteCochesEnCallesService(calleId, cocheId, { soloPropietario: true })
-    } catch {
+    } catch (error) {
       if (!sesionVigente()) return
-      setError(true)
+      const limite = error.response?.status === 429 && error.response.data?.errorMessage
+      setError(limite || 'No se ha podido avisar de que te vas.')
       setEnviando(false)
       return
     }
@@ -29,7 +30,7 @@ function AvisoAparcado({ aparcado, nombre, sesionVigente, alCerrar, alSalir }) {
     <section className="mapa-pregunta mapa-pregunta-apertura" aria-labelledby={id}>
       <h2 id={id}>{antiguo ? `¿Sigues aparcado en ${nombre}?` : `¿Te vas de ${nombre}?`}</h2>
       {(modelo || matricula) && <p>{[modelo, matricula].filter(Boolean).join(' · ')}</p>}
-      {error && <p role="alert">No se ha podido avisar de que te vas.</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="mapa-pregunta-acciones">
         <button type="button" className="boton boton-primario" disabled={enviando} onClick={salir}>Me voy</button>
         <button type="button" className="boton boton-secundario" disabled={enviando}
