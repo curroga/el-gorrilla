@@ -161,7 +161,7 @@ describe("POST /api/auth/login", () => {
     expect(res.body).toEqual({ errorMessage: "Debe llenar todos los campos" });
   });
 
-  it.each([12, 10])("rechaza las credenciales con el mismo trabajo bcrypt para un hash real de coste %i", async (coste) => {
+  it.each([12, 10, 4])("rechaza las credenciales con el mismo trabajo bcrypt para un hash real de coste %i", async (coste) => {
     const hash = await bcrypt.hash(VALID_PASSWORD, coste);
     await User.create({ ...validUser, password: hash });
     const login = (username, password) =>
@@ -173,7 +173,10 @@ describe("POST /api/auth/login", () => {
         const res = await login(username, "Wrong1234");
         expect(res.status).toBe(401);
         expect(res.body).toEqual({ errorMessage: "Credenciales no validas" });
-        return comparar.mock.calls.map(([, hashComparado]) => hashComparado);
+        return comparar.mock.calls.map(([, hashComparado]) => {
+          expect(hashComparado).toHaveLength(60); // bcrypt omite el cálculo si el formato no es válido
+          return hashComparado;
+        });
       };
       const conocido = await trabajo("maria");
       const desconocido = await trabajo("ghost");

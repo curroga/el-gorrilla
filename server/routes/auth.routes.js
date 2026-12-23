@@ -37,10 +37,12 @@ function errorDePasswordNueva(password) {
 const COSTE_BCRYPT = 12;
 const hashDePassword = async (password) => bcrypt.hash(password, await bcrypt.genSalt(COSTE_BCRYPT))
 
-// El registro y el cambio de contraseña usan coste 12; el simulador, coste 10.
-// En un fallo se recorren ambos en el mismo orden, usando un hash ficticio
+// El registro y el cambio de contraseña usan coste 12; el simulador, 10; las pruebas, 4.
+// En un fallo se recorren los tres en el mismo orden, usando un hash ficticio
 // para cada coste que no corresponda al de la cuenta.
-const hashesFicticios = [COSTE_BCRYPT, 10].map((coste) => [coste, bcrypt.hashSync("", coste)]);
+// bcrypt.compare necesita el formato completo (sal y 31 caracteres de resultado).
+// Nunca se acepta el resultado ficticio, así que no hace falta calcularlo al arrancar.
+const hashesFicticios = [4, COSTE_BCRYPT, 10].map((coste) => [coste, bcrypt.genSaltSync(coste) + ".".repeat(31)]);
 
 async function passwordDeLoginValida(password, hash) {
   const costeReal = hash ? bcrypt.getRounds(hash) : null;

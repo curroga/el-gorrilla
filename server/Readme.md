@@ -28,7 +28,7 @@
     Si ya tenías el volumen `mongo-data` del setup anterior (con usuario `root`), los datos se conservan; la réplica arranca sin autenticación.
 
 3.  **Ejecutar en Modo Desarrollo:**
-    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` no vacío.
+    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` aleatorio de al menos 32 bytes en UTF-8.
     ```bash
     npm run dev
     ```
