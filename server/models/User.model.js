@@ -28,7 +28,13 @@ const userSchema = new Schema(
     favoritos: [{
       type: mongoose.Schema.Types.ObjectId,
       ref: "Calles"
-    }]
+    }],
+    // uso interno: cada alta de coche lo incrementa dentro de su transacción para que
+    // dos altas del mismo usuario choquen (máximo de coches). No se envía al cliente.
+    carsVersion: {
+      type: Number,
+      select: false
+    }
   },
   {
     // añade createdAt y updatedAt

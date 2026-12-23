@@ -1,5 +1,6 @@
 // Shared helpers. The app is CommonJS, so it is loaded with Node's require to
 // share one mongoose instance with the models used here.
+import { Agent } from "node:http";
 import { createRequire } from "node:module";
 import request from "supertest";
 
@@ -14,6 +15,9 @@ export const Cars = require("../models/Cars.models");
 export const Eventos = require("../models/Eventos.model");
 
 export const api = () => request(app);
+
+/** HTTP agent whose requests come from another loopback IP (127.0.x.x), for the per-IP limits. */
+export const fromIp = (localAddress) => new Agent({ localAddress });
 
 export const VALID_PASSWORD = "Password1";
 

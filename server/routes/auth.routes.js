@@ -4,6 +4,15 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
 const { limitLogin, rejectInvalidCredentials } = require("../middlewares/loginThrottle.js");
+const { crearLimitador } = require("../middlewares/limitador.js");
+
+// registros por IP (req.ip) y hora: cuentan los que pasan las validaciones de formato
+const registrosPorIp = crearLimitador({ max: 10, ventanaMs: 60 * 60_000 });
+
+// longitudes máximas al registrarse; bcrypt solo usa los primeros 72 bytes de la contraseña
+const MAX_USERNAME = 30
+const MAX_EMAIL = 254
+const MAX_PASSWORD_BYTES = 72
 
 //POST "/api/auth/signup" => registrar a un usuario
 router.post("/signup", async (req, res, next) => {
@@ -18,6 +27,24 @@ router.post("/signup", async (req, res, next) => {
   // solo se aceptan textos: un objeto como {"$gt": ""} llegaría a la consulta como filtro
   if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
     res.status(400).json({ errorMessage: "Formato de datos no válido" })
+    return;
+  }
+  // el modelo guarda el username sin espacios en los extremos
+  const usernameGuardado = username.trim()
+  if (usernameGuardado === "") {
+    res.status(400).json({ errorMessage: "El nombre de usuario es obligatorio" })
+    return;
+  }
+  if (usernameGuardado.length > MAX_USERNAME) {
+    res.status(400).json({ errorMessage: `El nombre de usuario no puede superar los ${MAX_USERNAME} caracteres` })
+    return;
+  }
+  if (email.length > MAX_EMAIL) {
+    res.status(400).json({ errorMessage: `El email no puede superar los ${MAX_EMAIL} caracteres` })
+    return;
+  }
+  if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+    res.status(400).json({ errorMessage: `La contraseña es demasiado larga: máximo ${MAX_PASSWORD_BYTES} caracteres (las tildes, la ñ y los emojis ocupan más de uno)` })
     return;
   }
   // validar la fuerza de la contraseña
@@ -35,7 +62,14 @@ router.post("/signup", async (req, res, next) => {
     return;
   }
 
-  
+  // se cuenta antes de la consulta y de bcrypt: ni a la vez se superan los intentos
+  const intento = registrosPorIp.reservar(req.ip)
+  if (!intento) {
+    res.status(429).json({ errorMessage: "Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde." })
+    return;
+  }
+  intento.contar()
+
   try {
     // validar que el usuario sea unico, no este registrado en la db
     const foundUser = await User.findOne({ $or: [{ username }, { email }] });

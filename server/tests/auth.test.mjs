@@ -1,7 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { api, connected, loginAs, User, VALID_PASSWORD } from "./helpers.mjs";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { api, connected, fromIp, loginAs, User, VALID_PASSWORD } from "./helpers.mjs";
 
 beforeAll(connected);
+
+// signup accepts 10 attempts per IP and hour: each test uses its own IP
+let testNumber = 0;
+let agent;
+beforeEach(() => { agent = fromIp(`127.0.1.${++testNumber}`); });
 
 // In a signup race every response body is checked: the winner's and each conflict's.
 const expectRaceBodies = (responses) => {
@@ -10,7 +15,7 @@ const expectRaceBodies = (responses) => {
   }
 };
 
-const signup = (body) => api().post("/api/auth/signup").send(body);
+const signup = (body) => api().post("/api/auth/signup").agent(agent).send(body);
 const validUser = {
   username: "maria",
   email: "maria@test.com",
@@ -256,7 +261,7 @@ describe("username is required and unique (S7)", () => {
 // Regression probes from the independent verification of T3.
 describe("signup races (S7)", () => {
   const signup = (username, email) =>
-    api().post("/api/auth/signup").send({ username, email, password: VALID_PASSWORD });
+    api().post("/api/auth/signup").agent(agent).send({ username, email, password: VALID_PASSWORD });
 
   it("parallel signups with the same email (any case) store one user, the rest 409", async () => {
     const res = await Promise.all([0, 1, 2, 3, 4].map((i) => signup(`em${i}`, i % 2 ? "Same@a.com" : "same@a.com")));

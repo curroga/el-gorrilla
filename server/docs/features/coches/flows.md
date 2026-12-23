@@ -28,15 +28,17 @@ sequenceDiagram
     else el usuario ya tiene una matrícula equivalente (también si es antigua)
         R-->>U: 409 {errorMessage: "Ya tienes un coche con esa matrícula."}
     else
-        R->>M: Cars.create({..., owner: payload._id, matriculaNormalizada: true})
-        alt falta modelo o matricula, o tipo equivocado
+        R->>M: validate({..., owner: payload._id, matriculaNormalizada: true})
+        alt falta modelo o matricula, texto demasiado largo o tipo equivocado
             M->>E: ValidationError
             E-->>U: 400 {errorMessage} y no se guarda nada
+        else el usuario ya tiene 10 coches (transacción: $inc carsVersion, contar)
+            R-->>U: 409 {errorMessage: "Ya tienes 10 coches, el máximo por usuario. Borra uno para añadir otro."}
         else alta simultánea con la misma matrícula
             DB-->>R: E11000 (índice único owner + matricula)
             R-->>U: 409 {errorMessage: "Ya tienes un coche con esa matrícula."}
         else
-            M->>DB: insert
+            M->>DB: insert y commit
             R-->>U: 201 "Coche creado en la BD"
         end
     end

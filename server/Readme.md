@@ -53,7 +53,7 @@ A continuación se detallan los endpoints disponibles.
 
 | Método | Ruta      | Descripción                            | Requiere Autenticación |
 | :----- | :-------- | :------------------------------------- | :--------------------- |
-| `POST` | `/signup` | Registra un nuevo usuario (409 si el username o el email ya existen). | No                     |
+| `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 intentos por IP y hora). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
 | `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
@@ -82,7 +82,7 @@ En `GET /`, `GET /:calleId` y `GET /favoritos`, cada usuario recibe sus propios 
 | Método   | Ruta      | Descripción                         | Requiere Autenticación |
 | :------- | :-------- | :---------------------------------- | :--------------------- |
 | `GET`    | `/`       | Obtiene todos los coches del usuario. | **Sí**                 |
-| `POST`   | `/`       | Crea un nuevo coche para el usuario (400 si los datos no son válidos, 409 si ya tiene un coche con esa matrícula). | **Sí**                 |
+| `POST`   | `/`       | Crea un nuevo coche para el usuario (400 si los datos no son válidos, 409 si ya tiene un coche con esa matrícula o ya tiene 10 coches). | **Sí**                 |
 | `GET`    | `/:carId` | Obtiene los detalles de un coche.   | **Sí**                 |
 | `PATCH`  | `/:carId` | Actualiza un coche (400 si los datos no son válidos, 409 si ya tiene otro coche con esa matrícula). | **Sí**                 |
 | `DELETE` | `/:carId` | Elimina un coche.                   | **Sí**                 |
@@ -98,6 +98,7 @@ Si la calle o el coche no existen (o el coche no es del usuario), las rutas resp
 -   `password`: `String`, requerido (se guarda el hash de bcrypt).
 -   `role`: `String`, enum (`user`, `admin`), por defecto `user`. El registro siempre crea usuarios `user`.
 -   `favoritos`: `[ObjectId]`, referencia al modelo `Calles`.
+-   `carsVersion`: `Number`, de uso interno (máximo de coches por usuario); nunca se envía al cliente.
 -   `timestamps`: `true`.
 
 ### Calles
@@ -129,9 +130,9 @@ Avisos de los vecinos, inmutables ([ADR 0004](docs/adr/0004-avisos-como-eventos.
 
 ### Cars
 
--   `modelo`: `String`, requerido.
+-   `modelo`: `String`, requerido, máximo 50 caracteres.
 -   `matricula`: `String`, requerida. Se guarda en mayúsculas sin espacios ni guiones; de 4 a 10 letras y números, con al menos un número; un usuario no repite matrícula.
--   `color`: `String`.
+-   `color`: `String`, máximo 30 caracteres.
 -   `owner`: `ObjectId`, referencia al modelo `User` (el usuario que lo crea).
 -   `parkVersion`: `Number`, de uso interno (bloqueo de las transacciones al aparcar); nunca se envía al cliente.
 -   `timestamps`: `true`.
@@ -146,6 +147,8 @@ Al crear o editar una calle o un coche (`POST`/`PATCH` de `/api/calle` y `/api/c
 | Calle sin `numAparcamientos` (o `null`)               | `El número de aparcamientos es obligatorio`                                |
 | `numAparcamientos` negativo, decimal o no numérico    | `El número de aparcamientos debe ser un número entero mayor o igual que 0` |
 | Coche sin `modelo` (o vacío)                          | `El modelo es obligatorio`                                                 |
+| `modelo` de más de 50 caracteres                      | `El modelo no puede superar los 50 caracteres`                             |
+| `color` de más de 30 caracteres                       | `El color no puede superar los 30 caracteres`                              |
 | Coche sin `matricula` (o vacía)                       | `La matrícula es obligatoria`                                              |
 | `matricula` sin el formato (tras normalizar)          | `La matrícula debe tener de 4 a 10 letras y números, con al menos un número.` |
 | `ocupadosExternos` negativo, decimal o no numérico    | `ocupadosExternos debe ser un número entero mayor o igual que 0`           |
@@ -158,7 +161,7 @@ Al crear o editar una calle o un coche (`POST`/`PATCH` de `/api/calle` y `/api/c
 
 Si fallan varios campos a la vez, los mensajes van juntos separados por `. `.
 
-Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": "Ya tienes un coche con esa matrícula." }` y no guarda nada.
+Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": "Ya tienes un coche con esa matrícula." }` y no guarda nada. Cada usuario puede tener 10 coches: al crear otro responde `409` con `{ "errorMessage": "Ya tienes 10 coches, el máximo por usuario. Borra uno para añadir otro." }`; quien ya tenía más los conserva.
 
 ### Respuesta del mapa público (`GET /api/calle/publico`)
 
@@ -176,7 +179,7 @@ Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": 
 
 `disponibilidad` es una de `{nivel:"1", tipo:"hueco_avisado", minutos}`, `{nivel:"1b", tipo:"huecos_vistos", valor, minutos}`, `{nivel:"2", tipo:"historico", categoria, llegadas}` o `{nivel:"3", tipo:"sin_datos"}`; `historico` es `{categoria, llegadas}` o `null`. Reglas y límites por usuario: [disponibilidad.md](docs/features/calles/disponibilidad.md). Qué datos son públicos: [clasificación de datos](docs/security/data-classification.md).
 
-En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez.
+En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 intentos por IP y hora; después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
 
 ## Middlewares
 

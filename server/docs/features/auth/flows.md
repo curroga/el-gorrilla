@@ -28,8 +28,10 @@ sequenceDiagram
         R-->>V: 400 "Debe llenar todos los campos"
     else algún campo no es texto
         R-->>V: 400 "Formato de datos no válido"
-    else contraseña débil o email mal formado
+    else contraseña débil, email mal formado o longitud máxima superada
         R-->>V: 400 mensaje de la validación
+    else 10 intentos de esta IP en la última hora
+        R-->>V: 429 "Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde."
     else datos válidos
         R->>DB: findOne($or username / email)
         alt ya existe
