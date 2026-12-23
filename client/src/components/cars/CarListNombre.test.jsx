@@ -167,6 +167,25 @@ describe('CarListNombre', () => {
     expect(screen.getByRole('button', { name: /Retirar/ })).toBeEnabled()
   })
 
+  it.each([
+    ['Aparcar', updateCochesEnCallesService, []],
+    ['Retirar', deleteCochesEnCallesService, [mockCars[0]]],
+  ])('at the movement limit, %s shows the server message and stays on the page', async (accion, servicio, cochesAparcados) => {
+    const errorMessage = 'Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos.'
+    getAllCarsService.mockResolvedValue({ data: [mockCars[0]] })
+    servicio.mockRejectedValueOnce({ response: { status: 429, data: { errorMessage } } }).mockResolvedValueOnce({})
+    render(<CarListNombre {...defaultProps} cochesAparcados={cochesAparcados} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(accion) }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(defaultProps.actualizar).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(accion) }))
+    await waitFor(() => expect(defaultProps.actualizar).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('calls actualizar callback after parking a car', async () => {
     getAllCarsService.mockResolvedValue({ data: mockCars })
     updateCochesEnCallesService.mockResolvedValue({ data: {} })

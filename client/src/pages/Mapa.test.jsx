@@ -418,6 +418,16 @@ it('Retirar desde la lista privada conserva la URL sin el parámetro del mapa', 
   expect(deletePrivado).toHaveBeenCalledExactlyOnceWith(parkUrl)
 })
 
+it('al superar el límite de movimientos, «Me voy» muestra el mensaje del servidor', async () => {
+  const errorMessage = 'Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos.'
+  datosPropios([coche], [{ _id: 'feria', coches: [coche._id] }])
+  publico.mockResolvedValue({ data: [sinSenal] })
+  deletePrivado.mockRejectedValueOnce({ response: { status: 429, data: { errorMessage } } })
+  montar(true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Me voy' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage)
+})
+
 it('S9: salir requiere coincidencia de id, conserva el aviso si DELETE falla y refresca al liberar', async () => {
   datosPropios([coche, { _id: 'no-aparcado', aparcadoDesde: new Date(0).toISOString() }], [
     { _id: 'feria', coches: [coche._id] }

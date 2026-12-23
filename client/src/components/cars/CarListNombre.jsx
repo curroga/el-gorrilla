@@ -16,6 +16,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
   const [list, setList] = useState([])
   const [isFetching, setIsFetching] = useState(true)
   const [loadingCarId, setLoadingCarId] = useState(null)
+  const [limite, setLimite] = useState('')
 
   useEffect(() => {
     getData()
@@ -37,14 +38,24 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
     return cochesAparcados.some(coche => coche._id === carId)
   }
 
+  // demasiados movimientos seguidos: se explica aquí; cualquier otro error lleva a /error
+  const mostrarError = (error) => {
+    if (error.response?.status === 429 && error.response.data?.errorMessage) {
+      setLimite(error.response.data.errorMessage)
+      return
+    }
+    console.log(error)
+    navigate("/error")
+  }
+
   const handleAparcar = async (cocheId) => {
     setLoadingCarId(cocheId)
+    setLimite('')
     try {
       await updateCochesEnCallesService(calleId, cocheId)
       actualizar()
     } catch (error) {
-      console.log(error)
-      navigate("/error")
+      mostrarError(error)
     } finally {
       setLoadingCarId(null)
     }
@@ -52,12 +63,12 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
 
   const handleQuitar = async (cocheId) => {
     setLoadingCarId(cocheId)
+    setLimite('')
     try {
       await deleteCochesEnCallesService(calleId, cocheId)
       actualizarTrasRetirada()
     } catch (error) {
-      console.log(error)
-      navigate("/error")
+      mostrarError(error)
     } finally {
       setLoadingCarId(null)
     }
@@ -82,6 +93,8 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
         <h3>🚗 Mis Vehículos</h3>
         <span className="count-badge">{list.length}</span>
       </div>
+
+      {limite && <p className="calles-aviso" role="alert">{limite}</p>}
 
       {list.length === 0 ? (
         <div className="empty-cars-message">
