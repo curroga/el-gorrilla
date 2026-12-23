@@ -161,6 +161,21 @@ describe("POST /api/auth/login", () => {
     expect(res.body).toEqual({ errorMessage: "Debe llenar todos los campos" });
   });
 
+  // Cuentas ficticias creadas con bcryptjs 3.0.3 antes de cambiar de biblioteca.
+  it.each([
+    "$2b$10$zZCRKw7uxhGwoZf2ovoljO/OvZtm.IFCj6cfX2EAM8eIX35ZyLyM6",
+    "$2b$12$r7lhvbJ5JbW9Y8w12f1kv.3HfBAQfw0hTRtI2lGqwMtpa.PLCj.x.",
+  ])("mantiene el acceso de una cuenta anterior a bcrypt nativo (caso %#)", async (hash) => {
+    await User.create({ ...validUser, password: hash });
+    const login = (password) => api().post("/api/auth/login").agent(agent).send({ username: validUser.username, password });
+    const incorrecta = await login("OtraClave123");
+    expect(incorrecta.status).toBe(401);
+    expect(incorrecta.body).toEqual({ errorMessage: "Credenciales no validas" });
+    const correcta = await login("PruebaFicticia-ñ2026");
+    expect(correcta.status).toBe(200);
+    expect(correcta.body).toEqual({ authToken: expect.any(String) });
+  });
+
   it.each([12, 10, 4])("rechaza las credenciales con el mismo trabajo bcrypt para un hash real de coste %i", async (coste) => {
     const hash = await bcrypt.hash(VALID_PASSWORD, coste);
     await User.create({ ...validUser, password: hash });

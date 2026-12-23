@@ -21,7 +21,7 @@ sequenceDiagram
     autonumber
     actor V as Visitante
     participant R as auth.routes.js signup
-    participant B as bcryptjs
+    participant B as bcrypt
     participant DB as MongoDB users
     V->>R: POST /api/auth/signup {username, email, password}
     alt falta un campo

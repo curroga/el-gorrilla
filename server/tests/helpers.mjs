@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 
 export const app = require("../app");
 export const mongoose = require("mongoose");
-export const bcrypt = require("bcryptjs");
+export const bcrypt = require("bcrypt");
 export const User = require("../models/User.model");
 export const Calles = require("../models/Calles.model");
 export const Cars = require("../models/Cars.models");
