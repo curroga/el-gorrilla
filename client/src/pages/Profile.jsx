@@ -46,13 +46,13 @@ function Profile() {
         </button>
         <button type="button" className="boton boton-secundario" aria-pressed={activeTab === 'vehiculos'}
           onClick={() => setActiveTab('vehiculos')}>
-          <IconoCoche tamano={20} /> Mis Vehículos ({stats.coches})
+          <IconoCoche tamano={20} /> Mis coches ({stats.coches})
         </button>
       </div>
 
       <section hidden={activeTab !== 'favoritos'}>
         <h2>Calles favoritas</h2>
-        <p>Tus zonas de aparcamiento guardadas en Sevilla</p>
+        <p>Las calles que tienes guardadas</p>
         <ListaFavoritos />
       </section>
 
