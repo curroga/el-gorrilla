@@ -73,6 +73,22 @@
   cursor: progress;
 }
 
+/* Acciones que no se pueden deshacer */
+.boton-peligro {
+  background: var(--estado-completo);
+  color: var(--color-accion-texto);
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: var(--color-texto);
+  color: var(--color-fondo);
+}
+
+.boton-peligro:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 .boton-secundario {
   background: var(--color-superficie);
   color: var(--color-texto);

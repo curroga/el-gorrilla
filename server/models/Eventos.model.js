@@ -61,6 +61,8 @@ const eventoSchema = new mongoose.Schema({
 
 // la disponibilidad lee los eventos recientes de una calle
 eventoSchema.index({ calle: 1, fecha: -1 })
+// borrar una cuenta borra todos sus eventos
+eventoSchema.index({ usuario: 1 })
 
 const Eventos = mongoose.model("Eventos", eventoSchema)
 

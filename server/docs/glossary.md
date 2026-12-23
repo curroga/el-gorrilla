@@ -51,7 +51,7 @@ Términos del dominio de El Gorrilla y su significado exacto en el código. El r
 | Admin (`admin`) | Usuario con `role: "admin"`. Gestiona calles y puede liberar coches ajenos. | — | `middlewares/auth.middlewares.js:isAdmin` |
 | `username` | Nombre de usuario único con el que se inicia sesión. | `email`, que también es único pero no sirve para el login. | `models/User.model.js:userSchema.username` |
 | Token (`authToken`) | JWT firmado con `TOKEN_SECRET` que devuelve el login y que el cliente envía como `Authorization: Bearer <token>`. | Cookie de sesión: no se usan cookies. | `routes/auth.routes.js` (`POST /login`), `middlewares/auth.middlewares.js:isAuthenticated`, [ADR 0003](adr/0003-jwt-en-localstorage-con-cabecera-bearer.md) |
-| Payload | Datos del usuario dentro del token (`_id`, `username`, `email`, `role`); el servidor los deja en `req.payload`. | — | `routes/auth.routes.js` (`POST /login`), `middlewares/auth.middlewares.js:isAuthenticated` (`requestProperty: "payload"`) |
+| Payload | Datos del usuario dentro del token (`_id`, `username`, `email`, `role`) y la versión de su sesión; el servidor deja los primeros en `req.payload`. | — | `routes/auth.routes.js` (`POST /login`), `middlewares/auth.middlewares.js:isAuthenticated` (`requestProperty: "payload"`) |
 | Usuario duplicado | Dos usuarios con el mismo `username` o `email` en una base de datos antigua; impiden crear el índice único y arrancar el servidor. | — | `db/index.js` (error `11000`), [runbook](operations/runbooks/usuarios-duplicados.md) |
 
 ## Infraestructura
@@ -60,4 +60,4 @@ Términos del dominio de El Gorrilla y su significado exacto en el código. El r
 |---|---|---|---|
 | Réplica (*replica set*) | Despliegue de MongoDB que permite transacciones. En local, una réplica de un solo nodo llamada `rs0`. | Copia de seguridad. | `docker-compose.yml` (`--replSet rs0`), `db/uri.js` |
 | Conflicto de escritura (reintento) | Choque entre dos transacciones que escriben el mismo documento, por ejemplo dos aparcamientos del mismo coche que incrementan `parkVersion`. MongoDB rechaza una de ellas con `TransientTransactionError` y el driver la repite desde el principio (ver [flujos de aparcamiento](features/aparcamiento/flows.md)). | — | `routes/calle.routes.js` (`mongoose.connection.transaction`), `node_modules/mongodb/lib/sessions.js:ClientSession.withTransaction` |
-| Transacción | Grupo de escrituras en MongoDB que se aplica entero o no se aplica. Se usa al aparcar, mover y borrar un coche (ver [ADR 0001](adr/0001-replica-set-y-transacciones.md)). | — | `routes/calle.routes.js`, `routes/cars.routes.js` (`mongoose.connection.transaction`) |
+| Transacción | Grupo de escrituras en MongoDB que se aplica entero o no se aplica. Se usa al aparcar, mover y borrar un coche o una cuenta (ver [ADR 0001](adr/0001-replica-set-y-transacciones.md)). | — | `routes/calle.routes.js`, `routes/cars.routes.js` (`mongoose.connection.transaction`) |

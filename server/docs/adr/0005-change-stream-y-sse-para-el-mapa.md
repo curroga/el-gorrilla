@@ -26,7 +26,7 @@ status: current
 
 ## Decision
 
-1. **Un change stream compartido por proceso** sobre la base de la API: `eventos` (insert) y `calles` (insert, update, replace, delete), con un `$match` y un `$project` que solo conserva `_id` (token de reanudación) y `operationType`. Se abre con el primer suscriptor y se cierra con el último; importar la app no abre nada.
+1. **Un change stream compartido por proceso** sobre la base de la API: `eventos` (insert y, al borrar una cuenta, delete) y `calles` (insert, update, replace, delete), con un `$match` y un `$project` que solo conserva `_id` (token de reanudación) y `operationType`. Se abre con el primer suscriptor y se cierra con el último; importar la app no abre nada.
 2. **Server-Sent Events** en `GET /api/calle/publico/cambios`: un aviso sin datos (`event: cambio`, `data: {}`) y el cliente vuelve a pedir `GET /api/calle/publico`. Así el canal no puede filtrar más que el endpoint público.
 3. **Agrupación** de como mucho un aviso por segundo y suscriptor; el último cambio del intervalo se envía al final (no se pierde).
 4. **Errores:** si el stream falla, cada suscriptor recibe un `cambio` y el stream se reabre con espera de 1 s, doblando hasta 30 s, mientras queden suscriptores. Cuando el stream reabierto ya escucha, cada suscriptor recibe otro `cambio` (con la agrupación normal), porque lo escrito durante la espera no llega por el stream nuevo. Un suscriptor que llega con una reapertura pendiente no abre el stream antes: espera a esa reapertura y recibe su `cambio`. La cuenta de fallos vuelve a 0 solo cuando el stream reabierto aguanta 30 s sin fallar o entrega un cambio; un stream que falla justo tras cada reapertura sigue con la espera creciente.

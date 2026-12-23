@@ -46,6 +46,10 @@ El cliente no define códigos de error propios: reacciona al estado HTTP y al ca
 | Borrar coche | cualquiera | navega a `/error` | no | `src/components/cars/CarList.jsx:handleDelete` |
 | Calles favoritas en el perfil | fallo de red u otro estado distinto de 401 | «No se han podido cargar tus calles favoritas.» | «Reintentar» | `src/components/calles/ListaFavoritos.jsx` |
 | Carga de cualquiera de estas tres listas | 401 de la sesión vigente | cierra sesión y abre «Entrar», conservando el destino | iniciando sesión | `src/hooks/useCargaLista.js`, `src/components/IsPrivate.jsx` |
+| Cambiar contraseña | las nuevas no coinciden | «Las contraseñas nuevas no coinciden.», sin llamar a la API | sí | `src/components/profile/TuCuenta.jsx:CambiarContrasena` |
+| Cambiar contraseña / borrar cuenta | 400, 403, 409 o 429 | `errorMessage` del servidor en el formulario; la sesión sigue | sí | `src/components/profile/TuCuenta.jsx` |
+| Cambiar contraseña / borrar cuenta | 401 | cierra sesión y abre «Entrar» | iniciando sesión | `src/components/profile/TuCuenta.jsx:useEnvio` |
+| Cambiar contraseña / borrar cuenta | otro estado o error de red | «No hemos podido confirmar el cambio. Inténtalo de nuevo.» / «No hemos podido confirmar el borrado. Inténtalo de nuevo.» El error no se escribe en la consola porque contiene la contraseña | sí | `src/components/profile/TuCuenta.jsx` |
 | Contadores del perfil | cualquiera | contadores a 0 (solo `console.log`) | recargando | `src/pages/Profile.jsx:fetchStats` |
 
 Todos los 404 de la API llegan como `{ errorMessage }` (issue #26). La pregunta «¿Fuiste?» del mapa muestra ese `errorMessage` (p. ej. «Calle no encontrada») o «No se ha podido enviar la respuesta.» (`src/components/mapa-publico/PreguntaVecinal.jsx:responder`).
@@ -54,6 +58,6 @@ Todos los 404 de la API llegan como `{ errorMessage }` (issue #26). La pregunta 
 
 ## Hallazgos
 
-- El tratamiento de 401 anterior solo se aplica a la carga de las tres listas. El interceptor de `config.service.js` añade la cabecera y no cambia cómo se tratan los fallos en otras acciones. Si el token cambió antes de recibir el 401, la sesión nueva se conserva y la lista permite «Reintentar».
+- El tratamiento de 401 anterior solo se aplica a la carga de las tres listas y a los formularios de «Tu cuenta». El interceptor de `config.service.js` añade la cabecera y no cambia cómo se tratan los fallos en otras acciones. Si el token cambió antes de recibir el 401, la sesión nueva se conserva y la lista permite «Reintentar».
 - `Signup` trata el 409 (usuario o email repetido) como error genérico y navega a `/error`, aunque el servidor envía un `errorMessage` legible.
 - `/error` muestra «Algo ha salido mal» y las rutas desconocidas, «Página no encontrada». Ambas ofrecen «Volver al mapa» (`/`) y respetan el tema elegido.

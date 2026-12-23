@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const uri = new URL(process.env.MONGODB_URI);
 uri.pathname = "/cambios-demo";
 process.env.MONGODB_URI = uri.href;
-const { app, connected, loginAs, Calles, Eventos, User, api } = await import("./helpers.mjs");
+const { app, connected, loginAs, Calles, Eventos, User, VALID_PASSWORD, api } = await import("./helpers.mjs");
 const cambios = require("../services/cambiosPublicos");
 
 const RETRY = "retry: 5000\n\n";
@@ -175,6 +175,17 @@ describe("S3/S4: aviso de cambios", () => {
     await Calles.deleteOne({ _id: calle._id });
     await esperarA(() => cliente.cambios.length === 4, 5000, "delete");
     expect(cliente.texto).toBe(RETRY + CAMBIO.repeat(4));
+  });
+
+  it("avisa al borrar una cuenta que solo tenía avisos", async () => {
+    const calle = await crearCalle();
+    const { user, auth } = await loginAs();
+    await Eventos.create({ calle, tipo: "hueco_libre", usuario: user._id });
+    const cliente = await suscribirListo();
+    await api().delete("/api/auth/me").set("Authorization", auth).send({ password: VALID_PASSWORD }).expect(200);
+    await esperarA(() => cliente.cambios.length >= 1, 3000, "cambio");
+    const [publica] = (await api().get("/api/calle/publico").expect(200)).body;
+    expect(publica.disponibilidad.nivel).toBe("3");
   });
 
   it("no avisa de cambios en colecciones que el mapa no usa (usuarios)", async () => {

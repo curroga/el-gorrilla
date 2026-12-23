@@ -23,11 +23,22 @@ export function mismoAviso(a, b) {
   return Boolean(a && b) && a.clase === b.clase && Math.abs(a.momento - b.momento) <= 2 * MINUTO
 }
 
+const clavePreguntaHuecos = (usuarioId) => `mapa-pregunta-huecos:${usuarioId}`
+
+// Al borrar la cuenta: es el único dato local con el id del usuario, aparte del token.
+export function olvidarPreguntaHuecos(usuarioId) {
+  try {
+    localStorage.removeItem(clavePreguntaHuecos(usuarioId))
+  } catch {
+    // Sin acceso al almacenamiento tampoco hay nada guardado.
+  }
+}
+
 export function reservarPreguntaHuecos(usuarioId, minutos, recibidaEn, aparcadoEn) {
   if (!usuarioId) return false
   // La API redondea hacia abajo; se usa la edad conocida más el tiempo desde que se recibió.
   if (minutos !== null && minutos * MINUTO + Math.max(0, aparcadoEn - recibidaEn) < 10 * MINUTO) return false
-  const clave = `mapa-pregunta-huecos:${usuarioId}`
+  const clave = clavePreguntaHuecos(usuarioId)
   const dia = new Date(Date.now()).toDateString()
   try {
     if (localStorage.getItem(clave) === dia) return false

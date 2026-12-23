@@ -59,6 +59,7 @@ const PARES_TEXTO = [
   ['--color-texto-secundario', '--color-fondo'],
   ['--color-texto-secundario', '--color-tarjeta'],
   ['--color-accion-texto', '--color-accion'],
+  ['--color-accion-texto', '--estado-completo'],
   ['--color-enlace', '--color-fondo'],
   ['--color-enlace', '--color-tarjeta'],
   ['--color-placeholder', '--color-campo-fondo'],

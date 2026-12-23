@@ -95,6 +95,10 @@ Detalle de cada variable en [config.md](../operations/config.md).
 | `TRUST_PROXY` | `1`: detrás del proxy del hosting, para que los límites por IP usen la IP real del usuario. |
 | `PORT` | Solo si el hosting fija el puerto (Render define `PORT`); si no, `5005` y el hosting debe enviar el tráfico a ese puerto. |
 
+### Cabeceras de seguridad
+
+La API envía las suyas en todas las respuestas ([config.md](../operations/config.md#cabeceras-de-seguridad)); el proxy del hosting debe conservarlas y no guardar en caché `/api/auth` (`Cache-Control: no-store`). El HTTPS y, si se quiere, HSTS del dominio de la API son del proxy. Las cabeceras de la web están en [`netlify.toml`](../../../client/netlify.toml).
+
 ### Chequeo de salud
 
 El hosting debe comprobar `GET /api/salud`: `200` `{"estado":"ok","mongo":"conectado"}` si MongoDB está conectado y `503` `{"estado":"error","mongo":"desconectado"}` si no (`routes/index.routes.js`). El proceso solo empieza a escuchar con la base lista y sale con código 1 si no puede conectarse, así que un contenedor que no conecta con Atlas se reinicia en vez de quedarse sirviendo errores.

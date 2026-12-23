@@ -12,8 +12,30 @@ const ORIGENES = (process.env.ORIGIN || "http://localhost:3000")
   .map((origen) => origen.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
+// La API solo devuelve datos: sus respuestas no pueden cargar nada, ni mostrarse
+// dentro de otra página, ni interpretarse como otro tipo de contenido
+function cabecerasDeSeguridad(req, res, next) {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+  });
+  next();
+}
+
+// tokens y datos de la cuenta: ni el navegador ni un proxy guardan la respuesta
+function sinCache(req, res, next) {
+  res.set("Cache-Control", "no-store");
+  next();
+}
+
 // Middleware configuration
 module.exports = (app) => {
+  app.disable("x-powered-by");
+  // antes que CORS y los lectores de cuerpo: también en preflights y errores
+  app.use(cabecerasDeSeguridad);
+  app.use("/api/auth", sinCache);
+
   // proxies de confianza delante de la API (TRUST_PROXY, por defecto 0): req.ip
   // es la IP real del cliente y la usan los límites por IP
   const saltos = saltosDeProxy();

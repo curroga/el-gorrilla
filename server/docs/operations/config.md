@@ -53,6 +53,19 @@ Configura `TOKEN_SECRET` de forma privada antes de arrancar: dejarla vacía no s
 
 Configuración fija en código (no se cambia por entorno): `morgan("dev")` (`config/index.js`); caducidad del token `3h` (`routes/auth.routes.js`).
 
+## Cabeceras de seguridad
+
+`config/index.js` las pone en todas las respuestas, también en errores, preflights de CORS y el mapa en directo (SSE), y quita `X-Powered-By`. No se configuran por entorno (`tests/cabeceras.test.mjs`).
+
+| Cabecera | Valor | Dónde |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Toda la API |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` | Toda la API: solo devuelve datos |
+| `Referrer-Policy` | `no-referrer` | Toda la API |
+| `Cache-Control` | `no-store` | `/api/auth`: tokens y datos de la cuenta |
+
+Las de la web (CSP del sitio, HSTS…) se definen en [`netlify.toml`](../../../client/netlify.toml).
+
 ## Límite de inicio de sesión (demo)
 
 `POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal. Cada validación en curso reserva un intento: si entre fallos y validaciones se alcanza el límite, las nuevas peticiones reciben `429`. Al terminar se libera la reserva y solo se contabilizan los fallos de credenciales.
@@ -61,9 +74,13 @@ El contador está en memoria, caduca por IP y se pierde al reiniciar, así que s
 
 ## Límite de registros
 
-`POST /api/auth/signup` admite 10 intentos por IP (`req.ip`) y hora; después responde `429`. Cuentan los que pasan las validaciones de formato, se creen o no (`409`); cada uno se cuenta antes de consultar la base de datos y de calcular el hash, así que las peticiones simultáneas no superan el límite. Los rechazados no cuentan ni alargan la espera. Cada intento caduca una hora después de hacerse.
+`POST /api/auth/signup` admite 10 intentos por IP (`req.ip`) y hora; después responde `429`. Solo cuentan los registros creados y los `409`. Cada petición que pasa las validaciones de formato reserva un intento antes de consultar la base de datos y de calcular el hash, así que las peticiones simultáneas no superan el límite; un error inesperado (por ejemplo, la base de datos caída) libera la reserva. Los rechazados no cuentan ni alargan la espera. Cada intento caduca una hora después de contarse.
 
 El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso, se pierde al reiniciar y olvida las IP inactivas. Como en el inicio de sesión, quienes comparten IP comparten el límite y detrás de un proxy hay que fijar `TRUST_PROXY`.
+
+## Límite de contraseñas incorrectas
+
+`PATCH /api/auth/password` y `DELETE /api/auth/me` comparten 10 contraseñas incorrectas por usuario en 15 minutos; después responden `429` sin calcular bcrypt. Cada petición válida reserva un intento antes de comprobar la contraseña, así que las simultáneas no superan el límite; solo cuentan los fallos (un acierto o un error inesperado libera la reserva, y un acierto no borra los fallos anteriores). Usa el mismo contador en memoria (`middlewares/limitador.js`) y es independiente del límite de inicio de sesión.
 
 ## Límite de movimientos al aparcar
 

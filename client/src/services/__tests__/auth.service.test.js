@@ -1,11 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { signupService, loginService, verifyService } from '@/services/auth.service'
+import {
+  signupService,
+  loginService,
+  verifyService,
+  cambiarContrasenaService,
+  borrarCuentaService
+} from '@/services/auth.service'
 import service from '@/services/config.service'
 
 vi.mock('@/services/config.service', () => ({
   default: {
     post: vi.fn(),
-    get: vi.fn()
+    get: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn()
   }
 }))
 
@@ -118,5 +126,18 @@ describe('auth.service', () => {
 
       await expect(verifyService()).rejects.toThrow('No token provided')
     })
+  })
+
+  it('cambiarContrasenaService should call PATCH /auth/password with both passwords', async () => {
+    const datos = { passwordActual: 'Actual-123', passwordNueva: 'Nueva-4567' }
+    service.patch.mockResolvedValue({ data: { authToken: 'token-nuevo' } })
+    await expect(cambiarContrasenaService(datos)).resolves.toEqual({ data: { authToken: 'token-nuevo' } })
+    expect(service.patch).toHaveBeenCalledExactlyOnceWith('/auth/password', datos)
+  })
+
+  it('borrarCuentaService should call DELETE /auth/me with the password in the body', async () => {
+    service.delete.mockResolvedValue({ data: { message: 'Cuenta borrada' } })
+    await expect(borrarCuentaService('Actual-123')).resolves.toEqual({ data: { message: 'Cuenta borrada' } })
+    expect(service.delete).toHaveBeenCalledExactlyOnceWith('/auth/me', { data: { password: 'Actual-123' } })
   })
 })

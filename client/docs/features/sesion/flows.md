@@ -12,6 +12,7 @@ sources:
   - src/services/auth.service.js
   - src/services/config.service.js
   - src/hooks/useCargaLista.js
+  - src/components/profile/TuCuenta.jsx
 status: current
 ---
 
@@ -84,5 +85,16 @@ Código: `src/components/Login.jsx:handleLogin` y `src/pages/Signup.jsx:handleSi
 ## Salir
 
 «Salir» en el menú usa `cerrarSesion` (`src/context/auth.context.js`) para borrar `authToken` y llamar a `authenticaUser()` sin token. `AppShell` cierra el menú y navega a `/`. No se llama a un endpoint de revocación: el token sigue siendo válido en el servidor hasta que caduque.
+
+## Cambiar la contraseña y borrar la cuenta
+
+Los dos formularios están en [Perfil › Tu cuenta](../perfil/README.md#tu-cuenta).
+
+- **Contraseña cambiada:** se guarda el `authToken` nuevo sin volver a validar la sesión, porque la cuenta es la misma y validar desmontaría la página. El token anterior deja de valer.
+- **Cuenta borrada:** se borran los datos locales del usuario, se usa `cerrarSesion` y se sustituye la ruta por `/`.
+- **Respuesta tardía:** si `authToken` ya no es el que se envió (otra pestaña ha salido o ha entrado con otra cuenta), no se toca la sesión nueva.
+- **401:** cierra la sesión y pide entrar. Una contraseña actual incorrecta llega como 403 y no cierra nada.
+
+## Sesión caducada en las listas
 
 Al cargar las listas privadas de calles, coches o calles favoritas, un 401 cierra la sesión del mismo modo si el token no ha cambiado desde que empezó la petición. `IsPrivate` abre `/login` y permite volver a la ruta anterior tras entrar. Si el token ha cambiado antes de la respuesta, el 401 no cierra la sesión nueva: aparece el error de carga con «Reintentar».
