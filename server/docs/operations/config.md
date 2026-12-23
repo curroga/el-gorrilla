@@ -53,6 +53,19 @@ Configura `TOKEN_SECRET` de forma privada antes de arrancar: dejarla vacía no s
 
 Configuración fija en código (no se cambia por entorno): `morgan("dev")` (`config/index.js`); caducidad del token `3h` (`routes/auth.routes.js`).
 
+## Cabeceras de seguridad
+
+`config/index.js` las pone en todas las respuestas, también en errores, preflights de CORS y el mapa en directo (SSE), y quita `X-Powered-By`. No se configuran por entorno (`tests/cabeceras.test.mjs`).
+
+| Cabecera | Valor | Dónde |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Toda la API |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` | Toda la API: solo devuelve datos |
+| `Referrer-Policy` | `no-referrer` | Toda la API |
+| `Cache-Control` | `no-store` | `/api/auth`: tokens y datos de la cuenta |
+
+Las de la web (CSP del sitio, HSTS…) se definen en [`netlify.toml`](../../../client/netlify.toml).
+
 ## Límite de inicio de sesión (demo)
 
 `POST /api/auth/login` permite 10 fallos de credenciales por IP en una ventana de 15 minutos desde el primero. Después responde `429` hasta que termina la ventana; ni un inicio de sesión correcto ni un `429` incrementan el contador o renuevan la ventana. Quienes compartan una red con la misma IP visible también comparten el límite temporal. Cada validación en curso reserva un intento: si entre fallos y validaciones se alcanza el límite, las nuevas peticiones reciben `429`. Al terminar se libera la reserva y solo se contabilizan los fallos de credenciales.
