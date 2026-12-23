@@ -1,11 +1,8 @@
 name: Client CI
 
 on:
+  # Required checks must run even on PRs that only change other paths.
   pull_request:
-    paths:
-      - ".nvmrc"
-      - "client/**"
-      - ".github/workflows/client.yml"
   push:
     branches: [master]
     paths:
