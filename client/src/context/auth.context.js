@@ -1,6 +1,6 @@
 import { createContext, useState, useEffect } from "react"
 import { verifyService } from "../services/auth.service"
-import { ClimbingBoxLoader } from "react-spinners"
+import { Logo } from "../components/iconos"
 
 const AuthContext = createContext()
 
@@ -55,8 +55,9 @@ function AuthWrapper(props){
   if (isFetching === true){ // clausula de guardia
     return(
        <div className="App">  {/*le doy className para que me mantenga todo los estilos en mi aplicacion*/}
-        <div className="spinner">
-          <ClimbingBoxLoader size={25} color={"#36d7b7"} />
+        <div className="sesion-cargando">
+          <Logo tamano={48} />
+          <p role="status">Comprobando tu sesión…</p>
         </div>
       </div>
     )

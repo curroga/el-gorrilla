@@ -127,14 +127,19 @@ export const IconoCerrar = (p) => (
   </Icono>
 )
 
-// Marca: cuadrado con la «P»; colores desde los tokens (ver .logo-* en styles/shell.css).
+// Marca: la gorra del gorrilla; colores desde los tokens (ver .logo-* en styles/shell.css).
+// Los iconos de public/ (favicon e iconos de la app instalada) salen de estos mismos trazos.
 export function Logo({ tamano = 28 }) {
   return (
     <svg className="logo" width={tamano} height={tamano} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect className="logo-fondo" width="32" height="32" rx="8" />
       <path
         className="logo-letra"
-        d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z"
+        d="M4.500 19.200C4.500 12.200 8.600 8 14 8S23 12 23 18.400C17 17.500 10.500 17.700 4.500 19.200Z"
+      />
+      <path
+        className="logo-letra"
+        d="M4.500 21.300C12 19.300 19.500 19.300 25 20.700C27.600 21.400 29 22.800 29 24.300C29 25.200 28.200 25.500 27.300 25.200C20.500 22.900 12 22.700 6 23.800C5 24 4.500 23.300 4.500 22.300Z"
       />
     </svg>
   )

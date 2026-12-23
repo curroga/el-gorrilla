@@ -36,6 +36,18 @@ it('sin token muestra el contenido de invitado sin verificar', async () => {
   expect(verifyService).not.toHaveBeenCalled()
 })
 
+it('mientras comprueba la sesión lo dice con un texto de estado y no enseña el contenido', async () => {
+  localStorage.setItem('authToken', 'token-de-prueba')
+  const verificacion = Promise.withResolvers()
+  verifyService.mockReturnValue(verificacion.promise)
+  montar()
+  expect(screen.getByRole('status')).toHaveTextContent('Comprobando tu sesión…')
+  expect(screen.queryByText('Sin sesión')).not.toBeInTheDocument()
+  verificacion.resolve({ data: { username: 'vecino-prueba', role: 'user' } })
+  expect(await screen.findByText('vecino-prueba · Vecino')).toBeVisible()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
 it('restaura una sesión válida y al salir limpia usuario y permisos sin verificar otra vez', async () => {
   localStorage.setItem('authToken', 'token-de-prueba')
   verifyService.mockResolvedValueOnce({ data: { username: 'admin-prueba', role: 'admin' } })

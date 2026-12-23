@@ -1,25 +1,15 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
-  "icons": [
-    {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "logo192.png",
-      "type": "image/png",
-      "sizes": "192x192"
-    },
-    {
-      "src": "logo512.png",
-      "type": "image/png",
-      "sizes": "512x512"
-    }
-  ],
-  "start_url": ".",
+  "name": "El Gorrilla",
+  "short_name": "El Gorrilla",
+  "description": "Mira en qué calles es más fácil aparcar, con los avisos de los vecinos.",
+  "lang": "es",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#faf8f5",
+  "background_color": "#faf8f5",
+  "icons": [
+    { "src": "/icono-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icono-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icono-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
 }
