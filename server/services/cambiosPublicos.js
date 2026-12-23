@@ -43,8 +43,9 @@ let fallos = 0;
 // cuenta el periodo sano de un stream reabierto
 let sano = null;
 
-// La API recibe conexiones directas: no se confía en cabeceras reenviadas.
-const ipDe = (req) => req.socket.remoteAddress;
+// IP del cliente según Express: la del socket, salvo que TRUST_PROXY confíe en
+// el X-Forwarded-For del proxy del hosting (config/proxy.js).
+const ipDe = (req) => req.ip;
 
 // espera antes de reabrir tras el fallo número n (1, 2, …)
 const esperaTras = (n) => Math.min(config.esperaInicialMs * 2 ** (n - 1), config.esperaMaximaMs);

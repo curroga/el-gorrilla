@@ -2,8 +2,9 @@ const MAX_FAILURES = 10;
 const WINDOW_MS = 15 * 60_000;
 const failuresByIp = new Map();
 
-// The demo connects directly to Express: forwarded headers are not trusted here.
-const peerIp = (req) => req.socket.remoteAddress;
+// Client IP as resolved by Express: the socket address unless TRUST_PROXY
+// trusts a hosting proxy's X-Forwarded-For (config/proxy.js).
+const peerIp = (req) => req.ip;
 
 function activeWindow(ip, now) {
   const window = failuresByIp.get(ip);

@@ -32,11 +32,18 @@ flowchart LR
 | Directorio publicado | `build` | `netlify.toml:[build].publish`, `vite.config.js:build.outDir` |
 | Versión de Node | `26.15.1` | `netlify.toml:[build.environment].NODE_VERSION` |
 | Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` |
-| `VITE_SERVER_URL` en producción | TBD (owner: curroga) | no está en el repositorio |
+| `VITE_SERVER_URL` en producción | `https://<api>/api` cuando la API esté desplegada (URL TBD, owner: curroga) | variables de build de Netlify, no está en el repositorio |
 
 La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
 
-> Inferred: `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`), así que hay que definirla en el entorno de build de Netlify; si falta, el bundle de producción apunta a `http://localhost:5005/api` (`src/services/config.service.js`).
+`VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`, `src/services/config.service.js`):
+
+- Tiene que incluir `/api` al final: `https://<api>/api`.
+- Se define en las variables de build de Netlify, no en el navegador ni en el servidor.
+- Cambiarla exige un build nuevo (volver a desplegar el sitio); el bundle ya publicado conserva el valor anterior.
+- Hasta entonces, el bundle de producción llama a `http://localhost:5005/api`, que en el navegador de un visitante no existe.
+
+El orden de despliegue (API, verificación con `GET /api/salud` y después la variable en Netlify) está en [despliegue y vuelta atrás del servidor](../../../server/docs/operations/deploy-and-rollback.md).
 
 | Entorno | URL | Dónde corre | Desplegado por | API |
 |---|---|---|---|---|
@@ -61,10 +68,10 @@ La CI no despliega: solo valida. No hay paso de lint ni de cobertura.
 
 ## Hallazgos
 
-- El servidor todavía no está desplegado (decisión S3 de `odd/tasks/architecture-docs.md`), así que un cliente publicado en Netlify no tiene API a la que llamar hasta que exista una URL de producción.
+- El servidor todavía no está desplegado (decisión S3 de `odd/tasks/architecture-docs.md`), así que un cliente publicado en Netlify no tiene API a la que llamar hasta que exista una URL de producción. Ya hay imagen Docker y plan de despliegue de la API; falta elegir el hosting ([deployment del servidor](../../../server/docs/architecture/deployment.md)).
 
 ## Open questions
 
 - ¿Cuál es la URL de producción del sitio en Netlify y qué dispara el despliegue (integración Git de Netlify, deploy manual)? (owner: curroga)
-- ¿Qué valor tiene `VITE_SERVER_URL` en el entorno de build de Netlify? (owner: curroga)
+- ¿Qué URL tendrá la API? `VITE_SERVER_URL` será esa URL con `/api`. (owner: curroga)
 - ¿Hay deploy previews de PR en Netlify? (owner: curroga)

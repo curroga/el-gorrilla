@@ -3,20 +3,25 @@ const express = require("express");
 const logger = require("morgan");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
+const { saltosDeProxy, PROXY_INVALIDO } = require("./proxy");
 
-const FRONTEND_URL = process.env.ORIGIN || "http://localhost:3000";
+// orígenes del cliente separados por comas (producción, vistas previas…);
+// se ignoran los espacios y la barra final
+const ORIGENES = (process.env.ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((origen) => origen.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 // Middleware configuration
 module.exports = (app) => {
-  // el servidor se despliega detrás de un proxy
-  app.set("trust proxy", 1);
+  // proxies de confianza delante de la API (TRUST_PROXY, por defecto 0): req.ip
+  // es la IP real del cliente y la usan los límites por IP
+  const saltos = saltosDeProxy();
+  if (saltos === null) throw new Error(PROXY_INVALIDO);
+  app.set("trust proxy", saltos);
 
   // solo se aceptan peticiones del frontend (ORIGIN)
-  app.use(
-    cors({
-      origin: [FRONTEND_URL]
-    })
-  );
+  app.use(cors({ origin: ORIGENES }));
 
   app.use(logger("dev"));
 

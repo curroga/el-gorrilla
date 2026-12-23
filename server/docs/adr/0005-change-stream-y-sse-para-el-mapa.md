@@ -44,4 +44,4 @@ status: current
 - **Good:** detecta cambios de cualquier proceso que escriba en la base; una sola consulta abierta en MongoDB por proceso, sin coste cuando no hay suscriptores; sin datos privados en el canal.
 - **Bad:** cada suscriptor mantiene una conexión HTTP abierta (límites por IP y totales, latido cada 25 s para proxies). Un aviso puede llegar por cambios que no alteran el mapa (p. ej. aparcar en una calle sin cambiar su nivel): el cliente hace una lectura de más, acotada por la agrupación.
 - **Bad:** con varios procesos de la API, cada uno abre su propio stream y aplica sus propios límites (no compartidos).
-- **Follow-ups:** límites detrás de un proxy (hoy se usa `req.socket.remoteAddress`, igual que `loginThrottle`) cuando la API se despliegue.
+- **Follow-ups:** ~~límites detrás de un proxy~~ resuelto: los límites usan `req.ip` y `TRUST_PROXY` fija los proxies de confianza ([config.md](../operations/config.md)).

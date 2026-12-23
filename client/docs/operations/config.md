@@ -23,7 +23,15 @@ El cliente tiene una sola variable de entorno. La configuración del servidor (`
 
 > Inferred: `VITE_SERVER_URL` no es secreta: Vite inserta las variables `VITE_*` en el bundle que descarga el navegador. No pongas nunca un secreto en una variable `VITE_*`.
 
-Cómo definirla: en un fichero `.env` en la raíz (lo indica `README.md`, y `.gitignore` excluye `.env` y `.env.*.local`) o en el entorno del proceso al lanzar Vite. El valor de producción es TBD (owner: curroga), ver [despliegue](../architecture/deployment.md).
+Cómo definirla: en un fichero `.env` en la raíz (lo indica `README.md`, y `.gitignore` excluye `.env` y `.env.*.local`) o en el entorno del proceso al lanzar Vite.
+
+En producción:
+
+- El valor es la URL de la API **con `/api` al final**: `https://<api>/api`. La URL es TBD (owner: curroga) hasta que se elija el hosting.
+- Vite la inserta en el bundle al construir, así que se define en las variables de build de Netlify y cada cambio exige volver a desplegar el sitio.
+- Mientras no esté definida, el cliente publicado llama a `http://localhost:5005/api` y no tiene API.
+
+Ver [despliegue](../architecture/deployment.md).
 
 ## Estado del navegador
 
@@ -43,4 +51,4 @@ No es configuración, pero afecta al comportamiento: el token de sesión se guar
 ## Open questions
 
 - ~~¿Cuál de los dos puertos por defecto cambia, el del cliente (5000) o el del servidor (5005)?~~ Resuelto: el cliente pasa a `http://localhost:5005/api`, el `PORT` por defecto del servidor (fase 1, pulido S5). Sustituye la decisión anterior de quedarse con el 5000 ([el-gorrilla-server#21](https://github.com/curroga/el-gorrilla-server/issues/21)).
-- Valor de `VITE_SERVER_URL` en producción. (owner: curroga)
+- URL de la API en producción (`VITE_SERVER_URL` será esa URL con `/api`). (owner: curroga)

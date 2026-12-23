@@ -28,7 +28,7 @@
     Si ya tenías el volumen `mongo-data` del setup anterior (con usuario `root`), los datos se conservan; la réplica arranca sin autenticación.
 
 3.  **Ejecutar en Modo Desarrollo:**
-    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). Tanto `npm run dev` como `npm start` requieren `env/.env` y un `TOKEN_SECRET` no vacío.
+    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` no vacío.
     ```bash
     npm run dev
     ```
@@ -37,6 +37,12 @@
 4.  **Ejecutar en Modo Producción:**
     ```bash
     npm start
+    ```
+
+5.  **Imagen Docker:**
+    `Dockerfile` construye una imagen sin secretos para cualquier hosting de contenedores; las variables llegan del entorno y el chequeo de salud es `GET /api/salud` (`200` con MongoDB conectado, `503` si no). La API todavía no está desplegada: plan y variables en [docs/architecture/deployment.md](docs/architecture/deployment.md).
+    ```bash
+    docker build -t el-gorrilla-api .
     ```
 
 ## Endpoints de la API
@@ -216,6 +222,7 @@ Con `--zona utrera`, los seis perfiles descritos abajo se aplican, en orden, a M
 - Estado de la Macarena en `--ahora`: Feria con un hueco avisado hace 4 min (nivel 1), Relator con huecos vistos «varios» hace 6 min (nivel 1b), San Luis «normalmente hay sitio», Parras «difícil» y Castellar «a veces» (nivel 2, histórico) y Bustos Tavera sin datos (nivel 3). Hay 21 coches aparcados (7, 4, 5, 2, 3 y 0), coherentes entre la calle, el coche (`aparcadoDesde`) y su evento `aparcado`.
 - La salida resume por calle el nivel que calcula `services/disponibilidad.js`, el mismo que devolverá `GET /api/calle/publico` si la API arranca a la vez. Con un `--ahora` antiguo, los avisos de 15 min ya habrán caducado en la API.
 - Todos los vecinos usan la contraseña ficticia `Demo1234`, solo para bases de demo locales.
+- `--sin-acceso` crea los mismos datos, pero cada ejecución da a los vecinos una contraseña aleatoria que no se guarda ni se muestra: la segunda línea de la salida dice «Vecinos ficticios sin acceso: su contraseña es aleatoria y no se muestra.». Úsala para una demo publicada en internet, donde nadie debe poder entrar como un vecino ficticio.
 - Igual que `seed:demo`, exige que la base termine en `-demo` y no lee `env/.env`. Si la base ya tiene usuarios, coches, calles o eventos, sale con código 1 sin escribir nada: «La base demo ya tiene datos. Usa una base -demo vacía para no mezclar escenarios.». Unos argumentos inválidos muestran el uso y salen con código 1.
 
 ### Simulador dinámico de aparcamientos
