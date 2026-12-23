@@ -82,7 +82,7 @@ Dos roles (`models/User.model.js:userSchema.role`, enum `user` | `admin`). "Prop
 | Registrarse, iniciar sesión | ✓ | ✓ | ✓ | `routes/auth.routes.js` (sin middleware) |
 | Verificar el token (`GET /api/auth/verify`) | — | ✓ | ✓ | `isAuthenticated` |
 | Ver todas las calles y el detalle de una (con sus coches aparcados) | — | ✓ | ✓ | `routes/calle.routes.js` (`GET /`, `GET /:calleId`): `isAuthenticated` |
-| Crear, editar (incluido `ocupadosExternos`) y borrar calles | — | — | ✓ | `routes/calle.routes.js` (`POST /`, `PATCH /:calleId`, `DELETE /:calleId`): `isAuthenticated`, `isAdmin` |
+| Crear, editar (incluidos `ocupadosExternos` y `trazado`) y borrar calles | — | — | ✓ | `routes/calle.routes.js` (`POST /`, `PATCH /:calleId`, `DELETE /:calleId`): `isAuthenticated`, `isAdmin` |
 | Ver, añadir y quitar sus favoritos | — | ✓ | ✓ | `routes/calle.routes.js` (`/favoritos`): `isAuthenticated`; opera sobre el `_id` del token |
 | Crear coches (con `owner` = usuario del token) | — | ✓ | ✓ | `routes/cars.routes.js` (`POST /`) |
 | Listar, ver, editar y borrar coches propios | — | ✓ | ✓ | `routes/cars.routes.js`: filtro `owner: req.payload._id` o comparación `owner.toString() !== req.payload._id` (404 si es ajeno) |

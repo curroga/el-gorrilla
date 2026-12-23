@@ -63,7 +63,7 @@ A continuación se detallan los endpoints disponibles.
 | :------- | :-------------------------- | :----------------------------------------- | :--------------------- | :--------- |
 | `GET`    | `/`                         | Obtiene todas las calles.                  | **Sí**                 | No         |
 | `POST`   | `/`                         | Crea una nueva calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
-| `GET`    | `/publico`                  | Mapa público, **sin login**: `[{_id, name, positionMarker, disponibilidad, historico}]` por calle ([niveles](docs/features/calles/disponibilidad.md)). Nunca devuelve coches, dueños, usuarios, `ocupadosExternos`, plazas ni favoritos. Ignora la cabecera `Authorization`. | No                     | No         |
+| `GET`    | `/publico`                  | Mapa público, **sin login**: `[{_id, name, positionMarker, disponibilidad, historico, trazado?}]` por calle; `trazado` solo aparece en las calles que lo tienen ([niveles](docs/features/calles/disponibilidad.md)). Nunca devuelve coches, dueños, usuarios, `ocupadosExternos`, plazas ni favoritos. Ignora la cabecera `Authorization`. | No                     | No         |
 | `GET`    | `/publico/cambios`          | Avisos en tiempo real del mapa público, **sin login** (Server-Sent Events): `retry: 5000`, después `event: cambio` con `data: {}` cuando cambian calles o eventos (como mucho uno por segundo) y `: latido` cada 25 s. No envía datos: el cliente vuelve a pedir `/publico`. `429` `{errorMessage: "Demasiadas conexiones de actualización. Inténtalo más tarde."}` con más de 5 conexiones por IP o 500 en total ([detalles](docs/features/calles/disponibilidad.md#avisos-en-tiempo-real-get-apicallepublicocambios)). | No                     | No         |
 | `GET`    | `/:calleId`                 | Obtiene los detalles de una calle.         | **Sí**                 | No         |
 | `PATCH`  | `/:calleId`                 | Actualiza una calle (400 si los datos no son válidos). | **Sí**                 | **Sí**     |
@@ -108,6 +108,7 @@ Si la calle o el coche no existen (o el coche no es del usuario), las rutas resp
 -   `ocupadosExternos`: `Number`, opcional, entero mayor o igual que `0`. Plazas ocupadas por coches que no usan la app; lo ajusta el admin con `PATCH /api/calle/:calleId`.
 -   `coches`: `[ObjectId]`, referencia al modelo `Cars` (coches aparcados en la calle).
 -   `positionMarker`: `[Number]`.
+-   `trazado`: `[[Number]]`, opcional. Línea de la calle en el mapa: lista ordenada de 2 a 100 puntos `[latitud, longitud]`, con latitud entre `-90` y `90` y longitud entre `-180` y `180`, como números JSON (no texto). Lo pone el admin con `POST /api/calle` o `PATCH /api/calle/:calleId`; en `PATCH`, si no se envía no cambia, y `null` o `[]` lo borra. Una calle sin trazado no lleva la clave en ninguna respuesta.
 
 `numOcupados` y `numLibres` no se guardan: se calculan al leer la calle y se envían en sus respuestas JSON.
 
@@ -153,6 +154,7 @@ Al crear o editar una calle o un coche (`POST`/`PATCH` de `/api/calle` y `/api/c
 | `matricula` sin el formato (tras normalizar)          | `La matrícula debe tener de 4 a 10 letras y números, con al menos un número.` |
 | `ocupadosExternos` negativo, decimal o no numérico    | `ocupadosExternos debe ser un número entero mayor o igual que 0`           |
 | `ocupadosExternos` mayor que `numAparcamientos` (valores resultantes) | `Los ocupados por coches de fuera de la app no pueden superar las plazas totales.` |
+| `trazado` que no es una lista de 2 a 100 puntos válidos | `El trazado debe ser una lista de 2 a 100 puntos [latitud, longitud] válidos` |
 | Otro campo con un tipo equivocado (p. ej. un objeto en `color`) | `Formato de datos no válido`                                       |
 | Aviso con otro `tipo` (`POST /api/calle/:calleId/eventos`) | `El tipo de evento debe ser huecos_vistos, habia_sitio o no_habia_sitio` |
 | `huecos_vistos` sin `valor`                           | `Indica cuántos huecos viste: ninguno, pocos o varios`                     |
@@ -172,12 +174,13 @@ Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": 
     "name": "Feria",
     "positionMarker": [37.4, -5.98],
     "disponibilidad": { "nivel": "1", "tipo": "hueco_avisado", "minutos": 4 },
-    "historico": { "categoria": "a_veces", "llegadas": 3 }
+    "historico": { "categoria": "a_veces", "llegadas": 3 },
+    "trazado": [[37.4, -5.98], [37.401, -5.981]]
   }
 ]
 ```
 
-`disponibilidad` es una de `{nivel:"1", tipo:"hueco_avisado", minutos}`, `{nivel:"1b", tipo:"huecos_vistos", valor, minutos}`, `{nivel:"2", tipo:"historico", categoria, llegadas}` o `{nivel:"3", tipo:"sin_datos"}`; `historico` es `{categoria, llegadas}` o `null`. Reglas y límites por usuario: [disponibilidad.md](docs/features/calles/disponibilidad.md). Qué datos son públicos: [clasificación de datos](docs/security/data-classification.md).
+`disponibilidad` es una de `{nivel:"1", tipo:"hueco_avisado", minutos}`, `{nivel:"1b", tipo:"huecos_vistos", valor, minutos}`, `{nivel:"2", tipo:"historico", categoria, llegadas}` o `{nivel:"3", tipo:"sin_datos"}`; `historico` es `{categoria, llegadas}` o `null`. `trazado` solo está en las calles que lo tienen. Reglas y límites por usuario: [disponibilidad.md](docs/features/calles/disponibilidad.md). Qué datos son públicos: [clasificación de datos](docs/security/data-classification.md).
 
 En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 intentos por IP y hora; después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
 

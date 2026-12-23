@@ -34,9 +34,9 @@ const { disponibilidad, historico } = calcularDisponibilidad(eventos, new Date()
 
 ## Endpoint público (`GET /api/calle/publico`, S7)
 
-Sin login. Devuelve `[{_id, name, positionMarker, disponibilidad, historico}]` para cada calle y nada más (tests de `tests/publico.test.mjs` comprueban el conjunto exacto de claves con y sin token, y con un token falso). Por petición (`routes/calle.routes.js`):
+Sin login. Devuelve `[{_id, name, positionMarker, disponibilidad, historico, trazado?}]` para cada calle y nada más; `trazado` ([datos](data.md)) solo está en las calles que lo tienen (tests de `tests/publico.test.mjs` comprueban el conjunto exacto de claves con y sin token, y con un token falso). Por petición (`routes/calle.routes.js`):
 
-1. Una consulta de calles con `lean()` y proyección `{name, positionMarker}` (sin coches ni virtuales).
+1. Una consulta de calles con `lean()` y proyección `{name, positionMarker, trazado}` (sin coches ni virtuales).
 2. **Una sola** consulta de eventos para todas las calles: `{calle: {$in: ids de las calles}, fecha: {$gt: inicioVentanaEventos(ahora), $lte: ahora}}`, con `lean()` y proyección `{calle, tipo, valor, usuario, fecha}`, servida por el índice `{calle: 1, fecha: -1}` (advisory R4-001). Los eventos de calles borradas no se leen (advisory A2).
 3. `calcularDisponibilidad` por calle con sus eventos. El `usuario` solo se usa para deduplicar; nunca sale en la respuesta.
 

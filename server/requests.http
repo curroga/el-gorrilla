@@ -40,7 +40,8 @@ Authorization: Bearer {{token}}
 
 ###
 # @name getPublicMap
-# Mapa público (sin token): _id, name, positionMarker, disponibilidad e historico de cada calle
+# Mapa público (sin token): _id, name, positionMarker, disponibilidad e historico de cada calle,
+# y trazado en las que lo tienen
 GET {{baseUrl}}/calle/publico
 
 ###
@@ -59,6 +60,18 @@ Authorization: Bearer {{token}}
   "name": "Calle Falsa 123",
   "numAparcamientos": 10,
   "positionMarker": [-3.703790, 40.416775]
+}
+
+###
+# @name setStreetTrace
+# trazado: de 2 a 100 puntos [latitud, longitud]. null o [] lo borra; sin enviarlo no cambia.
+# También se puede enviar al crear la calle
+PATCH {{baseUrl}}/calle/{{streetId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "trazado": [[37.4001, -5.9801], [37.4009, -5.9812]]
 }
 
 ###
