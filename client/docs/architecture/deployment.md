@@ -4,6 +4,8 @@ owner: curroga
 sources:
   - netlify.toml
   - vite.config.js
+  - index.html
+  - src/cabeceras.test.js
   - package.json
   - ../.github/workflows/client.yml
 verified: 580de48
@@ -32,6 +34,7 @@ flowchart LR
 | Directorio publicado | `build` | `netlify.toml:[build].publish`, `vite.config.js:build.outDir` |
 | Versión de Node | `26.15.1` | `netlify.toml:[build.environment].NODE_VERSION` |
 | Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` |
+| Cabeceras de seguridad | en todas las rutas (`/*`), ver [abajo](#cabeceras-de-seguridad) | `netlify.toml:[[headers]]` |
 | `VITE_SERVER_URL` en producción | `https://<api>/api` cuando la API esté desplegada (URL TBD, owner: curroga) | variables de build de Netlify, no está en el repositorio |
 
 La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
@@ -49,6 +52,30 @@ El orden de despliegue (API, verificación con `GET /api/salud` y después la va
 |---|---|---|---|---|
 | local | `http://localhost:3000` (`vite.config.js:server.port`) | `npm run dev` | el desarrollador | ver [configuración](../operations/config.md) |
 | producción | TBD (owner: curroga) | Netlify | TBD (owner: curroga) | TBD (owner: curroga) |
+
+## Cabeceras de seguridad
+
+Limitan el daño si alguien logra colar código en la web. Solo las añade Netlify: `npm run dev` y `npm run preview` no las envían.
+
+| Cabecera | Valor | Motivo |
+|---|---|---|
+| `Content-Security-Policy` | ver la tabla siguiente | de dónde se puede cargar cada cosa |
+| `X-Content-Type-Options` | `nosniff` | el navegador no adivina tipos de archivo |
+| `X-Frame-Options` | `DENY` | nadie puede enmarcar la web (navegadores sin `frame-ancestors`) |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | OpenStreetMap exige `Referer`; fuera solo sale el origen, no la ruta |
+| `Permissions-Policy` | `camera=(), microphone=()` | la app no los usa |
+| `Strict-Transport-Security` | `max-age=31536000` | solo HTTPS durante un año; sin `includeSubDomains` hasta elegir el dominio |
+
+| Directiva | Permite | Por qué |
+|---|---|---|
+| `default-src`, `base-uri`, `form-action` | `'self'` | todo lo que no se indique aparte |
+| `script-src` | `'self'` y la huella `sha256` del script de tema | sin `'unsafe-inline'` ni `'unsafe-eval'` |
+| `style-src` | `'self' 'unsafe-inline'` | `react-spinners` crea etiquetas `<style>` al cargar |
+| `img-src` | `'self' data:` y `tile.openstreetmap.org` con y sin subdominio | los dos mapas usan formas distintas de la dirección |
+| `connect-src` | `'self' https:` | provisional: al conocer la URL de la API, dejar solo `'self'` y su origen |
+| `object-src`, `frame-ancestors` | `'none'` | no se usan |
+
+**Si cambias el script de tema de `index.html`**, incluso un espacio, el navegador lo bloqueará con la huella antigua. `src/cabeceras.test.js` construye la web, calcula la huella del `index.html` resultante y falla mostrando la nueva; cópiala en `netlify.toml`. Lo mismo ocurre si aparece otro script en línea. Un recurso externo nuevo (fuente, imagen, script) también necesita su directiva.
 
 ## CI (`.github/workflows/client.yml`)
 

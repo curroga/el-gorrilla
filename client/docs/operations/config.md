@@ -29,6 +29,7 @@ En producción:
 
 - El valor es la URL de la API **con `/api` al final**: `https://<api>/api`. La URL es TBD (owner: curroga) hasta que se elija el hosting.
 - Vite la inserta en el bundle al construir, así que se define en las variables de build de Netlify y cada cambio exige volver a desplegar el sitio.
+- Tiene que ser `https:`: la política de seguridad (`connect-src` en `netlify.toml`) bloquea cualquier otra dirección. Ver [cabeceras de seguridad](../architecture/deployment.md#cabeceras-de-seguridad).
 - Mientras no esté definida, el cliente publicado llama a `http://localhost:5005/api` y no tiene API.
 
 Ver [despliegue](../architecture/deployment.md).

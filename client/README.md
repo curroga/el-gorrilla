@@ -63,4 +63,6 @@ En **Perfil › Tu cuenta** puedes cambiar la contraseña o borrar la cuenta.
 ## Deployment
 
 Deployed on Netlify (`netlify.toml`): runs `npm run build`, publishes `build/`,
-and redirects every path to `index.html` so client-side routing works.
+and redirects every path to `index.html` so client-side routing works. It also sets the
+[security headers](docs/architecture/deployment.md#cabeceras-de-seguridad); changing the
+inline theme script in `index.html` means updating its hash there.
