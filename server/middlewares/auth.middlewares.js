@@ -20,13 +20,18 @@ const validateToken = jwt({
   }
 })
 
-const isAuthenticated = [validateToken, async (req, res, next) => {
-  const user = await User.findById(req.payload._id).select("role")
-  if (!user) {
-    throw new UnauthorizedError("revoked_token", { message: "La cuenta ya no existe" })
-  }
+// 401 de una sesión que ya no vale: cuenta borrada o contraseña cambiada
+const sesionRevocada = () => new UnauthorizedError("revoked_token", { message: "La sesión ya no es válida" })
 
-  req.payload.role = user.role
+const isAuthenticated = [validateToken, async (req, res, next) => {
+  // la versión de sesión es interna: sale del payload, que GET /verify devuelve entero.
+  // Los tokens emitidos antes de existir este dato no la llevan: cuentan como 0
+  const { sessionVersion = 0, ...payload } = req.payload
+  const user = await User.findById(payload._id).select("role +sessionVersion")
+  if (!user || (user.sessionVersion ?? 0) !== sessionVersion) throw sesionRevocada()
+
+  req.sessionVersion = sessionVersion
+  req.payload = { ...payload, role: user.role }
   next()
 }]
 
@@ -40,5 +45,6 @@ const isAdmin = (req, res, next) => {
 }
 module.exports = {
   isAuthenticated,
-  isAdmin    
+  isAdmin,
+  sesionRevocada
 } 

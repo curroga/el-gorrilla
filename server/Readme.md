@@ -55,6 +55,7 @@ A continuación se detallan los endpoints disponibles.
 | :----- | :-------- | :------------------------------------- | :--------------------- |
 | `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 registros por IP y hora). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
+| `PATCH` | `/password` | Cambia la contraseña propia con `{passwordActual, passwordNueva}` y devuelve un token nuevo; los anteriores dejan de valer. `400` si falta algo, no es texto, la nueva no cumple las reglas del registro o es igual a la actual; `403` si la actual no es correcta; `429` tras 10 contraseñas incorrectas en 15 minutos. | **Sí** |
 | `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
 ### Calles (`/api/calle`)
@@ -99,6 +100,7 @@ Si la calle o el coche no existen (o el coche no es del usuario), las rutas resp
 -   `role`: `String`, enum (`user`, `admin`), por defecto `user`. El registro siempre crea usuarios `user`.
 -   `favoritos`: `[ObjectId]`, referencia al modelo `Calles`.
 -   `carsVersion`: `Number`, de uso interno (máximo de coches por usuario); nunca se envía al cliente.
+-   `sessionVersion`: `Number`, de uso interno: cambiar la contraseña lo incrementa y así cierra las sesiones anteriores.
 -   `timestamps`: `true`.
 
 ### Calles
@@ -183,7 +185,7 @@ En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado respo
 
 ## Middlewares
 
--   `isAuthenticated`: Valida el JWT y consulta la cuenta en cada petición protegida. Si ya no existe, devuelve `401` con `{ "errorMessage": "Token no valido o no hay token" }`, aunque el JWT siga vigente.
+-   `isAuthenticated`: Valida el JWT y consulta la cuenta en cada petición protegida. Si ya no existe o cambió su contraseña después de emitirse el token, devuelve `401` con `{ "errorMessage": "Token no valido o no hay token" }`, aunque el JWT siga vigente.
 -   `isAdmin`: Comprueba el rol vigente de la cuenta. Si se retira el rol `admin`, en la siguiente petición las rutas de solo admin devuelven `403` con `{ "errorMessage": "No eres Admin" }` sin esperar a que caduque el JWT. Las rutas públicas no usan estos middlewares.
 ## Mantenimiento
 

@@ -34,6 +34,12 @@ const userSchema = new Schema(
     carsVersion: {
       type: Number,
       select: false
+    },
+    // uso interno: cambiar la contraseña lo incrementa. Cada token lleva el valor que
+    // tenía al emitirse y deja de valer si ya no coincide (ausente = 0).
+    sessionVersion: {
+      type: Number,
+      select: false
     }
   },
   {

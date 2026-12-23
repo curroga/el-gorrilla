@@ -78,6 +78,10 @@ El contador está en memoria, caduca por IP y se pierde al reiniciar, así que s
 
 El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso, se pierde al reiniciar y olvida las IP inactivas. Como en el inicio de sesión, quienes comparten IP comparten el límite y detrás de un proxy hay que fijar `TRUST_PROXY`.
 
+## Límite de contraseñas incorrectas
+
+`PATCH /api/auth/password` admite 10 contraseñas actuales incorrectas por usuario en 15 minutos; después responde `429` sin calcular bcrypt. Cada petición válida reserva un intento antes de comprobar la contraseña, así que las simultáneas no superan el límite; solo cuentan los fallos (un acierto o un error inesperado libera la reserva, y un acierto no borra los fallos anteriores). Usa el mismo contador en memoria (`middlewares/limitador.js`) y es independiente del límite de inicio de sesión.
+
 ## Límite de movimientos al aparcar
 
 Aparcar y liberar (`POST` y `DELETE /api/calle/:calleId/coches/:cocheId`) comparten 20 movimientos por usuario en 10 minutos; después responden `429` sin cambiar datos ni escribir eventos. Solo cuentan los que cambian algo y, mientras se procesan, los que están en curso: repetir el aparcamiento, un `404` o un fallo no gastan movimientos. Con el límite alcanzado se rechaza cualquier petición de ese usuario, también la que no cambiaría nada. Un administrador siempre puede liberar plazas: esas liberaciones ni se limitan ni cuentan. Usa el mismo contador en memoria que los registros (`middlewares/limitador.js`).

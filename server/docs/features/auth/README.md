@@ -18,6 +18,7 @@ Casos de uso:
 
 - Registrarse con `username`, `email` y `password` (`routes/auth.routes.js:POST /signup`).
 - Iniciar sesión con `username` y `password` y recibir un `authToken` (`routes/auth.routes.js:POST /login`).
+- Cambiar la contraseña propia, que cierra las demás sesiones, y recibir un token nuevo (`routes/auth.routes.js:PATCH /password`).
 - Comprobar que el token sigue siendo válido y la cuenta existe, y obtener el payload con el rol vigente (`routes/auth.routes.js:GET /verify`).
 - Restringir rutas a usuarios autenticados o a administradores (`middlewares/auth.middlewares.js:isAuthenticated`, `isAdmin`).
 
@@ -33,7 +34,7 @@ Los endpoints y sus códigos de respuesta están en [Endpoints de la API](../../
 flowchart TB
     client["Cliente web (externo)"]
     subgraph api["Contenedor API (Express)"]
-        router["auth.routes.js<br/>signup / login / verify"]
+        router["auth.routes.js<br/>signup / login / verify / password"]
         isAuth["isAuthenticated<br/>(express-jwt, HS256)"]
         isAdmin["isAdmin"]
         errh["error-handling/index.js"]
@@ -67,13 +68,13 @@ flowchart TB
 ## Reglas que fija el código
 
 - El registro siempre crea usuarios con `role: "user"`: el `role` que envía el cliente se ignora (`routes/auth.routes.js:POST /signup`, test `tests/auth.test.mjs` "ignores a role sent by the client"). No hay ningún endpoint que cree administradores.
-- Contraseña: mínimo 8 caracteres, al menos una minúscula, una mayúscula y un dígito (`passwordRegex` en `routes/auth.routes.js:POST /signup`). Se guarda el hash de bcrypt con `genSalt(12)`.
+- Contraseña: mínimo 8 caracteres, al menos una minúscula, una mayúscula y un dígito (`errorDePasswordNueva` en `routes/auth.routes.js`), al registrarse y al cambiarla. Se guarda el hash de bcrypt con `genSalt(12)`.
 - Longitudes máximas al registrarse: `username` 30 caracteres (sin contar los espacios de los extremos, que no se guardan), `email` 254 y contraseña 72 bytes en UTF-8, los que usa bcrypt. El login no las comprueba: las cuentas anteriores siguen entrando.
 - Registro limitado a 10 intentos por IP y hora: cuentan los creados y los `409`, no los errores inesperados ([detalles](../../operations/config.md#límite-de-registros)).
 - Solo se aceptan textos en `username`, `email` y `password`: un objeto (p. ej. `{"$gt": ""}`) responde `400 "Formato de datos no válido"` para que no llegue a la consulta como filtro (signup y login).
 - El login devuelve el mismo `401 "Credenciales no validas"` para usuario inexistente y contraseña incorrecta.
-- El token se firma con `HS256`, caduca a las `3h` (`expiresIn: "3h"`) y su payload es `_id`, `username`, `email`, `role` (`routes/auth.routes.js:POST /login`). `jsonwebtoken` añade `iat` y `exp`.
-- En cada petición privada se consulta la cuenta tras validar el JWT. Una cuenta borrada recibe `401 {"errorMessage":"Token no valido o no hay token"}` incluso si el token no ha caducado.
+- El token se firma con `HS256`, caduca a las `3h` (`expiresIn: "3h"`) y su payload es `_id`, `username`, `email`, `role` y `sessionVersion` (`routes/auth.routes.js:crearToken`). `jsonwebtoken` añade `iat` y `exp`.
+- En cada petición privada se consulta la cuenta tras validar el JWT. Una cuenta borrada recibe `401 {"errorMessage":"Token no valido o no hay token"}` incluso si el token no ha caducado. También un token emitido antes de cambiar la contraseña ([detalles](../../security/auth.md#cerrar-las-demás-sesiones)).
 - `isAdmin` y las demás comprobaciones de permisos usan el `role` vigente de la cuenta, no el del token, de la query ni del body. Si se retira un permiso, se aplica en la siguiente petición privada.
 
 ## Depende de / lo usan
@@ -85,7 +86,7 @@ flowchart TB
 ## Documentos de esta funcionalidad
 
 - [Modelo de datos](data.md): entidad `User`.
-- [Flujos](flows.md): registro, inicio de sesión y petición protegida.
+- [Flujos](flows.md): registro, inicio de sesión, petición protegida y cambio de contraseña.
 - No hay `states.md`: `User` no tiene campo de estado ni ciclo de vida (solo `role`, fijado al registrarse y sin endpoint que lo cambie).
 
 ## Hallazgos

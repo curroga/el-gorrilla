@@ -73,13 +73,13 @@ sequenceDiagram
         alt no existe o bcrypt.compare falla
             R-->>U: 401 "Credenciales no validas"
         else credenciales correctas
-            R->>J: sign({_id, username, email, role}, TOKEN_SECRET, HS256, 3h)
+            R->>J: sign({_id, username, email, role, sessionVersion}, TOKEN_SECRET, HS256, 3h)
             R-->>U: 200 {authToken}
         end
     end
 ```
 
-El handler no tiene `try/catch`: un fallo de la base de datos lo recoge Express 5 y lo envía al manejador central, que responde `500` (`error-handling/index.js`). No hay límite de intentos de login en el código: TBD (owner: curroga).
+El handler no tiene `try/catch`: un fallo de la base de datos lo recoge Express 5 y lo envía al manejador central, que responde `500` (`error-handling/index.js`). Tras 10 fallos por IP en 15 minutos responde `429` ([config.md](../../operations/config.md#límite-de-inicio-de-sesión-demo)).
 
 ## Petición protegida (`isAuthenticated` + `isAdmin`)
 
@@ -97,8 +97,8 @@ sequenceDiagram
         M->>E: UnauthorizedError
         E-->>U: 401 "Token no valido o no hay token"
     else token válido
-        M->>DB: User.findById(req.payload._id).select("role")
-        alt cuenta borrada
+        M->>DB: User.findById(req.payload._id).select("role +sessionVersion")
+        alt cuenta borrada o sessionVersion distinta de la del token
             M->>E: UnauthorizedError
             E-->>U: 401 "Token no valido o no hay token"
         else cuenta existente
@@ -119,9 +119,40 @@ sequenceDiagram
     end
 ```
 
-`GET /api/auth/verify` es este mismo flujo sin `isAdmin`: el handler responde `200` con `req.payload`, con el mismo formato (incluye `iat` y `exp`) y el `role` vigente. Si la cuenta ya no existe, ninguna ruta protegida llega a su handler, incluidos los endpoints de favoritos.
+`GET /api/auth/verify` es este mismo flujo sin `isAdmin`: el handler responde `200` con `req.payload`, con el mismo formato (incluye `iat` y `exp`, pero no `sessionVersion`) y el `role` vigente. Si la cuenta ya no existe, ninguna ruta protegida llega a su handler, incluidos los endpoints de favoritos.
+
+## Cambiar la contraseña (`PATCH /api/auth/password`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant R as auth.routes.js password
+    participant DB as MongoDB users
+    U->>R: PATCH {passwordActual, passwordNueva} + Bearer token
+    alt falta algo, no es texto, la nueva no cumple las reglas o es igual a la actual
+        R-->>U: 400 mensaje de la validación
+    else 10 fallos del usuario en 15 minutos
+        R-->>U: 429 "Demasiados intentos con la contraseña. Inténtalo de nuevo más tarde."
+    else
+        R->>DB: findById + sessionVersion
+        alt bcrypt.compare falla
+            R-->>U: 403 "La contraseña actual no es correcta"
+        else correcta
+            R->>DB: findOneAndUpdate({_id, password: hash comprobado}, hash nuevo, $inc sessionVersion)
+            alt otro cambio simultáneo ganó
+                R-->>U: 401 "Token no valido o no hay token"
+            else
+                R-->>U: 200 {authToken} (los tokens anteriores reciben 401)
+            end
+        end
+    end
+```
+
+Por qué ningún token anterior sobrevive: [auth.md](../../security/auth.md#cerrar-las-demás-sesiones).
 
 ## Reintentos e idempotencia
 
 - Registro: no idempotente; repetirlo responde `409`.
 - Login: cada llamada emite un token nuevo. Emitir otro token no revoca los anteriores; las peticiones protegidas con cualquiera de ellos requieren una cuenta existente y usan sus permisos vigentes.
+- Cambio de contraseña: no idempotente; repetirlo con el token anterior responde `401`.
