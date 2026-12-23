@@ -6,7 +6,7 @@ const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
 const { limitLogin, rejectInvalidCredentials } = require("../middlewares/loginThrottle.js");
 const { crearLimitador } = require("../middlewares/limitador.js");
 
-// registros por IP (req.ip) y hora: cuentan los que pasan las validaciones de formato
+// registros por IP (req.ip) y hora: cuentan los creados y los 409
 const registrosPorIp = crearLimitador({ max: 10, ventanaMs: 60 * 60_000 });
 
 // longitudes máximas al registrarse; bcrypt solo usa los primeros 72 bytes de la contraseña
@@ -62,18 +62,19 @@ router.post("/signup", async (req, res, next) => {
     return;
   }
 
-  // se cuenta antes de la consulta y de bcrypt: ni a la vez se superan los intentos
+  // se reserva antes de la consulta y de bcrypt: ni a la vez se superan los intentos.
+  // Un error inesperado (p. ej. la base de datos caída) libera la reserva
   const intento = registrosPorIp.reservar(req.ip)
   if (!intento) {
     res.status(429).json({ errorMessage: "Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde." })
     return;
   }
-  intento.contar()
 
   try {
     // validar que el usuario sea unico, no este registrado en la db
     const foundUser = await User.findOne({ $or: [{ username }, { email }] });
     if (foundUser) {
+      intento.contar()
       // Usar 409 Conflict es más apropiado aquí
       res.status(409).json({ errorMessage: "El nombre de usuario o el email ya están en uso." });
       return;
@@ -90,7 +91,8 @@ router.post("/signup", async (req, res, next) => {
       password: hashPassword,
     }
     await User.create(newUser)
-    
+    intento.contar()
+
     // 4. enviar un mensaje de OK al FE    
     res.status(201).json("Usuario registrado correctamente")
 
@@ -98,10 +100,13 @@ router.post("/signup", async (req, res, next) => {
     // dos registros simultáneos pueden pasar los dos la comprobación anterior:
     // el índice único de username/email rechaza el segundo
     if (error.code === 11000) {
+      intento.contar()
       res.status(409).json({ errorMessage: "El nombre de usuario o el email ya están en uso." });
       return;
     }
     next(error)        
+  } finally {
+    intento.soltar()
   }
 
 })

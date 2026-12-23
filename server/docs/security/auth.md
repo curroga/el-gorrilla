@@ -56,7 +56,7 @@ Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET 
 | `username`, `email` y `password` obligatorios y de tipo texto (un objeto como `{"$gt": ""}` se rechaza con 400). | `routes/auth.routes.js` (`POST /signup`, `POST /login`) |
 | Contraseña de al menos 8 caracteres con una minúscula, una mayúscula y un número (`passwordRegex`). | `routes/auth.routes.js` (`POST /signup`) |
 | Longitudes máximas: `username` 30 caracteres, `email` 254, contraseña 72 bytes UTF-8 (bcrypt ignora el resto). | `routes/auth.routes.js` (`POST /signup`) |
-| 10 intentos de registro por IP y hora; después `429`. | `routes/auth.routes.js` (`POST /signup`), `middlewares/limitador.js` |
+| 10 registros por IP y hora (creados o `409`; un error inesperado no cuenta); después `429`. | `routes/auth.routes.js` (`POST /signup`), `middlewares/limitador.js` |
 | Email con formato válido (`emailRegex`); se guarda en minúsculas. | `routes/auth.routes.js`, `models/User.model.js` |
 | `username` y `email` únicos (índices únicos; 409 si ya existen, también en registros simultáneos). | `models/User.model.js`, `routes/auth.routes.js` |
 | La contraseña se guarda como hash bcrypt (`genSalt(12)`). | `routes/auth.routes.js` (`POST /signup`) |

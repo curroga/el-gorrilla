@@ -61,7 +61,7 @@ El contador está en memoria, caduca por IP y se pierde al reiniciar, así que s
 
 ## Límite de registros
 
-`POST /api/auth/signup` admite 10 intentos por IP (`req.ip`) y hora; después responde `429`. Cuentan los que pasan las validaciones de formato, se creen o no (`409`); cada uno se cuenta antes de consultar la base de datos y de calcular el hash, así que las peticiones simultáneas no superan el límite. Los rechazados no cuentan ni alargan la espera. Cada intento caduca una hora después de hacerse.
+`POST /api/auth/signup` admite 10 intentos por IP (`req.ip`) y hora; después responde `429`. Solo cuentan los registros creados y los `409`. Cada petición que pasa las validaciones de formato reserva un intento antes de consultar la base de datos y de calcular el hash, así que las peticiones simultáneas no superan el límite; un error inesperado (por ejemplo, la base de datos caída) libera la reserva. Los rechazados no cuentan ni alargan la espera. Cada intento caduca una hora después de contarse.
 
 El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso, se pierde al reiniciar y olvida las IP inactivas. Como en el inicio de sesión, quienes comparten IP comparten el límite y detrás de un proxy hay que fijar `TRUST_PROXY`.
 

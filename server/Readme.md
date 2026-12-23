@@ -53,7 +53,7 @@ A continuación se detallan los endpoints disponibles.
 
 | Método | Ruta      | Descripción                            | Requiere Autenticación |
 | :----- | :-------- | :------------------------------------- | :--------------------- |
-| `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 intentos por IP y hora). | No                     |
+| `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 registros por IP y hora). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
 | `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
@@ -179,7 +179,7 @@ Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": 
 
 `disponibilidad` es una de `{nivel:"1", tipo:"hueco_avisado", minutos}`, `{nivel:"1b", tipo:"huecos_vistos", valor, minutos}`, `{nivel:"2", tipo:"historico", categoria, llegadas}` o `{nivel:"3", tipo:"sin_datos"}`; `historico` es `{categoria, llegadas}` o `null`. Reglas y límites por usuario: [disponibilidad.md](docs/features/calles/disponibilidad.md). Qué datos son públicos: [clasificación de datos](docs/security/data-classification.md).
 
-En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 intentos por IP y hora; después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
+En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 registros por IP y hora (creados o `409`); después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
 
 ## Middlewares
 

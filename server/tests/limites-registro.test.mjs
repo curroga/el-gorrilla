@@ -76,6 +76,39 @@ describe("POST /api/auth/signup limit per IP", () => {
   });
 });
 
+describe("POST /api/auth/signup errors that do not count (R4-001)", () => {
+  const INTERNAL = { message: "Internal server error. Check the server console" };
+
+  it.each([["findOne"], ["create"]])("an unexpected error (User.%s) frees the attempt", async (method) => {
+    cheapHash();
+    const failure = vi.spyOn(User, method).mockRejectedValue(new Error("database down"));
+    for (let i = 0; i < 11; i++) {
+      const res = await signup(user(0));
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual(INTERNAL);
+    }
+    failure.mockRestore();
+
+    for (let i = 0; i < 9; i++) expect((await signup(user(i))).status).toBe(201);
+    const conflict = await signup(user(0));
+    expect(conflict.status).toBe(409);
+    expect(conflict.body).toEqual(CONFLICT);
+    expectBlocked(await signup(user(20)));
+  });
+
+  it("a conflict found only by the unique index also counts", async () => {
+    cheapHash();
+    expect((await signup(user(0))).status).toBe(201);
+    vi.spyOn(User, "findOne").mockResolvedValue(null);
+    for (let i = 0; i < 9; i++) {
+      const res = await signup(user(0));
+      expect(res.status).toBe(409);
+      expect(res.body).toEqual(CONFLICT);
+    }
+    expectBlocked(await signup(user(20)));
+  });
+});
+
 describe("POST /api/auth/signup maximum lengths", () => {
   const LONG_USERNAME = "El nombre de usuario no puede superar los 30 caracteres";
   const LONG_EMAIL = "El email no puede superar los 254 caracteres";

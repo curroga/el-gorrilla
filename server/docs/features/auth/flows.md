@@ -30,7 +30,7 @@ sequenceDiagram
         R-->>V: 400 "Formato de datos no válido"
     else contraseña débil, email mal formado o longitud máxima superada
         R-->>V: 400 mensaje de la validación
-    else 10 intentos de esta IP en la última hora
+    else 10 registros (creados o 409) de esta IP en la última hora
         R-->>V: 429 "Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde."
     else datos válidos
         R->>DB: findOne($or username / email)
@@ -52,7 +52,7 @@ sequenceDiagram
 - El login busca el `username` recortado: el esquema tiene `trim` y Mongoose lo aplica también a la consulta, así que `" pepe"` entra como `pepe` (test "trims the username").
 - El `role` del body se ignora (`routes/auth.routes.js:POST /signup` solo pasa `username`, `email`, `password`).
 - La comprobación previa (`findOne`) no basta ante dos registros a la vez; el índice único resuelve la carrera (tests "two simultaneous signups with the same username" y "parallel signups with the same email (any case)").
-- Cualquier otro error va a `next(error)` y el manejador central responde `500` (`error-handling/index.js`).
+- Cualquier otro error va a `next(error)` y el manejador central responde `500` (`error-handling/index.js`); ese intento no cuenta para el límite por IP.
 
 ## Inicio de sesión (`POST /api/auth/login`)
 
