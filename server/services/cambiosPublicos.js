@@ -71,7 +71,7 @@ const PIPELINE = [
   {
     $match: {
       $or: [
-        { "ns.coll": Eventos.collection.collectionName, operationType: "insert" },
+        { "ns.coll": Eventos.collection.collectionName, operationType: { $in: ["insert", "delete"] } },
         { "ns.coll": Calles.collection.collectionName, operationType: { $in: ["insert", "update", "replace", "delete"] } },
       ],
     },

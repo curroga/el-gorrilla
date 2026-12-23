@@ -481,7 +481,9 @@ router.post("/:calleId/eventos", isAuthenticated, async (req, res, next) => {
   // con la cuenta: si se borra a la vez, no queda ningún aviso suyo
   await mongoose.connection.transaction(async (session) => {
     await usarCuentaPropia(req, session)
-    await evento.save({ session })
+    // un documento nuevo en cada intento: si MongoDB repite la transacción, el del
+    // intento anterior ya consta como guardado y no se insertaría
+    await new Eventos(evento.toObject()).save({ session })
   })
 
   // se devuelve el evento sin el usuario

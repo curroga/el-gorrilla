@@ -916,3 +916,29 @@ describe("POST /api/calle/:calleId/eventos throttle (S14)", () => {
     expect(await storedEvents()).toHaveLength(1);
   });
 });
+
+describe("POST /:calleId/eventos when MongoDB asks to repeat the transaction", () => {
+  it("stores the notice once and answers with the stored one", async () => {
+    const { auth } = await loginAs();
+    const calle = await createCalle();
+    const session = await mongoose.startSession();
+    const proto = Object.getPrototypeOf(session);
+    await session.endSession();
+    const commit = vi.spyOn(proto, "commitTransaction").mockImplementationOnce(async function () {
+      await this.abortTransaction();
+      const error = new mongoose.mongo.MongoServerError({ message: "conflict", code: 112 });
+      error.addErrorLabel("TransientTransactionError");
+      throw error;
+    });
+    try {
+      const res = await api().post(`/api/calle/${calle._id}/eventos`).set("Authorization", auth).send({ tipo: "huecos_vistos", valor: "varios" });
+      expect(res.status).toBe(201);
+      expect(commit).toHaveBeenCalledTimes(2);
+      const [stored, ...rest] = await storedEvents();
+      expect(rest).toEqual([]);
+      expect(res.body).toEqual({ _id: String(stored._id), calle: String(calle._id), tipo: "huecos_vistos", valor: "varios", fuente: "vecino", fecha: stored.fecha.toISOString() });
+    } finally {
+      commit.mockRestore();
+    }
+  });
+});
