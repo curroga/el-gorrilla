@@ -35,7 +35,8 @@ export const connected = async () => {
  * the public endpoint. Returns the user document and a Bearer header value.
  */
 export async function loginAs({ username = "user1", role = "user" } = {}) {
-  const password = await bcrypt.hash(VALID_PASSWORD, 4);
+  // Passing a salt avoids the internal genSalt callback mocked by password tests.
+  const password = await bcrypt.hash(VALID_PASSWORD, bcrypt.genSaltSync(4));
   const user = await User.create({
     username,
     email: `${username}@test.com`,
