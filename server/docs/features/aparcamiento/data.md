@@ -28,7 +28,7 @@ erDiagram
     }
 ```
 
-Colección MongoDB: `eventos` (modelo `Eventos`, `models/Eventos.model.js`). Índice `{ calle: 1, fecha: -1 }` para leer los eventos recientes de una calle. Sin `timestamps`: la hora es `fecha`.
+Colección MongoDB: `eventos` (modelo `Eventos`, `models/Eventos.model.js`). Índice `{ calle: 1, fecha: -1 }` para leer los eventos recientes de una calle e índice `{ usuario: 1 }` para borrar los de una cuenta. Sin `timestamps`: la hora es `fecha`.
 
 ## Diccionario de datos
 
@@ -54,4 +54,4 @@ Los mensajes están en `models/messages.js`; `VALOR_EVENTO_MSG` está registrado
 
 ## Retención
 
-Los eventos no se borran. Son un historial de dónde y cuándo aparca cada usuario ([clasificación de datos](../../security/data-classification.md)). Retención: TBD (owner: curroga).
+Los eventos de un usuario se borran con su cuenta ([flujo](../auth/flows.md#borrar-la-cuenta-delete-apiauthme)); si no, se conservan. Son un historial de dónde y cuándo aparca cada usuario ([clasificación de datos](../../security/data-classification.md)). Retención: TBD (owner: curroga).

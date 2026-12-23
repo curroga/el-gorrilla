@@ -17,7 +17,7 @@ const cambiosPublicos = require("../services/cambiosPublicos")
 const ESPERA_AVISO_REPETIDO_MIN = 10
 // la consulta opcional de X-Preguntar-Huecos no puede retrasar el aparcamiento más de esto
 const LIMITE_CONSULTA_AVISOS_MS = 2000
-const {isAuthenticated, isAdmin} = require("../middlewares/auth.middlewares.js");
+const {isAuthenticated, isAdmin, sesionRevocada, usarCuentaPropia} = require("../middlewares/auth.middlewares.js");
 const { crearLimitador } = require("../middlewares/limitador.js")
 
 // aparcar y desaparcar comparten 20 movimientos por usuario en 10 minutos
@@ -117,6 +117,8 @@ router.get("/favoritos", isAuthenticated, async (req, res, next) => {
 
   // solo hacen falta los ids: las calles se leen abajo con sus coches
   const user = await User.findById(userId).select("favoritos").lean();
+  // la cuenta se ha borrado después de comprobar la sesión
+  if (!user) throw sesionRevocada();
   const calles = await Calles.find({ _id: { $in: user.favoritos } })
     // Favoritos ya contaba las referencias sin coche; no se envían sus ids.
     .populate({ path: "coches", retainNullValues: true });
@@ -272,7 +274,8 @@ router.post("/favoritos/:calleId", isAuthenticated, async (req, res, next) => {
     ).select('__v').lean();
     if (!anterior) return false;
 
-    await User.findByIdAndUpdate(userId, { $addToSet: { favoritos: calleId } }, { session });
+    const user = await User.findByIdAndUpdate(userId, { $addToSet: { favoritos: calleId } }, { session });
+    if (!user) throw sesionRevocada();
     // La reserva es interna a la transacción: no cambia la ficha de la calle.
     const restaurar = anterior.__v === undefined ? { $unset: { __v: 1 } } : { $set: { __v: anterior.__v } };
     await Calles.updateOne({ _id: calleId }, restaurar, { session });
@@ -290,7 +293,8 @@ router.delete("/favoritos/:calleId", isAuthenticated, async (req, res, next) => 
   const { calleId } = req.params;
   const userId = req.payload._id;
 
-  await User.findByIdAndUpdate(userId, { $pull: { favoritos: calleId } });
+  const user = await User.findByIdAndUpdate(userId, { $pull: { favoritos: calleId } });
+  if (!user) throw sesionRevocada();
   res.status(200).json({ message: "Calle eliminada de favoritos" });
 });
 
@@ -302,6 +306,7 @@ router.post("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, next)
   // entero o no se aplica nada. withTransaction la reintenta si choca con otra.
   // transaction() devuelve lo que devuelve la función (driver de MongoDB 6 o superior).
   const aparcar = () => mongoose.connection.transaction(async (session) => {
+    await usarCuentaPropia(req, session)
     // solo se puede aparcar un coche propio que exista. Además se escribe el
     // coche (parkVersion) para que dos aparcamientos del mismo coche, o un
     // aparcamiento y el borrado del coche, choquen y se ejecuten uno tras otro
@@ -403,6 +408,7 @@ router.delete("/:calleId/coches/:cocheId", isAuthenticated, async (req, res, nex
 
   // quitar el coche y escribir el hueco_libre van juntos: o se aplican los dos o ninguno
   const quitar = () => mongoose.connection.transaction(async (session) => {
+    await usarCuentaPropia(req, session)
     // la calle de antes del cambio dice si el coche estaba de verdad en ella
     const antes = await Calles.findOneAndUpdate({ _id: calleId }, { $pull: { coches: cocheId } }, { session })
     const estaba = antes && (antes.coches || []).some((id) => id?.equals(cocheId))
@@ -472,7 +478,13 @@ router.post("/:calleId/eventos", isAuthenticated, async (req, res, next) => {
     return;
   }
 
-  await evento.save()
+  // con la cuenta: si se borra a la vez, no queda ningún aviso suyo
+  await mongoose.connection.transaction(async (session) => {
+    await usarCuentaPropia(req, session)
+    // un documento nuevo en cada intento: si MongoDB repite la transacción, el del
+    // intento anterior ya consta como guardado y no se insertaría
+    await new Eventos(evento.toObject()).save({ session })
+  })
 
   // se devuelve el evento sin el usuario
   const { _id, calle, fuente, fecha } = evento

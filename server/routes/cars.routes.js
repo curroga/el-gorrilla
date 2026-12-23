@@ -2,10 +2,9 @@ const router = require("express").Router();
 const mongoose = require("mongoose");
 const Cars = require("../models/Cars.models")
 const Calles = require("../models/Calles.model")
-const User = require("../models/User.model")
 const { MAX_MODELO, MAX_COLOR } = require("../models/Cars.models")
 
-const {isAuthenticated} = require("../middlewares/auth.middlewares.js");
+const {isAuthenticated, usarCuentaPropia} = require("../middlewares/auth.middlewares.js");
 const { COCHE_NO_ENCONTRADO_MSG } = require("../models/messages")
 
 const MATRICULA_MSG = "La matrícula debe tener de 4 a 10 letras y números, con al menos un número."
@@ -79,11 +78,12 @@ router.post("/", isAuthenticated, async (req, res, next) => {
 
   // usar la informacion para crear, en una transacción que también escribe el
   // usuario: dos altas simultáneas chocan y se ejecutan una tras otra, así que
-  // cada una cuenta los coches ya guardados y nunca se supera el máximo
+  // cada una cuenta los coches ya guardados y nunca se supera el máximo. También
+  // chocan con el borrado de la cuenta: no queda ningún coche sin dueño
   let created
   try {
     created = await mongoose.connection.transaction(async (session) => {
-      await User.updateOne({ _id: owner }, { $inc: { carsVersion: 1 } }, { session, timestamps: false })
+      await usarCuentaPropia(req, session)
       if (await Cars.countDocuments({ owner }).session(session) >= MAX_COCHES) return false
       await Cars.create([newCoche], { session })
       return true

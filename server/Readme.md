@@ -53,8 +53,10 @@ A continuación se detallan los endpoints disponibles.
 
 | Método | Ruta      | Descripción                            | Requiere Autenticación |
 | :----- | :-------- | :------------------------------------- | :--------------------- |
-| `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 intentos por IP y hora). | No                     |
+| `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 registros por IP y hora). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
+| `PATCH` | `/password` | Cambia la contraseña propia con `{passwordActual, passwordNueva}` y devuelve un token nuevo; los anteriores dejan de valer. `400` si falta algo, no es texto, la nueva no cumple las reglas del registro o es igual a la actual; `403` si la actual no es correcta; `429` tras 10 contraseñas incorrectas en 15 minutos. | **Sí** |
+| `DELETE` | `/me` | Borra la cuenta propia con `{password}`: el usuario, sus coches (sus plazas quedan libres) y todos sus eventos. No se puede deshacer. `200` `{message: "Cuenta borrada"}`; `400` si falta la contraseña o no es texto; `403` si no es correcta y `429` como en `/password`, con el que comparte el límite; `409` si es el único administrador. | **Sí** |
 | `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
 ### Calles (`/api/calle`)
@@ -98,7 +100,8 @@ Si la calle o el coche no existen (o el coche no es del usuario), las rutas resp
 -   `password`: `String`, requerido (se guarda el hash de bcrypt).
 -   `role`: `String`, enum (`user`, `admin`), por defecto `user`. El registro siempre crea usuarios `user`.
 -   `favoritos`: `[ObjectId]`, referencia al modelo `Calles`.
--   `carsVersion`: `Number`, de uso interno (máximo de coches por usuario); nunca se envía al cliente.
+-   `carsVersion`: `Number`, de uso interno (coordina las operaciones simultáneas del usuario: máximo de coches y borrado de la cuenta); nunca se envía al cliente.
+-   `sessionVersion`: `Number`, de uso interno: cambiar la contraseña lo incrementa y así cierra las sesiones anteriores.
 -   `timestamps`: `true`.
 
 ### Calles
@@ -118,7 +121,7 @@ Si la API recibe `numOcupados` o `numLibres`, los ignora. En calles antiguas sin
 
 ### Eventos
 
-Avisos de los vecinos, inmutables ([ADR 0004](docs/adr/0004-avisos-como-eventos.md), [datos](docs/features/aparcamiento/data.md)).
+Avisos de los vecinos, inmutables; solo se borran con la cuenta de quien los creó ([ADR 0004](docs/adr/0004-avisos-como-eventos.md), [datos](docs/features/aparcamiento/data.md)).
 
 -   `calle`: `ObjectId`, referencia a `Calles`, requerida.
 -   `tipo`: `String`, enum (`aparcado`, `hueco_libre`, `huecos_vistos`, `habia_sitio`, `no_habia_sitio`).
@@ -179,11 +182,11 @@ Una matrícula repetida del mismo usuario responde `409` con `{ "errorMessage": 
 
 `disponibilidad` es una de `{nivel:"1", tipo:"hueco_avisado", minutos}`, `{nivel:"1b", tipo:"huecos_vistos", valor, minutos}`, `{nivel:"2", tipo:"historico", categoria, llegadas}` o `{nivel:"3", tipo:"sin_datos"}`; `historico` es `{categoria, llegadas}` o `null`. Reglas y límites por usuario: [disponibilidad.md](docs/features/calles/disponibilidad.md). Qué datos son públicos: [clasificación de datos](docs/security/data-classification.md).
 
-En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 intentos por IP y hora; después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
+En el registro (`POST /api/auth/signup`), un `username` o `email` ya usado responde `409` con `El nombre de usuario o el email ya están en uso.`, también si llegan dos registros iguales a la vez. Longitudes máximas: `username` 30 caracteres, `email` 254 y `password` 72 bytes en UTF-8 (`400`). Se admiten 10 registros por IP y hora (creados o `409`); después, `429` ([detalles](docs/operations/config.md#límite-de-registros)).
 
 ## Middlewares
 
--   `isAuthenticated`: Valida el JWT y consulta la cuenta en cada petición protegida. Si ya no existe, devuelve `401` con `{ "errorMessage": "Token no valido o no hay token" }`, aunque el JWT siga vigente.
+-   `isAuthenticated`: Valida el JWT y consulta la cuenta en cada petición protegida. Si ya no existe o cambió su contraseña después de emitirse el token, devuelve `401` con `{ "errorMessage": "Token no valido o no hay token" }`, aunque el JWT siga vigente.
 -   `isAdmin`: Comprueba el rol vigente de la cuenta. Si se retira el rol `admin`, en la siguiente petición las rutas de solo admin devuelven `403` con `{ "errorMessage": "No eres Admin" }` sin esperar a que caduque el JWT. Las rutas públicas no usan estos middlewares.
 ## Mantenimiento
 

@@ -31,7 +31,7 @@ Cada objetivo necesita una fuente (una decisión, un contrato, una persona). Los
 
 | Propiedad | Qué garantiza | Dónde |
 |---|---|---|
-| Atomicidad al aparcar, mover y borrar coches | Se aplica todo o nada; si chocan dos operaciones, `withTransaction` reintenta. Requiere MongoDB en réplica ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). | `routes/calle.routes.js` (`POST /:calleId/coches/:cocheId`), `routes/cars.routes.js` (`DELETE /:carId`) |
+| Atomicidad al aparcar, mover y borrar coches o cuentas | Se aplica todo o nada; si chocan dos operaciones, `withTransaction` reintenta. Requiere MongoDB en réplica ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). | `routes/calle.routes.js` (`POST /:calleId/coches/:cocheId`), `routes/cars.routes.js` (`DELETE /:carId`), `routes/auth.routes.js` (`DELETE /me`) |
 | Aparcar nunca se pierde | Desde el [ADR 0004](../adr/0004-avisos-como-eventos.md) ya no se garantiza "nunca más coches que plazas": aparcar se registra siempre y escribe su evento `aparcado` en la misma transacción. | `routes/calle.routes.js` (`POST /:calleId/coches/:cocheId`); probado en `tests/calle.test.mjs` ("four parallel parks on the last free space all succeed") y `tests/eventos.test.mjs` |
 | Ocupación coherente | `numOcupados` y `numLibres` se calculan al leer y no pueden contradecir a `coches` ([ADR 0002](../adr/0002-ocupacion-calculada-al-leer.md)). | `models/Calles.model.js` (virtuals) |
 | Sesión acotada | El token caduca a las **3 horas** (`expiresIn: "3h"`); no hay renovación. | `routes/auth.routes.js` (`POST /login`) |
@@ -39,6 +39,7 @@ Cada objetivo necesita una fuente (una decisión, un contrato, una persona). Los
 | Arranque seguro | El servidor no escucha hasta tener la base de datos conectada y los índices únicos creados; si falla, sale con código 1. | `server.js`, `db/index.js` |
 | Conexiones de tiempo real acotadas | `GET /api/calle/publico/cambios`: como mucho 5 conexiones SSE simultáneas por IP y 500 en total por proceso (`429` por encima); un solo change stream por proceso, abierto solo mientras hay suscriptores; como mucho un aviso por segundo y suscriptor; latido cada 25 s; reapertura del stream con espera de 1 s a 30 s ([ADR 0005](../adr/0005-change-stream-y-sse-para-el-mapa.md)). | `services/cambiosPublicos.js`; probado en `tests/cambios.test.mjs` |
 | Apagado ordenado | Con SIGINT/SIGTERM se cierran las respuestas SSE y el change stream, se deja de aceptar conexiones, se desconecta Mongoose y se sale con `0` (forzado a los 5 s). | `server.js`; probado en `tests/cambios.test.mjs` |
+| Borrado completo | Borrar una cuenta no deja coches, plazas ocupadas ni eventos, tampoco con operaciones simultáneas del mismo usuario; siempre queda un administrador. | `routes/auth.routes.js` (`DELETE /me`); probado en `tests/borrar-cuenta.test.mjs` |
 | Unicidad de usuarios | Índices únicos en `username` y `email`, también ante registros simultáneos. | `models/User.model.js`, `routes/auth.routes.js` (error `11000` → 409) |
 
 ## Open questions

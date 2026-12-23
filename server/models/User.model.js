@@ -29,9 +29,16 @@ const userSchema = new Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Calles"
     }],
-    // uso interno: cada alta de coche lo incrementa dentro de su transacción para que
-    // dos altas del mismo usuario choquen (máximo de coches). No se envía al cliente.
+    // uso interno: cada alta de coche, aparcamiento, salida y aviso lo incrementa dentro
+    // de su transacción (usarCuenta) para que choque con otra alta (máximo de coches) y
+    // con el borrado de la cuenta. No se envía al cliente.
     carsVersion: {
+      type: Number,
+      select: false
+    },
+    // uso interno: cambiar la contraseña lo incrementa. Cada token lleva el valor que
+    // tenía al emitirse y deja de valer si ya no coincide (ausente = 0).
+    sessionVersion: {
       type: Number,
       select: false
     }
