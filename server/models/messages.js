@@ -22,6 +22,8 @@ const COCHE_NO_ENCONTRADO_MSG = "Coche no encontrado"
 // Para un valor del tipo equivocado sin mensaje propio: nunca se envía el texto de
 // Mongoose ("Cast to ... failed for value ..."), que está en inglés y repite la entrada
 const FORMATO_NO_VALIDO_MSG = "Formato de datos no válido"
+// cuerpo de la petición por encima del límite del lector de cuerpo (413)
+const DATOS_DEMASIADO_GRANDES_MSG = "Los datos enviados son demasiado grandes"
 
 // Mensajes propios de conversión de tipo (opción `cast` de los esquemas). Solo
 // estos se envían al cliente cuando un valor no se puede convertir.
@@ -40,5 +42,6 @@ module.exports = {
   CALLE_NO_ENCONTRADA_MSG,
   COCHE_NO_ENCONTRADO_MSG,
   FORMATO_NO_VALIDO_MSG,
+  DATOS_DEMASIADO_GRANDES_MSG,
   CUSTOM_CAST_MESSAGES
 }

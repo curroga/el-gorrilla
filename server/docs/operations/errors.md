@@ -33,7 +33,21 @@ Los mensajes de validación de calles y coches (400) están en [Readme.md, "Dato
 | 404 | `{ errorMessage: "Recurso no encontrado" }` | `CastError` sobre `_id`: id con formato inválido en la URL (p. ej. `GET /api/calle/not-an-id`, aparcar con `cocheId` mal formado) | No | Consultas por `_id` de `routes/calle.routes.js` y `routes/cars.routes.js` |
 | 400 | `{ errorMessage: "<mensajes del modelo unidos por '. '>" }` | `ValidationError` de Mongoose al crear o editar una calle o un coche | No, sin corregir los datos | `Calles.create`, `Cars.create`, `findByIdAndUpdate(..., { runValidators: true })` |
 | 400 | `{ errorMessage: "Formato de datos no válido" }` o el mensaje propio del campo (`NUM_APARCAMIENTOS_MSG`, `VALOR_EVENTO_MSG`) | `CastError` fuera de `_id`: valor de tipo equivocado al editar, o id mal formado al quitar un favorito | No | `castMessage` en `error-handling/index.js`, `models/messages.js:CUSTOM_CAST_MESSAGES` |
-| 500 | `{ message: "Internal server error. Check the server console" }` | Cualquier otro error, incluidos los de los handlers `async` (Express 5 los reenvía) y fallos de MongoDB. El error completo se escribe con `console.error("ERROR", ...)`. | Depende de la causa | Último caso de `error-handling/index.js` |
+| 500 | `{ message: "Internal server error. Check the server console" }` | Cualquier otro error, incluidos los de los handlers `async` (Express 5 los reenvía) y fallos de MongoDB. Se registra con la pila ([Registro de errores](#registro-de-errores)). | Depende de la causa | Último caso de `error-handling/index.js` |
+
+Errores del lector de cuerpo (`express.json`, `express.urlencoded`), antes de llegar a la ruta:
+
+| Estado | Cuerpo | Causa | Reintentable |
+|---|---|---|---|
+| 400 | `{ errorMessage: "Formato de datos no válido" }` | JSON mal formado, o cuerpo comprimido que no se puede leer | No, sin corregir los datos |
+| 413 | `{ errorMessage: "Los datos enviados son demasiado grandes" }` | Cuerpo de más de 100 kB (límite por defecto de Express) | No |
+| 415 | `{ errorMessage: "Formato de datos no válido" }` | Juego de caracteres o compresión no admitidos | No |
+
+### Registro de errores
+
+Cada error se escribe con `console.error("ERROR", método, ruta, { nombre, tipo, codigo, campos })`: por ejemplo `ERROR POST /api/auth/login { nombre: 'SyntaxError', tipo: 'entity.parse.failed' }`. `campos` son los nombres de los campos del modelo afectados. Los errores inesperados (500) añaden las llamadas de la pila.
+
+Nunca se escribe el cuerpo de la petición, ni un valor enviado, ni el mensaje del error: los de `JSON.parse`, Mongoose y MongoDB (`E11000`) repiten lo que envió el cliente, y así una contraseña podría acabar en los registros (`tests/registro-errores.test.mjs`).
 
 ## Errores de las rutas
 
