@@ -84,10 +84,10 @@ Se mira primero la señal más fiable y reciente. Prioridad: **1 > 1b > 2 > 3**.
 
 Una sola cuenta no debe controlar la señal de una calle (advisories R1-001 y R1-002). Antes de calcular, por calle:
 
-- **Niveles 1 y 1b:** de cada `usuario` solo cuenta su **último** `hueco_libre` y su **último** `huecos_vistos`; los anteriores se descartan antes de recorrer los consumos. Ejemplo: Ana avisa dos huecos (09:50 y 09:55) y Luis aparca a las 09:57 → el aparcado de Luis consume el de las 09:55 (el único de Ana que cuenta) y la calle pasa a nivel 3. Con dos usuarias distintas quedaría un hueco.
+- **Niveles 1 y 1b:** de cada `usuario` solo cuenta su **último** `hueco_libre` y su **último** `huecos_vistos`; un aviso nuevo sustituye al suyo que siga pendiente. Ejemplo: Ana avisa dos huecos (09:50 y 09:55) y Luis aparca a las 09:57 → el aparcado de Luis consume el de las 09:55 (el único de Ana que cuenta) y la calle pasa a nivel 3. Con dos usuarias distintas quedaría un hueco.
   - Aparcar y liberar en bucle deja como mucho un hueco de ese usuario.
   - Los `aparcado` no se deduplican, pero cada `usuario` consume como mucho **un** `hueco_libre` de otros por calle dentro de la ventana de 15 min: si ya consumió uno hace menos de 15 min, sus siguientes `aparcado` solo pueden consumir el suyo, que no gasta ese turno. Así una cuenta no borra los huecos avisados por otros vecinos. Un `aparcado` que no encontró huecos pendientes no gasta ese turno.
-  - Contrapartida: quien aparca, se va y vuelve a aparcar en la misma calle en menos de 15 min deja su propio aviso visible hasta que otro vecino aparque o caduque.
+  - Quien se va y vuelve a aparcar en la misma calle, las veces que sea, solo consume sus propios avisos: los de los demás siguen visibles.
 - **Base histórica:** cada `usuario` cuenta como mucho **una llegada por calle y por día y hora locales** (`Europe/Madrid`, p. ej. lunes 14/12 de 10:00 a 10:59); si envía varias, cuenta la **última**. El mismo usuario en días distintos cuenta una vez por día.
 - Los eventos **sin `usuario`** (p. ej. una cámara futura, `fuente: "camara"`) no se deduplican, y un `aparcado` sin `usuario` siempre puede consumir un hueco.
 - Además, `POST /api/calle/:calleId/eventos` responde `429` "Ya has avisado hace poco en esta calle" si el mismo usuario repite el mismo `tipo` en la misma calle en menos de 10 min, y no guarda nada ([flujos](../aparcamiento/flows.md#avisos-de-vecinos-post-apicallecalleideventos)).

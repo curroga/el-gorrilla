@@ -77,7 +77,6 @@ const ultimoPorUsuario = (eventos, claveDe) => {
   })
 }
 
-const ES_AVISO = new Set(["hueco_libre", "huecos_vistos"])
 
 // Primer instante (excluido) de los eventos que pueden influir en el cálculo:
 // los avisos (15 min) caben de sobra en la ventana de la base histórica.
@@ -113,7 +112,8 @@ function calcularHistorico(eventos, ahoraMs, config) {
 }
 
 // hueco_libre más reciente sin consumir y dentro de la ventana, o null.
-// Recorre en orden temporal: cada aparcado consume el hueco_libre pendiente más
+// Recorre todos los eventos en orden temporal. Un aviso nuevo sustituye al pendiente
+// del mismo usuario (S14). Cada aparcado consume el hueco_libre pendiente más
 // antiguo. Un hueco deja de estar pendiente cuando ya ha salido de la ventana.
 // Quien vuelve a aparcar consume primero su propio hueco, si sigue pendiente. De los
 // de otros consume como mucho uno dentro de la ventana; los aparcados sin usuario
@@ -122,7 +122,10 @@ function huecoAvisado(ordenados, ahoraMs, ventanaMs) {
   let pendientes = []
   const ultimoConsumo = new Map()
   for (const { tipo, ms, usuario } of ordenados) {
-    if (tipo === "hueco_libre") pendientes.push({ ms, usuario })
+    if (tipo === "hueco_libre") {
+      if (usuario !== null) pendientes = pendientes.filter((h) => h.usuario !== usuario)
+      pendientes.push({ ms, usuario })
+    }
     else if (tipo === "aparcado") {
       pendientes = pendientes.filter((h) => ms - h.ms < ventanaMs)
       const propio = usuario === null ? -1 : pendientes.findIndex((h) => h.usuario === usuario)
@@ -165,14 +168,14 @@ function calcularDisponibilidad(eventos, ahora, config = {}) {
   const historico = calcularHistorico(ordenados, ahoraMs, cfg)
   const minutosDesde = (ms) => Math.floor((ahoraMs - ms) / MINUTO)
 
-  // niveles 1 y 1b: de cada usuario solo cuenta su último hueco_libre y su último huecos_vistos
-  const avisos = ultimoPorUsuario(ordenados, (e) => (ES_AVISO.has(e.tipo) ? e.tipo : null))
-  const hueco = huecoAvisado(avisos, ahoraMs, ventanaMs)
+  // nivel 1: de cada usuario solo cuenta su último hueco_libre
+  const hueco = huecoAvisado(ordenados, ahoraMs, ventanaMs)
   if (hueco !== null) {
     return { disponibilidad: { nivel: "1", tipo: "hueco_avisado", minutos: minutosDesde(hueco) }, historico }
   }
 
-  const vistos = avisos.filter((e) => e.tipo === "huecos_vistos" && ahoraMs - e.ms < ventanaMs).pop()
+  // nivel 1b: el huecos_vistos más reciente de la ventana, que es el último de su usuario
+  const vistos = ordenados.filter((e) => e.tipo === "huecos_vistos" && ahoraMs - e.ms < ventanaMs).pop()
   if (vistos) {
     return {
       disponibilidad: { nivel: "1b", tipo: "huecos_vistos", valor: vistos.valor, minutos: minutosDesde(vistos.ms) },

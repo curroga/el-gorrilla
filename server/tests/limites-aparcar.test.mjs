@@ -145,4 +145,19 @@ describe("one user consumes at most one announced space per calle (GET /api/call
     expectOk(await park(otherAuth, calle, await ownCar(other)), PARKED);
     expect((await levelOf(calle)).nivel).not.toBe("1");
   });
+
+  it("leaving and returning twice only consumes the user's own notices", async () => {
+    const { user, auth } = await loginAs();
+    const calle = await createCalle();
+    const car = await ownCar(user);
+    expectOk(await park(auth, calle, car), PARKED);
+    await Eventos.updateMany({}, { fecha: ago(12) });
+    await Eventos.create({ calle, tipo: "hueco_libre", usuario: new ObjectId(), fecha: ago(9) });
+
+    for (let i = 0; i < 2; i++) {
+      expectOk(await unpark(auth, calle, car), UNPARKED);
+      expectOk(await park(auth, calle, car), PARKED);
+      expect(await levelOf(calle)).toEqual({ nivel: "1", tipo: "hueco_avisado", minutos: 9 });
+    }
+  });
 });
