@@ -1,6 +1,6 @@
 import { formatHistoryEntry, formatReading, formatTime } from './format.ts';
 import { unknownMovement } from './movement.ts';
-import { createParkingTracker, type Sample } from './parking.ts';
+import { createParkingTracker, metres, type Sample } from './parking.ts';
 
 type Detection = 'aparcamiento' | 'liberación';
 
@@ -16,7 +16,8 @@ export function createSession(clock?: () => number) {
   let lastTimestamp = 0;
   let movement = unknownMovement;
   let reading: ReturnType<typeof formatReading> | null = null;
-  let history: ReturnType<typeof formatHistoryEntry>[] = [];
+  let previous: Sample | null = null;
+  let history: (ReturnType<typeof formatHistoryEntry> & { step: string; car: string })[] = [];
   let transitions: string[] = [];
   let view = build();
 
@@ -43,11 +44,26 @@ export function createSession(clock?: () => number) {
     log(time, movement);
   }
 
+  // Metros desde la última posición válida, aunque la precisión sea mala: así se ven los saltos del GPS.
+  function measureStep(sample: Sample) {
+    if (!Number.isFinite(sample.latitude) || !Number.isFinite(sample.longitude)) return '—';
+    const step = previous ? `${metres(previous, sample).toFixed(1)} m` : '—';
+    previous = sample;
+    return step;
+  }
+
+  function measureCar() {
+    if (tracker.distance !== null) return `${tracker.distance} m`;
+    return tracker.stopDistance === null ? '—' : `${tracker.stopDistance} m (parada)`;
+  }
+
   function receive(sample: Sample, now = sample.timestamp) {
     const event = tracker.detect(sample, now);
     lastTimestamp = sample.timestamp;
     reading = formatReading(sample);
-    history = [...history, formatHistoryEntry(sample.timestamp, sample)];
+    history = [...history, {
+      ...formatHistoryEntry(sample.timestamp, sample), step: measureStep(sample), car: measureCar(),
+    }];
     updateMovement(sample.timestamp);
     if (event) {
       pending = event.type;

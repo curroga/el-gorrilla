@@ -9,6 +9,8 @@ const route = trajectories['Vuelves al coche y arrancas'].map(sample => ({
   ...sample, latitude: 37.3891234 + sample.latitude, longitude: -5.9845678 + sample.longitude,
 }));
 
+const columns = 'hora · velocidad · precisión horizontal · desde la lectura anterior · hasta el coche';
+
 function run() {
   const session = createSession();
   let view = session.snapshot();
@@ -28,13 +30,13 @@ test('resume modo, transiciones, decisiones, velocidades y precisión con sus ho
   for (const message of view.transitions) assert.ok(lines.includes(message), message);
   assert.ok(text.includes('aparcamiento confirmado'));
   assert.ok(text.includes('Posible liberación'));
-  for (const { time, speed, accuracy } of view.history) {
-    assert.ok(lines.includes(`${time} · ${speed} · ${accuracy}`));
+  for (const { time, speed, accuracy, step, car } of view.history) {
+    assert.ok(lines.includes(`${time} · ${speed} · ${accuracy} · ${step} · ${car}`));
   }
-  assert.ok(lines.includes(`Lecturas (${view.history.length}): hora · velocidad · precisión horizontal`));
+  assert.ok(lines.includes(`Lecturas (${view.history.length}): ${columns}`));
 });
 
-test('nunca incluye coordenadas ni posiciones derivadas', () => {
+test('nunca incluye coordenadas, aunque sí distancias', () => {
   const session = createSession();
   const live = route.slice(0, 20).map(s => session.receive(s)).at(-1);
   assert.ok(live.reading.position.includes('37.389'), 'la lectura en directo sí tiene la posición');
@@ -47,6 +49,7 @@ test('nunca incluye coordenadas ni posiciones derivadas', () => {
         assert.ok(!text.includes(String(value)));
       }
     }
+    assert.match(text, / m · \d+\.\d m · /);
     assert.doesNotMatch(text, /37[.,]38|5[.,]98|latitud|longitud|posición/i);
   }
 });
@@ -56,6 +59,6 @@ test('indica cuando todavía no hay datos', () => {
   assert.equal(text, [
     'Gorrilla Lab · resultados de la prueba', 'Modo: GPS',
     '', 'Transiciones (0)', 'Sin transiciones',
-    '', 'Lecturas (0): hora · velocidad · precisión horizontal', 'Sin lecturas',
+    '', `Lecturas (0): ${columns}`, 'Sin lecturas',
   ].join('\n'));
 });

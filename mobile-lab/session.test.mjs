@@ -42,7 +42,7 @@ test('solo registra cambios de movimiento y la caducidad; otra sesión comienza 
   assert.equal(view.movement, 'Posible vehículo');
   assert.deepEqual(view.transitions, [`${view.history[2].time} · Posible vehículo`]);
   assert.equal(view.history.length, 5);
-  assert.deepEqual(Object.keys(view.history[0]), ['time', 'speed', 'accuracy']);
+  assert.deepEqual(Object.keys(view.history[0]), ['time', 'speed', 'accuracy', 'step', 'car']);
   const expired = session.expire();
   assert.equal(expired.movement, 'Sin determinar');
   assert.equal(expired.distance, null);
@@ -137,4 +137,36 @@ test('en la simulación las decisiones siguen el reloj ficticio del trayecto', (
   assert.ok(view.pending, 'el trayecto debe producir un indicio');
   const decided = session.resolve(view.pendingId, false);
   assert.equal(decided.transitions.at(-1), `${view.history.at(-1).time} · aparcamiento descartado`);
+});
+
+const metre = 180 / (Math.PI * 6371000);
+
+test('cada lectura guarda los metros desde la anterior, también con mala precisión', () => {
+  const session = createSession();
+  const read = (second, metres, change) => session.receive({
+    timestamp: second * 1000, latitude: metres * metre, longitude: 0, speed: 1, accuracy: 5, ...change,
+  }).history.at(-1).step;
+  assert.equal(read(1, 0), '—', 'la primera lectura no tiene anterior');
+  assert.equal(read(2, 1.4), '1.4 m');
+  assert.equal(read(3, 51.4, { accuracy: 40 }), '50.0 m', 'un salto del GPS queda registrado');
+  assert.equal(read(4, 51.4), '0.0 m');
+  assert.equal(read(5, 0, { latitude: NaN }), '—', 'sin posición válida no hay distancia');
+  session.expire();
+  assert.equal(read(60, 61.4), '10.0 m', 'tras un corte se mide desde la última posición válida');
+});
+
+test('cada lectura guarda los metros hasta la parada y, al detectar el aparcamiento, hasta el coche', () => {
+  const session = createSession();
+  const parkedView = route.slice(0, 35).map(s => session.receive(s)).at(-1);
+  const cars = parkedView.history.map(({ car }) => car);
+  assert.equal(cars[4], '—', 'conduciendo no hay parada');
+  const firstStop = cars.indexOf('0 m (parada)');
+  assert.ok(firstStop > 0, 'la parada candidata se mide desde que se detecta');
+  assert.ok(cars.slice(0, firstStop).every(car => car === '—'));
+  assert.ok(cars.slice(firstStop, -1).every(car => /^\d+ m \(parada\)$|^—$/.test(car)), cars.join());
+  assert.match(cars.at(-2), /^3\d m \(parada\)$/);
+  assert.equal(cars.at(-1), '36 m');
+  const unreliable = session.receive({ ...route[34], timestamp: route[34].timestamp + 1000, accuracy: 40 });
+  assert.equal(unreliable.history.at(-1).car, '—', 'una lectura imprecisa no mide la distancia al coche');
+  assert.equal(unreliable.history[34].car, '36 m', 'las lecturas anteriores no cambian');
 });

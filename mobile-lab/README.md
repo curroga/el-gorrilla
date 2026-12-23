@@ -18,7 +18,7 @@ Mantén la app en primer plano mientras caminas. El **Historial de lecturas** mu
 
 Pulsa **Detener GPS** o pasa la app a segundo plano: los datos en directo desaparecen, pero puedes revisar y compartir el historial al volver. Se pierde la referencia del coche. Los historiales solo se conservan en memoria hasta iniciar otra sesión o cerrar la app.
 
-**Compartir resultados** aparece en cuanto hay lecturas, durante la sesión o después de detenerla. Abre la hoja de compartir de iOS con un texto que indica el modo (GPS o el nombre del trayecto simulado), el historial de transiciones (movimiento, indicios y tus decisiones, con su hora) y las lecturas (hora, velocidad y precisión horizontal). **Nunca incluye coordenadas** ni posiciones derivadas. La app no envía nada por sí sola: tú eliges el destino en la hoja de compartir.
+**Compartir resultados** aparece en cuanto hay lecturas, durante la sesión o después de detenerla. Abre la hoja de compartir de iOS con un texto que indica el modo (GPS o el nombre del trayecto simulado), el historial de transiciones (movimiento, indicios y tus decisiones, con su hora) y las lecturas. Cada lectura lleva la hora, la velocidad, la precisión horizontal y dos distancias en línea recta: los metros desde la última posición válida, que delatan los saltos del GPS, y los metros hasta el coche. Antes de detectar el aparcamiento, la segunda se mide hasta la parada que el detector está evaluando y se marca con «(parada)»; **—** indica que no hay referencia o que la lectura no es fiable. Las distancias solo aparecen en el texto compartido, no en el historial en pantalla. **Nunca incluye coordenadas.** La app no envía nada por sí sola: tú eliges el destino en la hoja de compartir.
 
 ## Probar el detector en el móvil
 
@@ -47,7 +47,7 @@ Prepara la prueba en un lugar seguro, con el iPhone cargado, la ubicación exact
 
 Anota a mano, para cada tramo: la hora de inicio y fin, qué hacías (parado, andando, conduciendo, aparcado), si el cielo estaba despejado o había edificios altos o árboles, los avisos que esperabas y no aparecieron, los que aparecieron sin motivo y cualquier corte de señal.
 
-Comparte cada prueba por separado desde la hoja de compartir de iOS (por ejemplo, por Mensajes o guardándola en Notas) y adjunta tus notas. El resumen no lleva coordenadas, así que no revela dónde estabas ni dónde aparcaste.
+Comparte cada prueba por separado desde la hoja de compartir de iOS (por ejemplo, por Mensajes o guardándola en Notas) y adjunta tus notas. El resumen lleva distancias y horas, pero no coordenadas: por sí solo no indica en qué calle estabas ni dónde aparcaste.
 
 ## Movimiento estimado en primer plano
 
