@@ -103,7 +103,7 @@ El hosting debe comprobar `GET /api/salud`: `200` `{"estado":"ok","mongo":"conec
 
 `GET /api/calle/publico/cambios` mantiene abiertas conexiones Server-Sent Events ([ADR 0005](../adr/0005-change-stream-y-sse-para-el-mapa.md)). Eso condiciona el hosting:
 
-- **Una sola instancia.** Los límites de inicio de sesión y de registros y los límites de conexiones del mapa (5 por IP, 500 en total) están en memoria del proceso; con varias instancias cada una tendría los suyos.
+- **Una sola instancia.** Los límites de inicio de sesión, de registros y de movimientos al aparcar y los límites de conexiones del mapa (5 por IP, 500 en total) están en memoria del proceso; con varias instancias cada una tendría los suyos.
 - **Siempre encendida.** Un plan gratuito que duerme la instancia por inactividad corta las conexiones SSE y hace esperar al primer visitante mientras arranca (y vuelve a conectar con Atlas).
 - **Tiempo de inactividad del proxy mayor de 25 s.** La API envía `: latido` cada 25 s; si el proxy corta antes las conexiones sin tráfico, el mapa se reconecta una y otra vez.
 - **Sin buffering.** La API envía `Cache-Control: no-cache, no-transform` y `X-Accel-Buffering: no`; el proxy debe entregar cada evento al momento, sin acumular la respuesta.

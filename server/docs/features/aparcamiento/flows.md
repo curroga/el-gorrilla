@@ -31,6 +31,9 @@ sequenceDiagram
     participant K as MongoDB calles
     participant E as MongoDB eventos
     U->>R: POST /api/calle/:calleId/coches/:cocheId
+    opt el usuario ya ha hecho 20 movimientos en 10 min
+        R-->>U: 429 {errorMessage: "Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos."} (fin, no cambia nada)
+    end
     R->>T: transaction(session)
     T->>C: findOneAndUpdate({_id: cocheId, owner: payload._id}, $inc parkVersion)
     alt coche inexistente o ajeno
@@ -113,6 +116,8 @@ sequenceDiagram
     end
     alt no es el dueño y (soloPropietario presente o role distinto de admin)
         R-->>U: 404 {errorMessage: "Coche no encontrado"} (no cambia nada)
+    else no es admin y ya ha hecho 20 movimientos en 10 min
+        R-->>U: 429 {errorMessage: "Has aparcado y desaparcado demasiadas veces seguidas. Inténtalo de nuevo en unos minutos."} (no cambia nada)
     else dueño, o admin sin soloPropietario
         R->>K: transacción: findOneAndUpdate({_id: calleId}, $pull coches) (calle de antes)
         opt esDueño y el coche estaba en esa calle

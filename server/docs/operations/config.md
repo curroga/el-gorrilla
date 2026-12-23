@@ -65,6 +65,10 @@ El contador está en memoria, caduca por IP y se pierde al reiniciar, así que s
 
 El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso, se pierde al reiniciar y olvida las IP inactivas. Como en el inicio de sesión, quienes comparten IP comparten el límite y detrás de un proxy hay que fijar `TRUST_PROXY`.
 
+## Límite de movimientos al aparcar
+
+Aparcar y liberar (`POST` y `DELETE /api/calle/:calleId/coches/:cocheId`) comparten 20 movimientos por usuario en 10 minutos; después responden `429` sin cambiar datos ni escribir eventos. Solo cuentan los que cambian algo y, mientras se procesan, los que están en curso: repetir el aparcamiento, un `404` o un fallo no gastan movimientos. Con el límite alcanzado se rechaza cualquier petición de ese usuario, también la que no cambiaría nada. Un administrador siempre puede liberar plazas: esas liberaciones ni se limitan ni cuentan. Usa el mismo contador en memoria que los registros (`middlewares/limitador.js`).
+
 ## Puerto por defecto del cliente
 
 El cliente llama por defecto a `http://localhost:5005/api` (`VITE_SERVER_URL || "http://localhost:5005/api"` en [`src/services/config.service.js`](../../../client/src/services/config.service.js)), el mismo puerto `5005` en que escucha la API por defecto (`server.js`). Con los valores por defecto de `client/` y `server/` funcionan juntos en local. Si cambias `PORT`, define en el cliente `VITE_SERVER_URL=http://localhost:<PORT>/api`.

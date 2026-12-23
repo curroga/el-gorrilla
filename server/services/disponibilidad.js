@@ -1,7 +1,7 @@
 // Niveles de disponibilidad de una calle (S6), calculados al leer a partir de
 // sus eventos (ADR 0004). Funciones puras: no tocan la base de datos.
 // Límites de abuso (S14): cada usuario cuenta una sola vez por calle en los
-// niveles 1/1b y una sola llegada por día y hora local en la base histórica.
+// niveles 1/1b, consume como mucho un hueco en la ventana y una sola llegada por día y hora local en la base histórica.
 // Doc: docs/features/calles/disponibilidad.md
 
 // Todas las constantes son HIPÓTESIS iniciales de la propuesta de producto (§3);
@@ -114,13 +114,17 @@ function calcularHistorico(eventos, ahoraMs, config) {
 // hueco_libre más reciente sin consumir y dentro de la ventana, o null.
 // Recorre en orden temporal: cada aparcado consume el hueco_libre pendiente más
 // antiguo. Un hueco deja de estar pendiente cuando ya ha salido de la ventana.
+// Un usuario que ya ha consumido uno dentro de la ventana no consume otro; los
+// aparcados sin usuario consumen siempre.
 function huecoAvisado(ordenados, ahoraMs, ventanaMs) {
   let pendientes = []
-  for (const { tipo, ms } of ordenados) {
+  const ultimoConsumo = new Map()
+  for (const { tipo, ms, usuario } of ordenados) {
     if (tipo === "hueco_libre") pendientes.push(ms)
     else if (tipo === "aparcado") {
       pendientes = pendientes.filter((h) => ms - h < ventanaMs)
-      pendientes.shift()
+      if (usuario !== null && ms - ultimoConsumo.get(usuario) < ventanaMs) continue
+      if (pendientes.shift() !== undefined) ultimoConsumo.set(usuario, ms)
     }
   }
   const vigentes = pendientes.filter((h) => ahoraMs - h < ventanaMs)
