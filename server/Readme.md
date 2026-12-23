@@ -259,7 +259,8 @@ Con la API arrancada sobre la **misma** base `-demo` (misma `MONGODB_URI`) y el 
 # terminal 1
 export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
 npm run simulate:demo -- --semilla 42
-TOKEN_SECRET=solo-demo-local node server.js
+# Clave temporal de 32 bytes aleatorios; cada reinicio invalida las sesiones.
+TOKEN_SECRET="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')" node server.js
 
 # terminal 2 (misma base)
 export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'

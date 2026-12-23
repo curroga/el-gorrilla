@@ -1,5 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { api, connected, fromIp, loginAs, User, VALID_PASSWORD } from "./helpers.mjs";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { api, bcrypt, connected, fromIp, loginAs, User, VALID_PASSWORD } from "./helpers.mjs";
 
 beforeAll(connected);
 
@@ -161,14 +161,34 @@ describe("POST /api/auth/login", () => {
     expect(res.body).toEqual({ errorMessage: "Debe llenar todos los campos" });
   });
 
-  it.each([
-    ["an unknown user", { username: "ghost", password: VALID_PASSWORD }],
-    ["a wrong password", { username: "maria", password: "Wrong1234" }],
-  ])("answers 401 with the same message for %s", async (_case, body) => {
-    await signup(validUser);
-    const res = await api().post("/api/auth/login").send(body);
-    expect(res.status).toBe(401);
-    expect(res.body).toEqual({ errorMessage: "Credenciales no validas" });
+  it.each([12, 10])("rechaza las credenciales con el mismo trabajo bcrypt para un hash real de coste %i", async (coste) => {
+    const hash = await bcrypt.hash(VALID_PASSWORD, coste);
+    await User.create({ ...validUser, password: hash });
+    const login = (username, password) =>
+      api().post("/api/auth/login").agent(agent).send({ username, password });
+    const comparar = vi.spyOn(bcrypt, "compare");
+    try {
+      const trabajo = async (username) => {
+        comparar.mockClear();
+        const res = await login(username, "Wrong1234");
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual({ errorMessage: "Credenciales no validas" });
+        return comparar.mock.calls.map(([, hashComparado]) => hashComparado);
+      };
+      const conocido = await trabajo("maria");
+      const desconocido = await trabajo("ghost");
+      expect(conocido).toContain(hash);
+      expect(desconocido).not.toContain(hash);
+      const costes = (hashes) => hashes.map((valor) => bcrypt.getRounds(valor));
+      expect(costes(desconocido)).toEqual(costes(conocido));
+      expect(costes(conocido)).toContain(coste);
+    } finally {
+      comparar.mockRestore();
+    }
+
+    const res = await login("maria", VALID_PASSWORD);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ authToken: expect.any(String) });
   });
 
   it.each([
