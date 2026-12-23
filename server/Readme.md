@@ -298,6 +298,6 @@ Cambia el `username` de todas las cuentas repetidas menos una (por ejemplo `db.u
 Tests de integración de la API con **Vitest** y **Supertest**. Cada archivo de tests levanta un MongoDB temporal en memoria (`mongodb-memory-server`) como réplica de un nodo, para que funcionen las transacciones, así que no hace falta Docker ni se tocan los datos reales. La primera ejecución descarga el binario de MongoDB.
 
 -   `npm test`: Vitest en modo watch.
--   `npm run test:run`: ejecuta la suite una vez.
+-   `npm run test:run`: ejecuta la suite una vez. Vitest procesa los archivos de uno en uno para que las réplicas de MongoDB y los cálculos de bcrypt no compitan por CPU. Las peticiones simultáneas dentro de cada prueba siguen siendo concurrentes.
 
 Los tests están en `tests/` y fijan el comportamiento actual de la API. Los casos marcados como `Current behavior (pinned)` documentan comportamientos que probablemente sean bugs y se corregirán aparte.
