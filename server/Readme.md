@@ -204,6 +204,8 @@ El script requiere que el nombre de la base termine en `-demo`; si no, sale con 
 
 Comprueba `GET /api/calle/publico`: verás Feria, Relator, San Luis, Parras, Castellar y Bustos Tavera con capacidades ficticias (no públicas). Los avisos sintéticos de Feria y Relator caducan en el mapa a los 15 minutos. No se crean cuentas. Ejecuta el script una sola vez por base: añade datos sin borrar los anteriores y repetirlo duplica las calles.
 
+Las seis llevan también su [trazado real](#trazados-de-la-demo).
+
 ### Simulador de la Macarena y Utrera
 
 Para repetir escenarios y comprobar los cálculos de disponibilidad, `simulate:demo` crea en una base `-demo` **vacía** seis calles (por defecto, las de la Macarena) con 40 vecinos ficticios (`vecino01` … `vecino40`, correos `@demo.invalid`), un coche por vecino y unas 8 semanas de llegadas sintéticas:
@@ -230,6 +232,10 @@ Con `--zona utrera`, los seis perfiles descritos abajo se aplican, en orden, a M
 - Todos los vecinos usan la contraseña ficticia `Demo1234`, solo para bases de demo locales.
 - `--sin-acceso` crea los mismos datos, pero cada ejecución da a los vecinos una contraseña aleatoria que no se guarda ni se muestra: la segunda línea de la salida dice «Vecinos ficticios sin acceso: su contraseña es aleatoria y no se muestra.». Úsala para una demo publicada en internet, donde nadie debe poder entrar como un vecino ficticio.
 - Igual que `seed:demo`, exige que la base termine en `-demo` y no lee `env/.env`. Si la base ya tiene usuarios, coches, calles o eventos, sale con código 1 sin escribir nada: «La base demo ya tiene datos. Usa una base -demo vacía para no mezclar escenarios.». Unos argumentos inválidos muestran el uso y salen con código 1.
+
+#### Trazados de la demo
+
+Los trazados (`trazado`) de las doce calles de la demo, seis de la Macarena y seis de Utrera, son tramos reales, guardados en `scripts/lib/trazados-demo.js`: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, consultados el 2026-12-23. Los scripts no llaman a la red. Los marcadores de Relator, San Luis, Parras, Castellar y Bustos Tavera salen de los mismos datos. Una base `-demo` creada antes no recibe ni los trazados ni esos marcadores: hay que volver a crearla en otra base vacía.
 
 ### Simulador dinámico de aparcamientos
 
