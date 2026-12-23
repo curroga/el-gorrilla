@@ -1,49 +1,21 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
-import { divIcon } from 'leaflet'
-import { trazos } from './SimboloEstado'
+import { MapContainer, Pane, TileLayer } from 'react-leaflet'
+import Camara from './mapa/Camara'
+import CapaCalles from './mapa/CapaCalles'
 import 'leaflet/dist/leaflet.css'
 
 const CENTRO_MACARENA = [37.402, -5.989]
 const ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const SIN_NOMBRADAS = []
+const SIN_MARGEN = { top: 0, right: 0, bottom: 0, left: 0 }
 
-function Encuadre({ calles }) {
-  const mapa = useMap()
-  const ajustado = useRef(false)
-
-  useEffect(() => {
-    const posiciones = calles.flatMap(({ posicion }) => posicion ? [posicion] : [])
-    if (!ajustado.current && posiciones.length > 0) {
-      ajustado.current = true
-      mapa.fitBounds(posiciones, { padding: [42, 42], maxZoom: 16, animate: false })
-    }
-  }, [calles, mapa])
-
-  useEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return undefined
-    const observador = new ResizeObserver(() => mapa.invalidateSize())
-    observador.observe(mapa.getContainer())
-    return () => observador.disconnect()
-  }, [mapa])
-
-  return null
-}
-
-function MarcadorCalle({ calle: { id, nombre, posicion, senal: { frase, estado } }, alElegir }) {
-  const icono = useMemo(() => {
-    const boton = document.createElement('button')
-    boton.type = 'button'
-    boton.setAttribute('aria-label', `${nombre}: ${frase}`)
-    // Solo SVG propio. El nombre del servidor no entra en el HTML.
-    boton.innerHTML = `<svg class="mapa-simbolo" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path class="mapa-estado-${estado}" d="${trazos[estado]}"/></svg>`
-    boton.append(document.createTextNode(nombre))
-    return divIcon({ html: boton, className: 'mapa-pin', iconSize: [44, 44] })
-  }, [nombre, frase, estado])
-
-  return <Marker position={posicion} icon={icono} keyboard={false} eventHandlers={{ click: () => alElegir(id) }} />
-}
-
-export default function MapaCalles({ calles, alElegir }) {
+/**
+ * calles: salida de `callesParaElMapa`, de mejor a peor.
+ * margen: píxeles del mapa que tapan otras piezas (hoja, buscador, panel). Lo que flote dentro
+ * del propio mapa se marca con `data-obstaculo` para que ningún nombre ni símbolo lo pise.
+ */
+export default function MapaCalles({
+  calles, elegida = null, nombradas = SIN_NOMBRADAS, nombrarElegida = true, margen = SIN_MARGEN, alElegir
+}) {
   return (
     <section className="mapa-superficie" aria-label="Mapa de tu barrio">
       <MapContainer center={CENTRO_MACARENA} zoom={15} zoomSnap={0.25} maxZoom={19} scrollWheelZoom={false}
@@ -53,9 +25,11 @@ export default function MapaCalles({ calles, alElegir }) {
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           className="mapa-teselas"
         />
-        <Encuadre calles={calles} />
-        {calles.map((calle) => calle.posicion &&
-          <MarcadorCalle key={calle.id} calle={calle} alElegir={alElegir} />)}
+        <Camara calles={calles} elegida={elegida} margen={margen} />
+        <Pane name="calles">
+          <CapaCalles calles={calles} elegida={elegida} nombradas={nombradas} nombrarElegida={nombrarElegida}
+            margen={margen} alElegir={alElegir} />
+        </Pane>
       </MapContainer>
     </section>
   )

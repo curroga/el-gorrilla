@@ -10,8 +10,14 @@
   font-family: var(--fuente-texto);
 }
 
+/* El plano base se apaga para que manden las calles pintadas, y sus parques
+   pierden el verde para no parecer «libre». */
+.mapa-superficie .mapa-teselas {
+  filter: saturate(0.25) contrast(0.6) brightness(1.27);
+}
+
 [data-theme='dark'] .mapa-superficie .mapa-teselas {
-  filter: invert(1) hue-rotate(180deg) brightness(0.82);
+  filter: invert(1) hue-rotate(180deg) saturate(0.2) contrast(0.75) brightness(0.62);
 }
 
 .mapa-superficie .leaflet-bar a,
@@ -36,26 +42,138 @@
   color: var(--color-enlace);
 }
 
-.mapa-pin button {
+.mapa-superficie .mapa-sobre-calle { cursor: pointer; }
+
+/* ---------- Calles pintadas ----------
+   Cada estado cambia de trazo además de color. Los anchos no dependen del zoom. */
+/* Leaflet sube cualquier SVG del mapa a la capa 200, por encima de los símbolos. */
+.mapa-superficie .mapa-trazos {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  z-index: auto;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mapa-trazos path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.mapa-trazos .mapa-trazo-libre { stroke-width: 8; }
+.mapa-trazos .mapa-trazo-pocas {
+  stroke-width: 7;
+  stroke-dasharray: 15 11;
+  stroke-linecap: butt;
+}
+.mapa-trazos .mapa-trazo-dificil { stroke-width: 9; }
+.mapa-trazos .mapa-trazo-hueco {
+  stroke: var(--color-superficie);
+  stroke-width: 4;
+}
+.mapa-trazos .mapa-trazo-sin-datos {
+  stroke-width: 5;
+  stroke-dasharray: 0 11;
+  opacity: 0.65;
+}
+
+/* El borde claro de cada calle corta a las que pasan por debajo. */
+.mapa-trazos .mapa-trazo-corte {
+  stroke: var(--color-superficie);
+  stroke-width: 13;
+}
+.mapa-trazos .mapa-trazo-halo {
+  stroke: var(--color-texto);
+  stroke-width: 24;
+}
+.mapa-trazos .mapa-trazo-halo-dentro {
+  stroke: var(--color-superficie);
+  stroke-width: 18;
+}
+.mapa-trazo-atenuado { opacity: 0.3; }
+
+/* ---------- Símbolos y nombres ---------- */
+.mapa-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: var(--espacio-1);
+  justify-content: center;
   width: max-content;
-  max-width: 13rem;
+  min-width: var(--objetivo-minimo);
   min-height: var(--objetivo-minimo);
-  padding: var(--espacio-1) var(--espacio-2);
-  border: 1px solid var(--color-borde-fuerte);
+  padding: 0;
+  border: 0;
   border-radius: var(--radio-pildora);
-  background: var(--color-superficie);
+  background: none;
   color: var(--color-texto);
-  box-shadow: var(--sombra-sm);
-  font-weight: 700;
-  text-align: left;
   cursor: pointer;
 }
+
+.mapa-pin i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-sm);
+}
+
+.mapa-pin.con-nombre {
+  z-index: 1;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-md);
+}
+.mapa-pin.con-nombre i {
+  margin: 5px;
+  box-shadow: none;
+}
+.mapa-pin span {
+  max-width: 10.5rem;
+  padding: var(--espacio-1) var(--espacio-3) var(--espacio-1) 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mapa-pin.lado-l { flex-direction: row-reverse; }
+.mapa-pin.lado-l span { padding: var(--espacio-1) 0 var(--espacio-1) var(--espacio-3); }
+.mapa-pin.lado-b { flex-direction: column; }
+.mapa-pin.lado-t { flex-direction: column-reverse; }
+.mapa-pin.lado-b, .mapa-pin.lado-t { border-radius: var(--radio-md); }
+.mapa-pin.lado-b span, .mapa-pin.lado-t span {
+  padding: 0 var(--espacio-3) var(--espacio-1);
+  text-align: center;
+}
+.mapa-pin.lado-t span { padding: var(--espacio-1) var(--espacio-3) 0; }
+.mapa-pin.lado-p::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 12px;
+  height: 10px;
+  margin-left: -6px;
+  background: var(--color-texto);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* La elegida se marca sin cambiar de tamaño: el reparto de sitios ya la ha medido. */
+.mapa-pin.mapa-pin-elegido { z-index: 2; }
+.mapa-pin-elegido.con-nombre,
+.mapa-pin-elegido:not(.con-nombre) i { box-shadow: 0 0 0 2px var(--color-texto); }
 
 .mapa-estado-libre { color: var(--estado-libre); }
 .mapa-estado-pocas { color: var(--estado-pocas); }

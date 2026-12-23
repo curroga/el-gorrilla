@@ -1,4 +1,4 @@
-export const trazos = {
+const trazos = {
   libre: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Z',
   pocas: 'M8 1.8 14.6 13.6H1.4Z',
   dificil: 'M8 2.4a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4Z',

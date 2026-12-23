@@ -1,41 +1,107 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Browser, DomUtil } from 'leaflet'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import MapaCalles from './MapaCalles'
 
 const any3d = Browser.any3d
 
-afterEach(() => {
-  Browser.any3d = any3d
-  vi.restoreAllMocks()
-})
-
-it('separa etiquetas cercanas sin sacar los extremos del encuadre móvil', () => {
+beforeEach(() => {
   // jsdom no calcula el tamaño del contenedor ni anuncia CSS 3D.
   Browser.any3d = true
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(528)
-  const calles = [
-    ['norte', 'Calle Norte', [37.404, -5.99]],
-    ['oeste', 'Calle Oeste', [37.4, -5.991]],
-    ['este', 'Calle Este', [37.3994, -5.9883]],
-    ['sur', 'Calle Sur', [37.3964, -5.99]],
-  ].map(([id, nombre, posicion]) => ({ id, nombre, posicion, senal: { frase: 'Sin datos', estado: 'sin-datos' } }))
-  const alElegir = vi.fn()
-  render(<MapaCalles calles={calles} alElegir={alElegir} />)
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+})
+afterEach(() => {
+  Browser.any3d = any3d
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
-  const botones = calles.map(({ nombre }) => screen.getByRole('button', { name: `${nombre}: Sin datos` }))
-  const puntos = botones.map(boton => DomUtil.getPosition(boton.closest('.leaflet-marker-icon')))
-  const [, oeste, este] = puntos
-  // Reserva 50 px a cada lado del centro para estas etiquetas; jsdom no mide su texto.
-  expect(este.x - oeste.x).toBeGreaterThan(100)
-  for (const { x, y } of puntos) {
+const calle = (id, nombre, posicion, trazado = null) => ({
+  id, nombre, posicion, trazado, senal: { frase: 'Sin datos', estado: 'sin-datos' }
+})
+const boton = (nombre) => screen.getByRole('button', { name: `${nombre}: Sin datos` })
+const mapa = () => document.querySelector('.leaflet-container')
+// Centro en pantalla de un botón que solo lleva símbolo (44 x 44).
+const centro = (nombre) => {
+  const { x, y } = DomUtil.getPosition(boton(nombre)).add(DomUtil.getPosition(document.querySelector('.leaflet-map-pane')))
+  return [x + 22, y + 22]
+}
+const horizontal = calle('recta', 'Calle Recta', [37.4, -5.99], [[37.4, -5.992], [37.4, -5.988]])
+
+it('encuadra las tres mejores sin pisar sus símbolos y se pueden elegir', () => {
+  const calles = [
+    calle('norte', 'Calle Norte', [37.184, -5.79]), calle('oeste', 'Calle Oeste', [37.18, -5.791]),
+    calle('este', 'Calle Este', [37.1794, -5.7883]), calle('lejos', 'Calle Lejos', [37.08, -5.79])
+  ]
+  const alElegir = vi.fn()
+  // Como en la portada, el mapa ya está montado y mirando a otro sitio cuando llegan las calles.
+  const { rerender } = render(<MapaCalles calles={[]} alElegir={alElegir} />)
+  rerender(<MapaCalles calles={calles} alElegir={alElegir} />)
+
+  const puntos = calles.slice(0, 3).map(({ nombre }) => centro(nombre))
+  expect(puntos[2][0] - puntos[1][0]).toBeGreaterThan(44)
+  for (const [x, y] of puntos) {
     expect(x).toBeGreaterThan(50)
     expect(x).toBeLessThan(340)
     expect(y).toBeGreaterThan(22)
     expect(y).toBeLessThan(506)
   }
-  fireEvent.click(botones[1])
+  expect(screen.queryByRole('button', { name: /^Calle Lejos/ })).not.toBeInTheDocument()
+  fireEvent.click(boton('Calle Oeste'))
   expect(alElegir).toHaveBeenCalledExactlyOnceWith('oeste')
   expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+})
+
+it('se puede tocar la calle entera, no el resto del mapa ni los controles', () => {
+  const alElegir = vi.fn()
+  render(<MapaCalles calles={[horizontal]} alElegir={alElegir} />)
+  const [x, y] = centro('Calle Recta')
+  fireEvent.click(mapa(), { clientX: x + 80, clientY: y + 40 })
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }), { clientX: x + 80, clientY: y })
+  expect(alElegir).not.toHaveBeenCalled()
+  fireEvent.click(mapa(), { clientX: x + 80, clientY: y + 15 })
+  expect(alElegir).toHaveBeenCalledExactlyOnceWith('recta')
+})
+
+it('solo llevan nombre las nombradas; el nombre del servidor entra como texto', () => {
+  const rara = { ...horizontal, nombre: '<img src=x>' }
+  const calles = [rara, calle('otra', 'Calle Otra', [37.402, -5.99])]
+  const { rerender } = render(<MapaCalles calles={calles} nombradas={['recta']} alElegir={vi.fn()} />)
+  expect(boton('<img src=x>')).toHaveTextContent('<img src=x>')
+  expect(boton('Calle Otra')).toHaveTextContent('')
+  rerender(<MapaCalles calles={calles} nombradas={['recta']} elegida="recta" nombrarElegida={false} alElegir={vi.fn()} />)
+  expect(boton('<img src=x>')).toHaveTextContent('')
+  expect(boton('<img src=x>')).toHaveAttribute('aria-pressed', 'true')
+  expect(boton('Calle Otra')).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('centra la elegida en el área que dejan libre la hoja o el panel', () => {
+  const calles = [horizontal, calle('otra', 'Calle Otra', [37.402, -5.99])]
+  const margen = { top: 60, right: 10, bottom: 200, left: 40 }
+  const props = { calles, margen, nombrarElegida: false, alElegir: vi.fn() }
+  const { rerender } = render(<MapaCalles {...props} />)
+  rerender(<MapaCalles {...props} elegida="recta" />)
+  const [x, y] = centro('Calle Recta')
+  expect(Math.abs(x - 210)).toBeLessThanOrEqual(1)
+  expect(Math.abs(y - 194)).toBeLessThanOrEqual(1)
+})
+
+it('un refresco en vivo no mueve la cámara, tampoco con una calle elegida', async () => {
+  const calles = [horizontal, calle('otra', 'Calle Otra', [37.402, -5.99])]
+  const { rerender } = render(<MapaCalles calles={calles} alElegir={vi.fn()} />)
+  const inicial = centro('Calle Recta')
+  const otras = [calle('nueva', 'Calle Nueva', [37.41, -5.98]), ...calles]
+  rerender(<MapaCalles calles={otras} alElegir={vi.fn()} />)
+  expect(centro('Calle Recta')).toEqual(inicial)
+  rerender(<MapaCalles calles={otras} elegida="recta" nombrarElegida={false} alElegir={vi.fn()} />)
+  const [x, y] = centro('Calle Recta')
+  // La flecha derecha desplaza el mapa 80 px: es la vista que ha elegido la persona.
+  fireEvent.focus(mapa())
+  fireEvent.keyDown(mapa(), { keyCode: 39 })
+  const movida = [x - 80, y]
+  await waitFor(() => expect(centro('Calle Recta')).toEqual(movida))
+  rerender(<MapaCalles calles={[...otras]} elegida="recta" nombrarElegida={false} alElegir={vi.fn()} />)
+  expect(centro('Calle Recta')).toEqual(movida)
 })

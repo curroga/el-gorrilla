@@ -14,6 +14,8 @@ import '../styles/portada.css'
 import '../styles/mapa-publico.css'
 
 const AVISO_CERRADO = 'mapa-aviso-cerrado'
+// Nada tapa todavía el mapa: la hoja y la ficha van debajo.
+const MARGEN_MAPA = { top: 0, right: 0, bottom: 0, left: 0 }
 
 function Mapa() {
   const { isLoggedIn, user } = useContext(AuthContext)
@@ -122,6 +124,9 @@ function Mapa() {
     refrescar()
   }
 
+  // En el móvil la ficha ya dice el nombre; con más ancho cabe también sobre la calle.
+  const nombrarElegida = window.matchMedia?.('(min-width: 48rem)').matches ?? false
+
   return (
     <section className="portada" aria-labelledby="portada-titulo">
       <h1 id="portada-titulo" className="solo-lector">Calles de tu barrio</h1>
@@ -144,7 +149,8 @@ function Mapa() {
       </aside>}
       {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos}
         consulta={consulta} alSalir={refrescar} />}
-      <MapaCalles calles={calles} alElegir={elegirCalle} />
+      <MapaCalles calles={calles} elegida={calle?.id ?? null} nombradas={calles.slice(0, 3).map(({ id }) => id)}
+        nombrarElegida={nombrarElegida} margen={MARGEN_MAPA} alElegir={elegirCalle} />
       {estado === 'cargando' && <p className="mapa-mensaje" role="status">Cargando calles…</p>}
       {estado === 'error' && <div className="mapa-mensaje">
         <p role="alert">No se han podido cargar las calles.</p>

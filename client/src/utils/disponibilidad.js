@@ -1,3 +1,5 @@
+import { puntoMedio } from '../components/mapa-publico/mapa/geometria'
+
 const HISTORICO = new Map([
   ['normalmente', { orden: 3, estado: 'libre', frase: 'Normalmente hay sitio a esta hora' }],
   ['a_veces', { orden: 4, estado: 'pocas', frase: 'A veces hay sitio' }],
@@ -52,13 +54,20 @@ function posicionValida(posicion) {
     && Math.abs(posicion[0]) <= 90 && Math.abs(posicion[1]) <= 180
 }
 
+// Un trazado roto no debe romper el mapa: la calle se queda como si no lo tuviera.
+function trazadoValido(trazado) {
+  return Array.isArray(trazado) && trazado.length >= 2 && trazado.every(posicionValida)
+}
+
 export function callesParaElMapa(datos) {
   return datos.flatMap((calle) => {
     if (typeof calle?._id !== 'string' || typeof calle.name !== 'string') return []
+    const trazado = trazadoValido(calle.trazado) ? calle.trazado : null
     return [{
       id: calle._id,
       nombre: calle.name,
-      posicion: posicionValida(calle.positionMarker) ? calle.positionMarker : null,
+      posicion: posicionValida(calle.positionMarker) ? calle.positionMarker : trazado && puntoMedio(trazado),
+      trazado,
       senal: senalPublica(calle.disponibilidad),
       historico: resumenHistorico(calle.historico)
     }]

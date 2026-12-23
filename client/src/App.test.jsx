@@ -245,7 +245,7 @@ describe('Rutas (S2)', () => {
     }
   )
 
-  it('S10: el tema conserva las teselas de OpenStreetMap y solo oscurece su capa', async () => {
+  it('S10: el tema conserva las teselas de OpenStreetMap y solo filtra su capa', async () => {
     getCallesPublicasService.mockResolvedValue({ data: [{
       _id: 'feria', name: 'Calle Feria', positionMarker: [37.4, -5.99],
       disponibilidad: { nivel: '1', tipo: 'hueco_avisado', minutos: 0 }, historico: null
@@ -268,7 +268,7 @@ describe('Rutas (S2)', () => {
         return total + peso * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
       }, 0)
     }
-    const fondo = () => luminancia(declaracion('.mapa-pin button', 'background'))
+    const fondo = () => luminancia(declaracion('.mapa-pin i', 'background'))
     const contraste = (texto) => (Math.max(fondo(), texto) + 0.05) / (Math.min(fondo(), texto) + 0.05)
     const filtro = (elemento) => getComputedStyle(elemento).filter || 'none'
 
@@ -292,10 +292,11 @@ describe('Rutas (S2)', () => {
         }
       }
       expect(atribucion).toBeVisible()
-      expect(contraste(luminancia(declaracion('.mapa-pin button', 'color')))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(luminancia(declaracion('.mapa-pin', 'color')))).toBeGreaterThanOrEqual(4.5)
       expect(contraste(luminancia(declaracion('.mapa-estado-libre', 'color')))).toBeGreaterThanOrEqual(3)
     }
-    expect(filtro(capa)).toBe('none')
+    expect(filtro(capa)).toMatch(/saturate\(/)
+    expect(filtro(capa)).not.toMatch(/invert\(/)
     comprobarCapas()
 
     fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
