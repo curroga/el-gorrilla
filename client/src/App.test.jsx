@@ -330,7 +330,7 @@ describe('Las pantallas siguen el tema elegido (S10)', () => {
   it('Mis coches conserva la sesión y hereda el tema oscuro elegido', async () => {
     montar('/cars', { conSesion: true })
     const contenido = within(screen.getByRole('main'))
-    expect(await contenido.findByText('No tienes vehículos registrados')).toBeVisible()
+    expect(await contenido.findByText('No tienes coches registrados')).toBeVisible()
     elegirOscuro()
     comprobarTemaHeredado(contenido.getByRole('heading', { level: 1, name: 'Mis coches' }))
     expect(rutaActual()).toBe('/cars')

@@ -17,8 +17,8 @@ function CarList({ enPerfil = false }) {
   const { lista: list, setLista: setList, estado, cargar } = useCargaLista(getAllCarsService)
   const [mostrarAddCars, setMostrarAddCars] = useState(false)
   const Titulo = enPerfil ? 'h2' : 'h1'
-  const estadoCarga = <EstadoCargaLista estado={estado} mensajeCarga="Cargando vehículos…"
-    mensajeError="No se han podido cargar tus vehículos." reintentar={cargar} />
+  const estadoCarga = <EstadoCargaLista estado={estado} mensajeCarga="Cargando coches…"
+    mensajeError="No se han podido cargar tus coches." reintentar={cargar} />
 
   useLayoutEffect(() => {
     if (!mostrarAddCars) return undefined
@@ -58,12 +58,12 @@ function CarList({ enPerfil = false }) {
     <section className={enPerfil ? 'coches' : 'coches coches-pagina'}>
       <header className="coches-cabecera">
         <div>
-          <Titulo>{enPerfil ? 'Mis Vehículos' : 'Mis coches'}</Titulo>
-          {list && <p>Vehículos registrados: {list.length}</p>}
+          <Titulo>Mis coches</Titulo>
+          {list && <p>Coches registrados: {list.length}</p>}
         </div>
         {list && (
           <button type="button" className="boton boton-primario" onClick={abrir} aria-haspopup="dialog">
-            <IconoMas tamano={20} /> Agregar Vehículo
+            <IconoMas tamano={20} /> Agregar coche
           </button>
         )}
       </header>
@@ -75,7 +75,7 @@ function CarList({ enPerfil = false }) {
             cerrar()
           }}>
           <div className="coches-dialogo-cabecera">
-            <h2 id={tituloDialogo}>Agregar Nuevo Vehículo</h2>
+            <h2 id={tituloDialogo}>Agregar nuevo coche</h2>
             <button type="button" className="boton-icono" aria-label="Cerrar" onClick={cerrar}>
               <IconoCerrar />
             </button>
@@ -89,9 +89,9 @@ function CarList({ enPerfil = false }) {
       {list && (list.length === 0 ? (
         <div className="coches-vacio">
           <IconoCoche />
-          <p>No tienes vehículos registrados</p>
+          <p>No tienes coches registrados</p>
           <button type="button" className="boton boton-secundario" onClick={abrir} aria-haspopup="dialog">
-            Agregar Mi Primer Vehículo
+            Agregar mi primer coche
           </button>
         </div>
       ) : (

@@ -372,7 +372,7 @@ describe('CallesDetails', () => {
     expect(getCallesDetailsService).toHaveBeenCalledTimes(2)
     expect(screen.getByText('Seat León · Azul · •••GH')).toBeInTheDocument()
     expect(screen.getByText('Tu coche')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /🚪 Retirar/ })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^Retirar$/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
     expect(deleteCallesService).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
@@ -380,7 +380,7 @@ describe('CallesDetails', () => {
 
   it.each([
     { tipo: 'admin', cocheId: 'car2', accion: /Retirar coche:/ },
-    { tipo: 'propio', cocheId: 'car1', accion: /🚪 Retirar/ }
+    { tipo: 'propio', cocheId: 'car1', accion: /^Retirar$/ }
   ])('confirms the $tipo withdrawal and retries only GET until the street is fresh', async ({ tipo, cocheId, accion }) => {
     const [propio] = mockCalleWithCars.coches
     const coches = [propio, cocheAjeno]
@@ -415,7 +415,7 @@ describe('CallesDetails', () => {
     expect(getCallesDetailsService).toHaveBeenCalledTimes(3)
     fireEvent.click(retryAgain)
 
-    expect(await screen.findByRole('button', { name: tipo === 'admin' ? /🚪 Retirar/ : /Aparcar/ })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: tipo === 'admin' ? /^Retirar$/ : /Aparcar/ })).toBeEnabled()
     if (tipo === 'admin') expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: accion })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reintentar actualización' })).not.toBeInTheDocument()
@@ -483,7 +483,7 @@ describe('CallesDetails', () => {
 
     expect(await screen.findByText('Tu coche')).toBeInTheDocument()
     expect(screen.getByTestId('map-view-details')).toHaveTextContent(`Tus coches:${propio.modelo}`)
-    expect(await screen.findByRole('button', { name: /🚪 Retirar/ })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^Retirar$/ })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /Retirar coche/ })).not.toBeInTheDocument()
   })
 
@@ -500,7 +500,7 @@ describe('CallesDetails', () => {
     expect(screen.getAllByText('Tu coche')).toHaveLength(1)
     expect(screen.getByTestId('map-view-details')).toHaveTextContent(`Tus coches:${propio.modelo}`)
     expect(screen.getByTestId('map-view-details')).not.toHaveTextContent(/Ford Focus|Seat León/)
-    expect(await screen.findByRole('button', { name: /🚪 Retirar/ })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^Retirar$/ })).toBeEnabled()
   })
 
   it('renders map component with correct details', async () => {
@@ -519,7 +519,7 @@ describe('CallesDetails', () => {
 
     render(<CallesDetails />)
 
-    expect(await screen.findByRole('heading', { name: '🚗 Mis Vehículos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis coches' })).toBeInTheDocument()
   })
 
   it('has back to calles link', async () => {

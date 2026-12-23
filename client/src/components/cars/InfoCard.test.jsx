@@ -38,7 +38,7 @@ describe('InfoCard edit form', () => {
     expect(boton).toBeDisabled()
 
     await act(async () => intento.reject(new Error('fallo')))
-    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar el vehículo')
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar el coche')
     expect(field('color')).toHaveValue('azul')
     expect(boton).toBeEnabled()
 
