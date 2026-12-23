@@ -1,0 +1,34 @@
+{
+  "title": "Mapa principal",
+  "brief": "Pantalla principal de El Gorrilla: quien vuelve a casa en coche quiere saber en qué calle cercana es probable encontrar aparcamiento, según los avisos de sus vecinos. Mapa, hoja y ficha, en móvil y escritorio, en claro y oscuro.",
+  "artboards": [
+    {
+      "file": "01-calles-pintadas.html",
+      "title": "Calles pintadas",
+      "tradeoff": "Se entiende de un vistazo dónde buscar; hay que dibujar el trazado de cada calle, hoy solo se guarda un punto.",
+      "width": 1400,
+      "height": 1941
+    },
+    {
+      "file": "02-la-respuesta.html",
+      "title": "La respuesta primero",
+      "tradeoff": "La decisión más rápida, casi sin leer el mapa; puede mandar a varios vecinos a la misma calle a la vez.",
+      "width": 1400,
+      "height": 1941
+    },
+    {
+      "file": "03-tarjetas.html",
+      "title": "Tarjetas al pulgar",
+      "tradeoff": "Se usa con una mano y sirve con los datos de hoy; solo se compara una calle o dos a la vez.",
+      "width": 1400,
+      "height": 1941
+    },
+    {
+      "file": "04-calles-con-azulejo.html",
+      "title": "Calles pintadas con azulejo",
+      "tradeoff": "Une la mejor búsqueda con el carácter sevillano; sigue necesitando el trazado de cada calle y el rótulo ocupa parte del alto de la ficha.",
+      "width": 1400,
+      "height": 1965
+    }
+  ]
+}

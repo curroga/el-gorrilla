@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El Gorrilla · Sistema de diseño</title>
+<style>
+:root {
+  --paleta-terracota: #e07b53;
+  --paleta-terracota-calida: #d4956a;
+  --paleta-terracota-fuerte: #b5532f;
+  --paleta-crema: #faf8f5;
+  --paleta-crema-oscura: #f0ebe4;
+  --paleta-tinta: #1a1a2e;
+  --paleta-tinta-clara: #4a4a5e;
+  --paleta-tinta-apagada: #8b8b9e;
+  --paleta-blanco: #ffffff;
+  --paleta-arena: #e8e4df;
+  
+  --fuente-titulos: Georgia, 'Times New Roman', serif;
+  --fuente-texto: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  
+  --radio-sm: 8px;
+  --radio-md: 16px;
+  --radio-lg: 24px;
+  --radio-xl: 32px;
+  --radio-pildora: 999px;
+  
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 20px;
+  --espacio-6: 24px;
+  --espacio-8: 32px;
+  --espacio-10: 40px;
+  --espacio-12: 48px;
+  
+  --sombra-sm: 0 2px 8px rgba(26, 26, 46, 0.06);
+  --sombra-md: 0 8px 24px rgba(26, 26, 46, 0.08);
+  --sombra-lg: 0 16px 48px rgba(26, 26, 46, 0.12);
+  
+  --objetivo-minimo: 44px;
+  
+  --transicion-rapida: 0.2s ease;
+}
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-fondo: var(--paleta-crema);
+  --color-superficie: var(--paleta-blanco);
+  --color-superficie-hundida: var(--paleta-crema-oscura);
+  --color-tarjeta: var(--paleta-blanco);
+  --color-texto: var(--paleta-tinta);
+  --color-texto-secundario: var(--paleta-tinta-clara);
+  --color-borde: var(--paleta-arena);
+  --color-borde-fuerte: var(--paleta-tinta-apagada);
+  --color-accion: var(--paleta-terracota-fuerte);
+  --color-accion-texto: #ffffff;
+  --color-accion-hover: var(--paleta-tinta);
+  --color-enlace: var(--paleta-terracota-fuerte);
+  --color-foco: var(--paleta-tinta);
+  --color-velo: rgba(26, 26, 46, 0.5);
+  --color-pestana-activa: var(--paleta-terracota-fuerte);
+  --color-seleccion-texto: #ffffff;
+  --color-campo-fondo: var(--paleta-blanco);
+  --color-placeholder: var(--paleta-tinta-clara);
+  
+  --estado-libre: #2f7d4f;
+  --estado-pocas: #8a5a00;
+  --estado-completo: #b42318;
+  --estado-sin-datos: var(--paleta-tinta-clara);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-fondo: var(--paleta-tinta);
+  --color-superficie: var(--paleta-tinta);
+  --color-superficie-hundida: rgba(250, 248, 245, 0.06);
+  --color-tarjeta: rgba(250, 248, 245, 0.06);
+  --color-texto: var(--paleta-crema);
+  --color-texto-secundario: var(--paleta-crema-oscura);
+  --color-borde: rgba(250, 248, 245, 0.14);
+  --color-borde-fuerte: rgba(250, 248, 245, 0.45);
+  --color-accion: var(--paleta-terracota);
+  --color-accion-texto: var(--paleta-tinta);
+  --color-accion-hover: var(--paleta-terracota-calida);
+  --color-enlace: var(--paleta-terracota);
+  --color-foco: var(--paleta-terracota);
+  --color-velo: rgba(26, 26, 46, 0.72);
+  --color-pestana-activa: var(--paleta-terracota);
+  --color-seleccion-texto: var(--paleta-tinta);
+  --color-campo-fondo: var(--paleta-tinta);
+  --color-placeholder: var(--paleta-tinta-apagada);
+  --estado-libre: #6fcf97;
+  --estado-pocas: #f0c060;
+  --estado-completo: #f08a80;
+  
+  --estado-sin-datos: #a0a0b2;
+}
+:root{--altura-barra-superior:56px;--altura-barra-pestanas:64px}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--fuente-texto);line-height:1.5;background:var(--color-fondo);color:var(--color-texto)}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--color-foco);outline-offset:2px}
+main{max-width:1440px;margin:0 auto;padding:var(--espacio-8)}
+h1,h2,h3{font-family:var(--fuente-titulos);line-height:1.2}
+h1{font-size:2rem;margin:0}h2{font-size:1.5rem;margin:0}h3{font-size:1.1rem;margin:var(--espacio-6) 0 var(--espacio-3)}
+header{display:flex;align-items:center;gap:var(--espacio-4);margin-bottom:var(--espacio-6)}
+.logo{flex:none}.logo-fondo{fill:var(--color-accion)}.logo-letra{fill:var(--color-accion-texto)}
+.temas,.medidas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--espacio-6)}
+.tema{padding:var(--espacio-6);border:1px solid var(--color-borde);border-radius:var(--radio-md);background:var(--color-fondo);color:var(--color-texto);min-width:0}
+ul{list-style:none;margin:0;padding:0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--espacio-2)}
+.sw li{display:flex;align-items:center;gap:var(--espacio-2);font-size:13px;min-width:0}
+.sw span{width:40px;height:40px;flex:none;border-radius:var(--radio-sm);border:1px solid var(--color-borde-fuerte)}
+code{font-size:13px;overflow-wrap:anywhere}
+.fila{display:flex;flex-wrap:wrap;gap:var(--espacio-3);align-items:center}
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:var(--espacio-2);min-height:var(--objetivo-minimo);padding:var(--espacio-2) var(--espacio-5);border:1px solid transparent;border-radius:var(--radio-sm);font-weight:600;cursor:pointer;transition:background-color var(--transicion-rapida),color var(--transicion-rapida)}
+.boton-primario{background:var(--color-accion);color:var(--color-accion-texto)}.boton-primario:hover{background:var(--color-accion-hover)}
+.boton-secundario{background:var(--color-superficie);color:var(--color-texto);border-color:var(--color-borde-fuerte)}.boton-secundario:hover{background:var(--color-superficie-hundida)}
+.boton-texto{background:none;color:var(--color-enlace);text-decoration:underline;text-underline-offset:3px}
+.est{display:inline-flex;align-items:center;gap:var(--espacio-1);margin-right:var(--espacio-3)}
+.sim path{fill:currentColor}.sim.e-dificil path,.sim.e-sin-datos path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.e-libre{color:var(--estado-libre)}.e-pocas{color:var(--estado-pocas)}.e-dificil{color:var(--estado-completo)}.e-sin-datos{color:var(--estado-sin-datos)}
+.pestanas{display:flex;background:var(--color-superficie);border-top:1px solid var(--color-borde)}
+.pestana{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:var(--altura-barra-pestanas);color:var(--color-texto-secundario);font-size:0.8rem;font-weight:600;text-decoration:none}
+.pestana[aria-current]{color:var(--color-pestana-activa);font-weight:800}
+.pestana[aria-current]::before{content:'';position:absolute;top:0;left:50%;width:36px;height:3px;margin-left:-18px;border-radius:0 0 3px 3px;background:var(--color-pestana-activa)}
+.hoja{padding:0 var(--espacio-4) var(--espacio-3);border:1px solid var(--color-borde);border-radius:var(--radio-lg) var(--radio-lg) 0 0;background:var(--color-superficie);box-shadow:var(--sombra-md)}
+.asa{display:grid;justify-items:center;gap:var(--espacio-1);width:100%;min-height:var(--objetivo-minimo);padding:var(--espacio-2) 0;border:0;background:none;color:var(--color-texto);font-weight:700;cursor:pointer}
+.asa span{width:40px;height:5px;border-radius:var(--radio-pildora);background:var(--color-borde-fuerte)}
+input{width:100%;min-height:var(--objetivo-minimo);padding:var(--espacio-2) var(--espacio-3);border:1px solid var(--color-borde-fuerte);border-radius:var(--radio-sm);background:var(--color-campo-fondo);color:var(--color-texto)}
+input::placeholder{color:var(--color-placeholder)}
+.solo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tipo p{margin:0 0 var(--espacio-2)}
+.cajas{display:flex;flex-wrap:wrap;gap:var(--espacio-4);align-items:flex-end}
+.cajas li{display:grid;justify-items:center;gap:var(--espacio-2);font-size:13px}
+.cajas span{display:block;background:var(--color-superficie);border:1px solid var(--color-borde-fuerte)}
+.barra span{background:var(--color-accion);border:0;height:16px}
+.mov{width:48px;height:48px;border-radius:var(--radio-sm);background:var(--color-accion);transition:transform var(--transicion-rapida)}
+.pista{display:inline-block;padding:var(--espacio-2);min-width:180px;border:1px dashed var(--color-borde-fuerte);border-radius:var(--radio-sm)}
+.pista:hover .mov,.pista:focus-visible .mov{transform:translateX(116px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header><svg class="logo" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><rect class="logo-fondo" width="32" height="32" rx="8"/><path class="logo-letra" d="M11 24V8h6.2c3.6 0 5.8 2 5.8 5.1s-2.2 5.1-5.8 5.1H14.4V24z M14.4 15.3h2.6c1.7 0 2.6-.8 2.6-2.2s-.9-2.2-2.6-2.2h-2.6z"/></svg><div><h1>El Gorrilla · Sistema de diseño</h1><div>Valores de <code>client/src/styles/tokens.css</code>, <code>shell.css</code>, <code>formulario.css</code> y <code>mapa-publico.css</code>. El detalle está en <code>design/system.md</code>.</div></div></header>
+<div class="temas"><section class="tema" data-theme="light" aria-label="Tema claro">
+<h2>Tema claro</h2>
+<h3>Colores semánticos y estados</h3><ul class="sw"><li><span style="background:var(--color-fondo)"></span><code>--color-fondo</code></li><li><span style="background:var(--color-superficie)"></span><code>--color-superficie</code></li><li><span style="background:var(--color-superficie-hundida)"></span><code>--color-superficie-hundida</code></li><li><span style="background:var(--color-tarjeta)"></span><code>--color-tarjeta</code></li><li><span style="background:var(--color-texto)"></span><code>--color-texto</code></li><li><span style="background:var(--color-texto-secundario)"></span><code>--color-texto-secundario</code></li><li><span style="background:var(--color-borde)"></span><code>--color-borde</code></li><li><span style="background:var(--color-borde-fuerte)"></span><code>--color-borde-fuerte</code></li><li><span style="background:var(--color-accion)"></span><code>--color-accion</code></li><li><span style="background:var(--color-accion-texto)"></span><code>--color-accion-texto</code></li><li><span style="background:var(--color-accion-hover)"></span><code>--color-accion-hover</code></li><li><span style="background:var(--color-enlace)"></span><code>--color-enlace</code></li><li><span style="background:var(--color-foco)"></span><code>--color-foco</code></li><li><span style="background:var(--color-velo)"></span><code>--color-velo</code></li><li><span style="background:var(--color-pestana-activa)"></span><code>--color-pestana-activa</code></li><li><span style="background:var(--color-seleccion-texto)"></span><code>--color-seleccion-texto</code></li><li><span style="background:var(--color-campo-fondo)"></span><code>--color-campo-fondo</code></li><li><span style="background:var(--color-placeholder)"></span><code>--color-placeholder</code></li><li><span style="background:var(--estado-libre)"></span><code>--estado-libre</code></li><li><span style="background:var(--estado-pocas)"></span><code>--estado-pocas</code></li><li><span style="background:var(--estado-completo)"></span><code>--estado-completo</code></li><li><span style="background:var(--estado-sin-datos)"></span><code>--estado-sin-datos</code></li></ul>
+<h3>Botones</h3><div class="fila">
+<button class="boton boton-primario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/></svg> Aparcar aquí</button><button class="boton boton-secundario">Cómo llegar</button><button class="boton boton-texto">Volver a la lista</button></div>
+<h3>Estado: forma, palabra y color</h3><div class="fila"><span class="est"><svg class="sim e-libre" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Z"/></svg>Más probable</span><span class="est"><svg class="sim e-pocas" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 14.6 13.6H1.4Z"/></svg>Posible</span><span class="est"><svg class="sim e-dificil" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4Z"/></svg>Difícil</span><span class="est"><svg class="sim e-sin-datos" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 6a2.8 2.8 0 1 1 4.4 2.3C8.5 9 8 9.5 8 10.5M8 13v.1"/></svg>Sin datos</span></div>
+<h3>Pestañas</h3><nav class="pestanas" aria-label="Pestañas (claro)"><a class="pestana" href="#" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a><a class="pestana" href="#" ><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/></svg>Mis coches</a><a class="pestana" href="#" ><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</a></nav>
+<h3>Hoja del mapa</h3><div class="hoja"><button class="asa" aria-label="Ver calles"><span></span>12 calles · desliza para ver</button></div>
+<h3>Campo</h3><label class="solo" for="c-light">Buscar calle</label><input id="c-light" type="search" placeholder="Buscar calle">
+</section><section class="tema" data-theme="dark" aria-label="Tema oscuro">
+<h2>Tema oscuro</h2>
+<h3>Colores semánticos y estados</h3><ul class="sw"><li><span style="background:var(--color-fondo)"></span><code>--color-fondo</code></li><li><span style="background:var(--color-superficie)"></span><code>--color-superficie</code></li><li><span style="background:var(--color-superficie-hundida)"></span><code>--color-superficie-hundida</code></li><li><span style="background:var(--color-tarjeta)"></span><code>--color-tarjeta</code></li><li><span style="background:var(--color-texto)"></span><code>--color-texto</code></li><li><span style="background:var(--color-texto-secundario)"></span><code>--color-texto-secundario</code></li><li><span style="background:var(--color-borde)"></span><code>--color-borde</code></li><li><span style="background:var(--color-borde-fuerte)"></span><code>--color-borde-fuerte</code></li><li><span style="background:var(--color-accion)"></span><code>--color-accion</code></li><li><span style="background:var(--color-accion-texto)"></span><code>--color-accion-texto</code></li><li><span style="background:var(--color-accion-hover)"></span><code>--color-accion-hover</code></li><li><span style="background:var(--color-enlace)"></span><code>--color-enlace</code></li><li><span style="background:var(--color-foco)"></span><code>--color-foco</code></li><li><span style="background:var(--color-velo)"></span><code>--color-velo</code></li><li><span style="background:var(--color-pestana-activa)"></span><code>--color-pestana-activa</code></li><li><span style="background:var(--color-seleccion-texto)"></span><code>--color-seleccion-texto</code></li><li><span style="background:var(--color-campo-fondo)"></span><code>--color-campo-fondo</code></li><li><span style="background:var(--color-placeholder)"></span><code>--color-placeholder</code></li><li><span style="background:var(--estado-libre)"></span><code>--estado-libre</code></li><li><span style="background:var(--estado-pocas)"></span><code>--estado-pocas</code></li><li><span style="background:var(--estado-completo)"></span><code>--estado-completo</code></li><li><span style="background:var(--estado-sin-datos)"></span><code>--estado-sin-datos</code></li></ul>
+<h3>Botones</h3><div class="fila">
+<button class="boton boton-primario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/></svg> Aparcar aquí</button><button class="boton boton-secundario">Cómo llegar</button><button class="boton boton-texto">Volver a la lista</button></div>
+<h3>Estado: forma, palabra y color</h3><div class="fila"><span class="est"><svg class="sim e-libre" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Z"/></svg>Más probable</span><span class="est"><svg class="sim e-pocas" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 14.6 13.6H1.4Z"/></svg>Posible</span><span class="est"><svg class="sim e-dificil" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.4a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4Z"/></svg>Difícil</span><span class="est"><svg class="sim e-sin-datos" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 6a2.8 2.8 0 1 1 4.4 2.3C8.5 9 8 9.5 8 10.5M8 13v.1"/></svg>Sin datos</span></div>
+<h3>Pestañas</h3><nav class="pestanas" aria-label="Pestañas (oscuro)"><a class="pestana" href="#" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a><a class="pestana" href="#" ><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/></svg>Mis coches</a><a class="pestana" href="#" ><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</a></nav>
+<h3>Hoja del mapa</h3><div class="hoja"><button class="asa" aria-label="Ver calles"><span></span>12 calles · desliza para ver</button></div>
+<h3>Campo</h3><label class="solo" for="c-dark">Buscar calle</label><input id="c-dark" type="search" placeholder="Buscar calle">
+</section></div>
+<div class="medidas">
+<section><h3>Paleta base</h3><ul class="sw"><li><span style="background:var(--paleta-terracota)"></span><code>--paleta-terracota</code></li><li><span style="background:var(--paleta-terracota-calida)"></span><code>--paleta-terracota-calida</code></li><li><span style="background:var(--paleta-terracota-fuerte)"></span><code>--paleta-terracota-fuerte</code></li><li><span style="background:var(--paleta-crema)"></span><code>--paleta-crema</code></li><li><span style="background:var(--paleta-crema-oscura)"></span><code>--paleta-crema-oscura</code></li><li><span style="background:var(--paleta-tinta)"></span><code>--paleta-tinta</code></li><li><span style="background:var(--paleta-tinta-clara)"></span><code>--paleta-tinta-clara</code></li><li><span style="background:var(--paleta-tinta-apagada)"></span><code>--paleta-tinta-apagada</code></li><li><span style="background:var(--paleta-blanco)"></span><code>--paleta-blanco</code></li><li><span style="background:var(--paleta-arena)"></span><code>--paleta-arena</code></li></ul></section>
+<section class="tipo"><h3>Tipografía</h3>
+<p style="font-family:var(--fuente-titulos);font-size:1.65rem;font-weight:700;line-height:1.2">Georgia, título de hoja 1.65rem</p>
+<p style="font-family:var(--fuente-titulos);font-size:1.5rem;font-weight:700">Título de formulario 1.5rem</p>
+<p style="font-family:var(--fuente-titulos);font-size:1.2rem;font-weight:700">Marca 1.2rem</p>
+<p>Texto del sistema, cuerpo con interlineado 1.5.</p>
+<p style="font-size:0.8rem;font-weight:600">Pestaña y leyenda 0.8rem</p></section>
+<section><h3>Espaciado</h3><ul class="barra"><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-1</code><span style="width:var(--espacio-1)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-2</code><span style="width:var(--espacio-2)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-3</code><span style="width:var(--espacio-3)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-4</code><span style="width:var(--espacio-4)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-5</code><span style="width:var(--espacio-5)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-6</code><span style="width:var(--espacio-6)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-8</code><span style="width:var(--espacio-8)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-10</code><span style="width:var(--espacio-10)"></span></li><li style="display:flex;gap:12px;align-items:center;font-size:13px"><code style="width:110px">--espacio-12</code><span style="width:var(--espacio-12)"></span></li></ul></section>
+<section><h3>Radios</h3><ul class="cajas"><li><span style="width:88px;height:72px;border-radius:var(--radio-sm)"></span><code>--radio-sm</code></li><li><span style="width:88px;height:72px;border-radius:var(--radio-md)"></span><code>--radio-md</code></li><li><span style="width:88px;height:72px;border-radius:var(--radio-lg)"></span><code>--radio-lg</code></li><li><span style="width:88px;height:72px;border-radius:var(--radio-xl)"></span><code>--radio-xl</code></li><li><span style="width:88px;height:72px;border-radius:var(--radio-pildora)"></span><code>--radio-pildora</code></li></ul>
+<h3>Sombras</h3><ul class="cajas"><li><span style="width:120px;height:72px;border-radius:var(--radio-md);box-shadow:var(--sombra-sm);border-color:var(--color-borde)"></span><code>--sombra-sm</code></li><li><span style="width:120px;height:72px;border-radius:var(--radio-md);box-shadow:var(--sombra-md);border-color:var(--color-borde)"></span><code>--sombra-md</code></li><li><span style="width:120px;height:72px;border-radius:var(--radio-md);box-shadow:var(--sombra-lg);border-color:var(--color-borde)"></span><code>--sombra-lg</code></li></ul></section>
+<section><h3>Movimiento</h3><p><code>--transicion-rapida: 0.2s ease</code>. Pasa el cursor o enfoca la pista. Con movimiento reducido no hay transición.</p><button class="pista" style="background:none;color:inherit" aria-label="Probar la transición"><div class="mov"></div></button></section>
+<section><h3>Objetivo táctil</h3><p><code>--objetivo-minimo: 44px</code>. Barra superior 56px, barra de pestañas 64px.</p><ul class="cajas"><li><span style="width:var(--objetivo-minimo);height:var(--objetivo-minimo);border-radius:50%"></span>44 × 44</li></ul></section>
+</div></main></body></html>
