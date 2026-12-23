@@ -131,11 +131,6 @@
   margin-top: var(--espacio-3);
 }
 
-.perfil-tu-cuenta .boton:disabled {
-  opacity: 0.7;
-  cursor: progress;
-}
-
 .perfil-tu-cuenta .perfil-borrado {
   border-color: var(--estado-completo);
 }
