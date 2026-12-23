@@ -32,8 +32,9 @@ export default function SelectorCoche({ calleId, alCancelar, alConfirmar }) {
     let respuesta
     try {
       respuesta = await updateCochesEnCallesService(calleId, cocheId)
-    } catch {
-      setError('No se ha podido confirmar el aparcamiento.')
+    } catch (error) {
+      const limite = error.response?.status === 429 && error.response.data?.errorMessage
+      setError(limite || 'No se ha podido confirmar el aparcamiento.')
       setEnviando(false)
       return
     }

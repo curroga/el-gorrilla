@@ -84,7 +84,7 @@ describe('Signup en /signup (S2)', () => {
     expect(authContext.authenticaUser).not.toHaveBeenCalled()
   })
 
-  it.each([[400, 'La contraseña debe de tener mínimo 8 caracteres, una mayúscula y un número'], [409, 'El nombre de usuario o el email ya están en uso.']])(
+  it.each([[400, 'La contraseña debe de tener mínimo 8 caracteres, una mayúscula y un número'], [409, 'El nombre de usuario o el email ya están en uso.'], [429, 'Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde.']])(
     'un %s muestra el mensaje del servidor como alerta y no entra',
     async (status, errorMessage) => {
       signupService.mockRejectedValue({ response: { status, data: { errorMessage } } })
