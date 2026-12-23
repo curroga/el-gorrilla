@@ -29,8 +29,9 @@ const userSchema = new Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Calles"
     }],
-    // uso interno: cada alta de coche lo incrementa dentro de su transacción para que
-    // dos altas del mismo usuario choquen (máximo de coches). No se envía al cliente.
+    // uso interno: cada alta de coche, aparcamiento, salida y aviso lo incrementa dentro
+    // de su transacción (usarCuenta) para que choque con otra alta (máximo de coches) y
+    // con el borrado de la cuenta. No se envía al cliente.
     carsVersion: {
       type: Number,
       select: false

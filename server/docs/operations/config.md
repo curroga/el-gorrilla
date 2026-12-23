@@ -80,7 +80,7 @@ El contador está en memoria (`middlewares/limitador.js`): es de un solo proceso
 
 ## Límite de contraseñas incorrectas
 
-`PATCH /api/auth/password` admite 10 contraseñas actuales incorrectas por usuario en 15 minutos; después responde `429` sin calcular bcrypt. Cada petición válida reserva un intento antes de comprobar la contraseña, así que las simultáneas no superan el límite; solo cuentan los fallos (un acierto o un error inesperado libera la reserva, y un acierto no borra los fallos anteriores). Usa el mismo contador en memoria (`middlewares/limitador.js`) y es independiente del límite de inicio de sesión.
+`PATCH /api/auth/password` y `DELETE /api/auth/me` comparten 10 contraseñas incorrectas por usuario en 15 minutos; después responden `429` sin calcular bcrypt. Cada petición válida reserva un intento antes de comprobar la contraseña, así que las simultáneas no superan el límite; solo cuentan los fallos (un acierto o un error inesperado libera la reserva, y un acierto no borra los fallos anteriores). Usa el mismo contador en memoria (`middlewares/limitador.js`) y es independiente del límite de inicio de sesión.
 
 ## Límite de movimientos al aparcar
 

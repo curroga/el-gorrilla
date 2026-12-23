@@ -151,8 +151,47 @@ sequenceDiagram
 
 Por qué ningún token anterior sobrevive: [auth.md](../../security/auth.md#cerrar-las-demás-sesiones).
 
+## Borrar la cuenta (`DELETE /api/auth/me`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant R as auth.routes.js me
+    participant T as Transacción
+    participant DB as MongoDB
+    U->>R: DELETE {password} + Bearer token
+    alt falta la contraseña o no es texto
+        R-->>U: 400 mensaje de la validación
+    else 10 fallos del usuario en 15 minutos (compartidos con el cambio de contraseña)
+        R-->>U: 429 "Demasiados intentos con la contraseña. Inténtalo de nuevo más tarde."
+    else bcrypt.compare falla
+        R-->>U: 403 "La contraseña actual no es correcta"
+    else correcta
+        R->>T: transaction(session)
+        T->>DB: users: leer {_id, password: hash comprobado}
+        opt es administrador
+            T->>DB: users: escribir otro administrador ($inc carsVersion)
+        end
+        alt la cuenta ya no existe o cambió su contraseña
+            R-->>U: 401 "Token no valido o no hay token"
+        else no hay otro administrador
+            R-->>U: 409 "Eres el único administrador: nombra a otro antes de borrar tu cuenta"
+        else
+            T->>DB: borrar usuario y coches, sacarlos de las calles y borrar sus eventos
+            R-->>U: 200 {message: "Cuenta borrada"}
+        end
+    end
+```
+
+- Se borra todo o nada. Los datos de otros usuarios no cambian; las plazas quedan libres sin escribir ningún `hueco_libre`.
+- **Operaciones simultáneas del mismo usuario.** Aparcar, liberar, crear un coche y avisar incrementan `User.carsVersion` al empezar su transacción (`usarCuentaPropia`), y añadir un favorito escribe el propio usuario. Como el borrado elimina ese mismo documento, MongoDB detecta el choque y repite una de las dos transacciones: o la operación termina antes, y el borrado ve y elimina lo que guardó, o ve que la cuenta ya no existe, responde `401` y no guarda nada.
+- **Siempre queda un administrador.** Quien se borra escribe a otro administrador en su transacción. Si ese otro se está borrando a la vez, chocan: uno se repite, ve que está solo y recibe `409`.
+- Tests: `tests/borrar-cuenta.test.mjs`.
+
 ## Reintentos e idempotencia
 
 - Registro: no idempotente; repetirlo responde `409`.
 - Login: cada llamada emite un token nuevo. Emitir otro token no revoca los anteriores; las peticiones protegidas con cualquiera de ellos requieren una cuenta existente y usan sus permisos vigentes.
 - Cambio de contraseña: no idempotente; repetirlo con el token anterior responde `401`.
+- Borrado de la cuenta: repetirlo responde `401`, porque la cuenta ya no existe.

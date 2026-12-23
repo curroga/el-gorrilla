@@ -47,7 +47,7 @@ sequenceDiagram
     end
 ```
 
-Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET /verify`, `PATCH /password`), `middlewares/auth.middlewares.js` (`isAuthenticated`, `isAdmin`), `error-handling/index.js` (`UnauthorizedError` → 401). En el cliente: [`Login.jsx`](../../../client/src/components/Login.jsx), [`config.service.js`](../../../client/src/services/config.service.js), [`auth.context.js`](../../../client/src/context/auth.context.js).
+Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET /verify`, `PATCH /password`, `DELETE /me`), `middlewares/auth.middlewares.js` (`isAuthenticated`, `isAdmin`), `error-handling/index.js` (`UnauthorizedError` → 401). En el cliente: [`Login.jsx`](../../../client/src/components/Login.jsx), [`config.service.js`](../../../client/src/services/config.service.js), [`auth.context.js`](../../../client/src/context/auth.context.js).
 
 ## Registro y credenciales
 
@@ -62,7 +62,8 @@ Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET 
 | La contraseña se guarda como hash bcrypt (`genSalt(12)`). | `routes/auth.routes.js` (`hashDePassword`) |
 | El registro siempre crea `role: "user"`: el `role` del cuerpo se ignora. | `routes/auth.routes.js` (`POST /signup`, objeto `newUser`) |
 | Cambiar la contraseña exige la actual (`403` si no es correcta, nunca `401`: el cliente cierra la sesión con un `401`) y que la nueva sea distinta. | `routes/auth.routes.js` (`PATCH /password`) |
-| 10 contraseñas incorrectas por usuario en 15 minutos; después `429`. | `routes/auth.routes.js` (`conPasswordActual`), `middlewares/limitador.js` |
+| Borrar la cuenta exige la contraseña y que quede otro administrador (`409`). | `routes/auth.routes.js` (`DELETE /me`) |
+| 10 contraseñas incorrectas por usuario en 15 minutos, sumando cambio de contraseña y borrado de la cuenta; después `429`. | `routes/auth.routes.js` (`conPasswordActual`), `middlewares/limitador.js` |
 | El login responde lo mismo si el usuario no existe o la contraseña es incorrecta. | `routes/auth.routes.js` (`POST /login`) |
 
 ## Token
@@ -84,6 +85,8 @@ Dos roles (`models/User.model.js:userSchema.role`, enum `user` | `admin`). "Prop
 | Registrarse, iniciar sesión | ✓ | ✓ | ✓ | `routes/auth.routes.js` (sin middleware) |
 | Verificar el token (`GET /api/auth/verify`) | — | ✓ | ✓ | `isAuthenticated` |
 | Cambiar la contraseña propia | — | ✓ | ✓ | `routes/auth.routes.js` (`PATCH /password`): `isAuthenticated` y contraseña actual |
+| Borrar la cuenta propia y todos sus datos | — | ✓ | ✓ (si queda otro admin) | `routes/auth.routes.js` (`DELETE /me`): `isAuthenticated` y contraseña |
+| Borrar cuentas ajenas | — | — | — | No hay endpoint |
 | Ver todas las calles y el detalle de una (con sus coches aparcados) | — | ✓ | ✓ | `routes/calle.routes.js` (`GET /`, `GET /:calleId`): `isAuthenticated` |
 | Crear, editar (incluido `ocupadosExternos`) y borrar calles | — | — | ✓ | `routes/calle.routes.js` (`POST /`, `PATCH /:calleId`, `DELETE /:calleId`): `isAuthenticated`, `isAdmin` |
 | Ver, añadir y quitar sus favoritos | — | ✓ | ✓ | `routes/calle.routes.js` (`/favoritos`): `isAuthenticated`; opera sobre el `_id` del token |

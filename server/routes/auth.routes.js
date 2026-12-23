@@ -1,8 +1,12 @@
 const router = require("express").Router();
+const mongoose = require("mongoose");
 const User = require("../models/User.model.js");
+const Cars = require("../models/Cars.models.js");
+const Calles = require("../models/Calles.model.js");
+const Eventos = require("../models/Eventos.model.js");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const {isAuthenticated, sesionRevocada} = require("../middlewares/auth.middlewares.js");
+const {isAuthenticated, sesionRevocada, usarCuenta} = require("../middlewares/auth.middlewares.js");
 const { limitLogin, rejectInvalidCredentials } = require("../middlewares/loginThrottle.js");
 const { crearLimitador } = require("../middlewares/limitador.js");
 
@@ -235,6 +239,49 @@ router.patch("/password", isAuthenticated, async (req, res) => {
     ).select("+sessionVersion")
     if (!updated) throw sesionRevocada()
     res.status(200).json({ authToken: crearToken(updated) })
+  })
+})
+
+//DELETE "/api/auth/me" => borrar la cuenta propia con todos sus datos
+router.delete("/me", isAuthenticated, async (req, res) => {
+  const { password } = req.body ?? {}
+
+  if (!password) {
+    res.status(400).json({ errorMessage: "Debe llenar todos los campos" })
+    return;
+  }
+  if (typeof password !== "string") {
+    res.status(400).json({ errorMessage: "Formato de datos no válido" })
+    return;
+  }
+
+  await conPasswordActual(req, res, password, async (user) => {
+    // En una transacción: o se borra todo o nada. Aparcar, desaparcar, crear un coche,
+    // guardar un favorito y avisar escriben el usuario en la suya (usarCuenta), así que
+    // chocan con este borrado: o terminan antes (y aquí se borra lo que guardaron) o se
+    // repiten y ven que la cuenta ya no existe
+    const deleted = await mongoose.connection.transaction(async (session) => {
+      // el hash comprobado va en el filtro: si la contraseña ha cambiado, no se borra nada
+      const filtro = { _id: user._id, password: user.password }
+      const cuenta = await User.findOne(filtro, "role", { session }).lean()
+      if (!cuenta) throw sesionRevocada()
+
+      // siempre queda un administrador: se escribe otro que lo sea, así que no puede
+      // borrarse a la vez que este (uno de los dos se repite y ve el resultado)
+      if (cuenta.role === "admin" && !await usarCuenta({ _id: { $ne: user._id }, role: "admin" }, session)) return false
+
+      await User.deleteOne(filtro, { session })
+      const coches = await Cars.distinct("_id", { owner: user._id }).session(session)
+      await Cars.deleteMany({ owner: user._id }, { session })
+      await Calles.updateMany({ coches: { $in: coches } }, { $pull: { coches: { $in: coches } } }, { session })
+      await Eventos.deleteMany({ usuario: user._id }, { session })
+      return true
+    })
+    if (!deleted) {
+      res.status(409).json({ errorMessage: "Eres el único administrador: nombra a otro antes de borrar tu cuenta" })
+      return;
+    }
+    res.status(200).json({ message: "Cuenta borrada" })
   })
 })
 

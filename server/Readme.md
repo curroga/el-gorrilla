@@ -56,6 +56,7 @@ A continuación se detallan los endpoints disponibles.
 | `POST` | `/signup` | Registra un nuevo usuario (400 si los datos no son válidos, 409 si el username o el email ya existen, 429 con más de 10 registros por IP y hora). | No                     |
 | `POST` | `/login`  | Inicia sesión y devuelve un token JWT. | No                     |
 | `PATCH` | `/password` | Cambia la contraseña propia con `{passwordActual, passwordNueva}` y devuelve un token nuevo; los anteriores dejan de valer. `400` si falta algo, no es texto, la nueva no cumple las reglas del registro o es igual a la actual; `403` si la actual no es correcta; `429` tras 10 contraseñas incorrectas en 15 minutos. | **Sí** |
+| `DELETE` | `/me` | Borra la cuenta propia con `{password}`: el usuario, sus coches (sus plazas quedan libres) y todos sus eventos. No se puede deshacer. `200` `{message: "Cuenta borrada"}`; `400` si falta la contraseña o no es texto; `403` si no es correcta y `429` como en `/password`, con el que comparte el límite; `409` si es el único administrador. | **Sí** |
 | `GET`  | `/verify` | Verifica el token y devuelve el payload con el rol vigente. | **Sí**                 |
 
 ### Calles (`/api/calle`)
@@ -99,7 +100,7 @@ Si la calle o el coche no existen (o el coche no es del usuario), las rutas resp
 -   `password`: `String`, requerido (se guarda el hash de bcrypt).
 -   `role`: `String`, enum (`user`, `admin`), por defecto `user`. El registro siempre crea usuarios `user`.
 -   `favoritos`: `[ObjectId]`, referencia al modelo `Calles`.
--   `carsVersion`: `Number`, de uso interno (máximo de coches por usuario); nunca se envía al cliente.
+-   `carsVersion`: `Number`, de uso interno (coordina las operaciones simultáneas del usuario: máximo de coches y borrado de la cuenta); nunca se envía al cliente.
 -   `sessionVersion`: `Number`, de uso interno: cambiar la contraseña lo incrementa y así cierra las sesiones anteriores.
 -   `timestamps`: `true`.
 
@@ -120,7 +121,7 @@ Si la API recibe `numOcupados` o `numLibres`, los ignora. En calles antiguas sin
 
 ### Eventos
 
-Avisos de los vecinos, inmutables ([ADR 0004](docs/adr/0004-avisos-como-eventos.md), [datos](docs/features/aparcamiento/data.md)).
+Avisos de los vecinos, inmutables; solo se borran con la cuenta de quien los creó ([ADR 0004](docs/adr/0004-avisos-como-eventos.md), [datos](docs/features/aparcamiento/data.md)).
 
 -   `calle`: `ObjectId`, referencia a `Calles`, requerida.
 -   `tipo`: `String`, enum (`aparcado`, `hueco_libre`, `huecos_vistos`, `habia_sitio`, `no_habia_sitio`).

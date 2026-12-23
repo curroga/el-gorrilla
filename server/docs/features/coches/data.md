@@ -65,7 +65,7 @@ Editar el coche o repetir el aparcamiento en la misma calle conserva la fecha. C
 ## Máximo de coches
 
 - Cada usuario puede crear coches hasta tener 10. Con 10 o más → `409 {"errorMessage":"Ya tienes 10 coches, el máximo por usuario. Borra uno para añadir otro."}`. Quien ya tenía más los conserva y los puede editar. Un dato no válido (`400`) o una matrícula repetida se comprueban antes.
-- Altas simultáneas: cada alta va en una transacción que incrementa `User.carsVersion`, cuenta los coches y crea el nuevo. Dos altas del mismo usuario chocan al escribir ese campo, así que MongoDB repite una después de la otra y ninguna cuenta con datos viejos (test "simultaneous creations never pass the limit").
+- Altas simultáneas: cada alta va en una transacción que incrementa `User.carsVersion`, cuenta los coches y crea el nuevo. Dos altas del mismo usuario chocan al escribir ese campo, así que MongoDB repite una después de la otra y ninguna cuenta con datos viejos (test "simultaneous creations never pass the limit"). Si la cuenta se borra a la vez, el alta responde `401` y no guarda el coche.
 
 ## Validación (400)
 
@@ -75,4 +75,4 @@ Los mensajes exactos están en [Datos no válidos (400)](../../../Readme.md#dato
 
 ## Retención
 
-Un coche se borra definitivamente con `DELETE /:carId`. Retención: TBD (owner: curroga).
+Un coche se borra definitivamente con `DELETE /:carId` o al borrar la cuenta de su dueño (`DELETE /api/auth/me`). Retención: TBD (owner: curroga).

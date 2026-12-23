@@ -42,7 +42,7 @@ Colección MongoDB: `users` (modelo `User`, `models/User.model.js`). Las entidad
 | `User.password` | String | Hash bcrypt de la contraseña (nunca el texto) | Texto de entrada: mín. 8 caracteres, minúscula, mayúscula y dígito; máx. 72 bytes UTF-8 | coste de sal `12` | `POST /signup` y `PATCH /password` (`hashDePassword`) |
 | `User.role` | String (enum) | Rol de autorización | `user`, `admin`; por defecto `user` | — | Por defecto al crear; el registro nunca usa el `role` del cliente. Ningún endpoint lo cambia |
 | `User.favoritos` | [ObjectId → `Calles`] | Calles favoritas del usuario | Ids de calle; sin duplicados al añadir (`$addToSet`) | — | `routes/calle.routes.js:POST /favoritos/:calleId` (`$addToSet`) y `DELETE /favoritos/:calleId` (`$pull`); ver [calles](../calles/README.md) |
-| `User.carsVersion` | Number | Bloqueo interno: cada alta de coche lo incrementa para que dos altas del mismo usuario choquen ([coches](../coches/data.md#máximo-de-coches)) | Entero creciente; ausente hasta la primera alta; no se envía (`select: false`) | — | `routes/cars.routes.js:POST /` |
+| `User.carsVersion` | Number | Bloqueo interno: cada alta de coche, aparcamiento, salida y aviso lo incrementa dentro de su transacción para que choque con otra alta ([máximo de coches](../coches/data.md#máximo-de-coches)) y con el [borrado de la cuenta](flows.md#borrar-la-cuenta-delete-apiauthme) | Entero creciente; ausente hasta la primera operación; no se envía (`select: false`) | — | `middlewares/auth.middlewares.js:usarCuenta` |
 | `User.sessionVersion` | Number | Versión de las sesiones: cada token lleva la que había al emitirse y solo vale si coincide ([auth](../../security/auth.md#cerrar-las-demás-sesiones)) | Entero creciente; ausente (= 0) hasta el primer cambio de contraseña; no se envía fuera del token (`select: false`) | — | `routes/auth.routes.js:PATCH /password` |
 | `User.createdAt`, `User.updatedAt` | Date | Marcas de tiempo | — | — | Mongoose (`timestamps: true`) |
 
@@ -53,8 +53,8 @@ Colección MongoDB: `users` (modelo `User`, `models/User.model.js`). Las entidad
 
 ## Retención
 
-Ningún endpoint borra usuarios. Retención y borrado de cuentas: TBD (owner: curroga).
+`DELETE /api/auth/me` borra la cuenta propia con sus coches, favoritos y eventos ([flujo](flows.md#borrar-la-cuenta-delete-apiauthme)). Las cuentas inactivas no se borran solas: TBD (owner: curroga).
 
 ## Open questions
 
-- Retención y borrado de cuentas (incluido qué pasa con sus coches y favoritos): TBD (owner: curroga).
+- ¿Cuánto tiempo se conservan las cuentas inactivas? (owner: curroga)

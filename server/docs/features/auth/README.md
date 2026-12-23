@@ -19,6 +19,7 @@ Casos de uso:
 - Registrarse con `username`, `email` y `password` (`routes/auth.routes.js:POST /signup`).
 - Iniciar sesión con `username` y `password` y recibir un `authToken` (`routes/auth.routes.js:POST /login`).
 - Cambiar la contraseña propia, que cierra las demás sesiones, y recibir un token nuevo (`routes/auth.routes.js:PATCH /password`).
+- Borrar la cuenta propia con sus coches y eventos (`routes/auth.routes.js:DELETE /me`).
 - Comprobar que el token sigue siendo válido y la cuenta existe, y obtener el payload con el rol vigente (`routes/auth.routes.js:GET /verify`).
 - Restringir rutas a usuarios autenticados o a administradores (`middlewares/auth.middlewares.js:isAuthenticated`, `isAdmin`).
 
@@ -34,7 +35,7 @@ Los endpoints y sus códigos de respuesta están en [Endpoints de la API](../../
 flowchart TB
     client["Cliente web (externo)"]
     subgraph api["Contenedor API (Express)"]
-        router["auth.routes.js<br/>signup / login / verify / password"]
+        router["auth.routes.js<br/>signup / login / verify / password / me"]
         isAuth["isAuthenticated<br/>(express-jwt, HS256)"]
         isAdmin["isAdmin"]
         errh["error-handling/index.js"]
@@ -72,6 +73,7 @@ flowchart TB
 - Longitudes máximas al registrarse: `username` 30 caracteres (sin contar los espacios de los extremos, que no se guardan), `email` 254 y contraseña 72 bytes en UTF-8, los que usa bcrypt. El login no las comprueba: las cuentas anteriores siguen entrando.
 - Registro limitado a 10 intentos por IP y hora: cuentan los creados y los `409`, no los errores inesperados ([detalles](../../operations/config.md#límite-de-registros)).
 - Solo se aceptan textos en `username`, `email` y `password`: un objeto (p. ej. `{"$gt": ""}`) responde `400 "Formato de datos no válido"` para que no llegue a la consulta como filtro (signup y login).
+- El único administrador no puede borrar su cuenta (`409`), tampoco si dos administradores se borran a la vez.
 - El login devuelve el mismo `401 "Credenciales no validas"` para usuario inexistente y contraseña incorrecta.
 - El token se firma con `HS256`, caduca a las `3h` (`expiresIn: "3h"`) y su payload es `_id`, `username`, `email`, `role` y `sessionVersion` (`routes/auth.routes.js:crearToken`). `jsonwebtoken` añade `iat` y `exp`.
 - En cada petición privada se consulta la cuenta tras validar el JWT. Una cuenta borrada recibe `401 {"errorMessage":"Token no valido o no hay token"}` incluso si el token no ha caducado. También un token emitido antes de cambiar la contraseña ([detalles](../../security/auth.md#cerrar-las-demás-sesiones)).
@@ -86,7 +88,7 @@ flowchart TB
 ## Documentos de esta funcionalidad
 
 - [Modelo de datos](data.md): entidad `User`.
-- [Flujos](flows.md): registro, inicio de sesión, petición protegida y cambio de contraseña.
+- [Flujos](flows.md): registro, inicio de sesión, petición protegida, cambio de contraseña y borrado de la cuenta.
 - No hay `states.md`: `User` no tiene campo de estado ni ciclo de vida (solo `role`, fijado al registrarse y sin endpoint que lo cambie).
 
 ## Hallazgos

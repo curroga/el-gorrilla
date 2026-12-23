@@ -53,13 +53,14 @@ Nunca se escribe el cuerpo de la petición, ni un valor enviado, ni el mensaje d
 
 | Estado | Cuerpo | Causa | Reintentable | Se produce en |
 |---|---|---|---|---|
-| 400 | `{ errorMessage: "Debe llenar todos los campos" }` | Falta `username`, `email` o `password` (registro), `username`/`password` (login) o `passwordActual`/`passwordNueva` (cambio) | No | `routes/auth.routes.js` |
-| 400 | `{ errorMessage: "Formato de datos no válido" }` | Algún campo del registro, del login o del cambio de contraseña no es texto | No | `routes/auth.routes.js` |
+| 400 | `{ errorMessage: "Debe llenar todos los campos" }` | Falta `username`, `email` o `password` (registro), `username`/`password` (login), `passwordActual`/`passwordNueva` (cambio) o `password` (borrar la cuenta) | No | `routes/auth.routes.js` |
+| 400 | `{ errorMessage: "Formato de datos no válido" }` | Algún campo del registro, del login, del cambio de contraseña o del borrado de la cuenta no es texto | No | `routes/auth.routes.js` |
 | 400 | `{ errorMessage: "La contraseña debe de tener mínimo 8 caracteres, una mayúscula y un número" }` | Contraseña débil | No | `routes/auth.routes.js` (`POST /signup`, `PATCH /password`) |
 | 400 | `{ errorMessage: "Debe escribir el email correctamente" }` | Email con formato inválido (`emailRegex`) | No | `routes/auth.routes.js` (`POST /signup`) |
 | 400 | `{ errorMessage: "El nombre de usuario no puede superar los 30 caracteres" }`, `"El email no puede superar los 254 caracteres"` o `"La contraseña es demasiado larga: máximo 72 caracteres (las tildes, la ñ y los emojis ocupan más de uno)"` | Longitud máxima superada al registrarse o, la contraseña, también al cambiarla; se mide en bytes UTF-8 (72) | No, sin corregir los datos | `routes/auth.routes.js` (`POST /signup`, `PATCH /password`) |
 | 400 | `{ errorMessage: "La contraseña nueva debe ser distinta de la actual" }` | Las dos contraseñas enviadas son iguales (en los 72 bytes que usa bcrypt) | No, con otra contraseña | `routes/auth.routes.js` (`PATCH /password`) |
-| 403 | `{ errorMessage: "La contraseña actual no es correcta" }` | Contraseña incorrecta; no cambia nada | Sí, con la correcta | `routes/auth.routes.js` (`conPasswordActual`) |
+| 403 | `{ errorMessage: "La contraseña actual no es correcta" }` | Contraseña incorrecta al cambiarla o al borrar la cuenta; no cambia nada | Sí, con la correcta | `routes/auth.routes.js` (`conPasswordActual`) |
+| 409 | `{ errorMessage: "Eres el único administrador: nombra a otro antes de borrar tu cuenta" }` | No queda ningún otro administrador; no se borra nada | Sí, tras nombrar a otro | `routes/auth.routes.js` (`DELETE /me`) |
 | 429 | `{ errorMessage: "Demasiados intentos con la contraseña. Inténtalo de nuevo más tarde." }` | Más de 10 contraseñas incorrectas del usuario en 15 min ([config.md](config.md#límite-de-contraseñas-incorrectas)) | Sí, más tarde | `routes/auth.routes.js` (`conPasswordActual`) |
 | 429 | `{ errorMessage: "Demasiados registros desde esta conexión. Inténtalo de nuevo más tarde." }` | Más de 10 registros (creados o `409`) por IP en una hora; no se consulta la base de datos ([config.md](config.md#límite-de-registros)) | Sí, más tarde | `routes/auth.routes.js` (`POST /signup`) |
 | 409 | `{ errorMessage: "El nombre de usuario o el email ya están en uso." }` | `username` o `email` ya registrados, también si llegan dos registros a la vez (error `11000`) | No | `routes/auth.routes.js` (`POST /signup`) |
