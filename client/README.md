@@ -56,6 +56,8 @@ En **Perfil › Apariencia** (`/profile/apariencia`) puedes elegir **Automático
 **Claro** u **Oscuro**. Sin cuenta, usa **Menú › Tema**. La elección se guarda
 solo en este dispositivo.
 
+En **Perfil › Tu cuenta** puedes cambiar la contraseña o borrar la cuenta.
+
 [Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Perfil](docs/features/perfil/README.md) · [Mis coches](docs/features/coches/README.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
 ## Deployment

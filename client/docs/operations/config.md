@@ -35,7 +35,7 @@ Ver [despliegue](../architecture/deployment.md).
 
 ## Estado del navegador
 
-No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `src/components/shell/AppShell.jsx:handleLogout`. La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](../../../server/docs/adr/).
+No es configuración, pero afecta al comportamiento: el token de sesión se guarda en `localStorage` bajo la clave `authToken` (`src/components/Login.jsx:handleLogin`), lo lee el interceptor de `src/services/config.service.js` y lo borra `cerrarSesion` (`src/context/auth.context.js`). Cambiar la contraseña lo sustituye y borrar la cuenta lo elimina junto con `mapa-pregunta-huecos:<id>` (`src/components/profile/TuCuenta.jsx`). La decisión de guardar el JWT en `localStorage` está en los [ADR del servidor](../../../server/docs/adr/).
 
 ## Hallazgos: valores por defecto entre cliente y servidor
 
