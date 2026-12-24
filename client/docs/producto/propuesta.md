@@ -32,7 +32,7 @@ Las decisiones no cambian; esto solo dice por dónde va el mapa rediseñado (det
 | D1, D2 · Mapa público de portada, móvil primero, cuenta solo al hacer algo | Hecho, también para escritorio, con un panel lateral |
 | D3, D4 · Avisos con hora y frases por niveles | Hecho (niveles 1, 1b, 2 y 3). Sin conexión, los avisos también caducan a los 15 min |
 | D9 · Tema claro, oscuro y automático | Hecho. El mapa usa las mismas teselas de OpenStreetMap en los dos temas y las filtra |
-| §2 · Hoja deslizable, ficha, volver a la misma calle tras crear la cuenta | Hecho. La hoja tiene tres paradas y la ficha, el rótulo de la calle |
+| §2 · Hoja deslizable, ficha, volver a la misma calle tras crear la cuenta | Hecho. La hoja tiene cuatro paradas y la ficha, el rótulo de la calle |
 | §2 · «El Gorrilla funciona de momento en estas calles de [barrio]» | En parte: el sitio se nombra solo si se define `VITE_ZONA`; no hay un aviso con esa frase |
 | §3 · Preguntas a los usuarios | Hecho |
 | Añadido en el rediseño | Calles pintadas en todo su trazado, distancia si se da la ubicación y aviso de datos sin conexión |

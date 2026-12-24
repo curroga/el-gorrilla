@@ -2,18 +2,28 @@
 // Siempre van de menor a mayor, y solo están las que se distinguen entre sí.
 
 const RESUMEN = 272
+// El asa y una línea: se ve todo el mapa que se puede sin que la lista parezca haber desaparecido.
+const RECOGIDA = 84
 const MEDIANA = 460
 // Mapa que queda siempre a la vista sobre la ficha y sobre la hoja mediana.
 export const MAPA_VISIBLE = 170
 // Píxeles por milisegundo a partir de los que soltar es lanzar.
 const LANZAMIENTO = 0.4
 
-/** resumen: alto de la hoja con las tres mejores; todo: alto con todas las calles (0 = sin medir). */
-export function paradasDeLista({ alto, resumen, todo }) {
+/**
+ * resumen: alto de la hoja con las tres mejores; todo: alto con todas las calles (0 = sin medir).
+ * recogible: hay una línea que enseñar con la hoja recogida.
+ */
+export function paradasDeLista({ alto, resumen, todo, recogible = false }) {
   const minima = Math.min(resumen || RESUMEN, Math.floor(alto * 0.6))
   const tope = Math.max(Math.min(MEDIANA, alto - MAPA_VISIBLE), Math.round(minima + (alto - minima) / 4))
   const media = Math.min(tope, todo || MEDIANA)
-  return { minima, ...(media > minima && { media }), total: alto }
+  return {
+    ...(recogible && minima > RECOGIDA * 1.5 && { recogida: RECOGIDA }),
+    minima,
+    ...(media > minima && { media }),
+    total: alto
+  }
 }
 
 /** La ficha se abre al alto de su contenido; solo crece si no cabe entero. */

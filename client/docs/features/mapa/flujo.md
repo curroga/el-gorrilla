@@ -30,7 +30,7 @@ es encontrar sitio, una lista ordenada y la ficha de la calle elegida. Es el dis
 ## Móvil y escritorio
 
 - **Móvil.** El mapa llena la pantalla bajo una barra flotante con la marca, el buscador,
-  «Entrar» y el menú. La hoja de abajo se arrastra entre tres paradas: pequeña («Lo mejor
+  «Entrar» y el menú. La hoja de abajo se arrastra entre cuatro paradas: recogida (una franja con la mejor calle, para ver más mapa), pequeña («Lo mejor
   ahora» y las tres mejores), mediana, y completa (buscador, leyenda y todas las calles).
   Si el contenido es corto hay menos paradas. Su asa es también un botón: Intro pasa a la
   siguiente parada y ↑ y ↓ suben y bajan.

@@ -100,6 +100,9 @@ describe('S6: hoja con tres paradas', () => {
     await montar()
     const pulsar = (key) => fireEvent.keyDown(asa(), { key })
     pulsar('ArrowDown')
+    pulsar('ArrowDown')
+    expect(asa()).toHaveAccessibleName(/recogida/)
+    pulsar('ArrowUp')
     expect(asa()).toHaveAccessibleName(/pequeña/)
     pulsar('ArrowUp')
     expect(asa()).toHaveAccessibleName(/mediana/)
@@ -129,16 +132,46 @@ describe('S6: hoja con tres paradas', () => {
     expect(asa()).toHaveAccessibleName(/completa/)
   })
 
-  it('la lista pequeña no baja más: cede lo justo para no cortar el título ni las calles', async () => {
+  it('al bajarla se recoge en una franja que dice de qué va, y tocarla la devuelve', async () => {
     await montar()
-    arrastrar(200, 2_000, false)
-    const alto = parseFloat(hoja().style.height)
-    // 12 px es el aire que queda bajo la última calle.
-    expect(alto).toBeGreaterThanOrEqual(272 - 12)
-    expect(alto).toBeLessThan(272)
-    fireEvent.pointerUp(asa(), { clientY: 700, pointerId: 1 })
+    arrastrar(200, 2_000)
+    expect(hoja()).toHaveStyle({ height: '84px' })
+    expect(asa()).toHaveAccessibleName('Cambiar tamaño de la lista (ahora recogida)')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Lo mejor ahora' })).not.toBeInTheDocument()
+    const franja = within(hoja()).getByRole('button', { name: /Calle La Corredera.*5 calles/ })
+
+    fireEvent.click(franja)
     expect(hoja()).toHaveStyle({ height: '272px' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Lo mejor ahora' })).toBeVisible()
+    expect(franja).not.toBeInTheDocument()
+    expect(asa()).toHaveFocus()
+  })
+
+  it('recogida, tirar más solo cede el aire de debajo; el asa la devuelve', async () => {
+    await montar()
+    arrastrar(200, 2_000)
+    arrastrar(60, 2_000, false)
+    expect(parseFloat(hoja().style.height)).toBeGreaterThanOrEqual(84 - 12)
+    fireEvent.pointerUp(asa(), { clientY: 560, pointerId: 1 })
+    expect(hoja()).toHaveStyle({ height: '84px' })
+    fireEvent.click(asa(), { detail: 0 })
     expect(asa()).toHaveAccessibleName(/pequeña/)
+  })
+
+  it('una ficha abierta con la hoja recogida la deja recogida al cerrarse', async () => {
+    await montar()
+    arrastrar(200, 2_000)
+    fireEvent.click(within(mapa()).getByRole('button', { name: /^Calle La Corredera/ }))
+    expect(screen.getByRole('heading', { name: 'Calle La Corredera' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a la lista de calles' }))
+    expect(asa()).toHaveAccessibleName(/recogida/)
+  })
+
+  it('un error o un mensaje no se pueden recoger: quedarían escondidos', async () => {
+    publico.mockResolvedValue({ data: [] })
+    await montar()
+    arrastrar(200, 2_000)
+    expect(within(hoja()).getByText('Todavía no hay calles disponibles.')).toBeVisible()
   })
 
   it('el crédito del mapa acompaña a la hoja mientras se arrastra', async () => {

@@ -548,6 +548,33 @@
   background: var(--color-borde-fuerte);
 }
 .hoja-mapa-asa:focus-visible { outline-offset: -3px; }
+.hoja-mapa-franja {
+  position: absolute;
+  /* Sube sobre el pie del asa, que ahí está vacío: recogida, la hoja ocupa lo menos posible. */
+  top: 32px;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-minimo);
+  padding: 0 var(--espacio-4);
+  border: 0;
+  background: none;
+  color: var(--color-texto);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hoja-mapa-franja strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hoja-mapa-franja > span {
+  flex: none;
+  color: var(--color-texto-secundario);
+}
+.hoja-mapa-franja:focus-visible { outline-offset: -3px; }
 .hoja-mapa .mapa-volver {
   position: absolute;
   top: 0;

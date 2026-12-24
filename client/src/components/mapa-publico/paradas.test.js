@@ -62,3 +62,9 @@ it('las flechas pasan a la contigua y se quedan en los extremos', () => {
   expect(contigua(lista, 'minima', -1)).toBe('minima')
   expect(contigua({ minima: 150, total: 780 }, 'minima', 1)).toBe('total')
 })
+
+it('con calles se añade la recogida; si apenas se distingue de la pequeña, no', () => {
+  expect(paradasDeLista({ alto, resumen: 272, todo: 900, recogible: true }))
+    .toEqual({ recogida: 84, minima: 272, media: 460, total: 780 })
+  expect(paradasDeLista({ alto: 200, resumen: 272, todo: 900, recogible: true })).not.toHaveProperty('recogida')
+})

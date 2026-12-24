@@ -2,22 +2,23 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { IconoVolver } from '../iconos'
 import { alSoltar, contigua, paradasDeFicha, paradasDeLista } from './paradas'
 
-const NOMBRES = { minima: 'pequeña', media: 'mediana', total: 'completa' }
+const NOMBRES = { recogida: 'recogida', minima: 'pequeña', media: 'mediana', total: 'completa' }
 // Menos que esto es una pulsación con el dedo inquieto.
 const INICIO = 6
 const ALTO_MINIMO = 60
-// La lista no se cierra: por debajo de su parada pequeña solo cede el aire que hay bajo la última
-// calle, con resistencia. Más abajo el título quedaría cortado.
+// La lista no se cierra: por debajo de su parada más baja solo cede, con resistencia, el aire que
+// hay bajo el texto.
 const CEDE = 12
 // Solo cuenta la velocidad del final del gesto: quien frena y suelta no está lanzando.
 const RECIENTE = 100
 
 /**
  * Hoja inferior del móvil: sirve de marco a la lista y a la ficha, que no saben dónde están.
- * parada: la elegida ('minima', 'media' o 'total'); puede no existir si el contenido es corto.
+ * franja: lo que se lee con la lista recogida; sin ella no se puede recoger.
+ * parada: la elegida ('recogida', 'minima', 'media' o 'total'); puede no existir si el contenido es corto.
  * alMedir(px): cuánto mapa tapa. `data-resumen` marca lo que debe verse con la hoja pequeña.
  */
-export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastrando, alArrastrar, alMedir, asaRef, children }) {
+export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastrando, alArrastrar, alMedir, asaRef, franja, children }) {
   const id = useId()
   const hoja = useRef(null)
   const contenido = useRef(null)
@@ -56,13 +57,14 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
     return () => observador.disconnect()
   }, [medir])
 
-  const paradas = ficha ? paradasDeFicha({ alto: medidas.alto, todo: medidas.ficha }) : paradasDeLista(medidas)
+  const paradas = ficha ? paradasDeFicha({ alto: medidas.alto, todo: medidas.ficha }) : paradasDeLista({ ...medidas, recogible: Boolean(franja) })
   const nombres = Object.keys(paradas)
-  const actual = nombres.includes(parada) ? parada : nombres[0]
+  const base = ficha ? nombres[0] : 'minima'
+  const actual = nombres.includes(parada) ? parada : base
   const unica = nombres.length === 1
 
   // Completa, el mapa queda inerte detrás: no hace falta recolocar nada para lo que no se ve.
-  const tapado = actual === 'total' ? paradas[nombres[0]] : paradas[actual]
+  const tapado = actual === 'total' ? paradas[base] : paradas[actual]
   useLayoutEffect(() => alMedir(tapado), [alMedir, tapado])
   // El crédito del mapa va pegado a la hoja también a mitad de un arrastre, sin repintar el mapa.
   const alto = altura ?? paradas[actual]
@@ -71,6 +73,8 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
     marco.style.setProperty('--hoja-alto', `${alto}px`)
     return () => marco.style.removeProperty('--hoja-alto')
   }, [alto])
+  // También a mitad de un arrastre: la lista se cambia por la franja antes de que se corte el título.
+  const recogida = Boolean(paradas.recogida) && alto < (paradas.recogida + paradas.minima) / 2
   useLayoutEffect(() => { contenido.current.parentElement.scrollTop = 0 }, [ficha, actual])
 
   const alTocar = (e) => {
@@ -114,7 +118,8 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
     // El clic que llega tras un arrastre no cuenta; con el teclado `detail` es 0.
     if (movido.current && e.detail) return
     if (unica && ficha) alCerrar()
-    else alCambiar(nombres[(nombres.indexOf(actual) + 1) % nombres.length])
+    // Recogerla es algo que se busca bajándola: al recorrer tamaños se vuelve a la pequeña.
+    else alCambiar(nombres[nombres.indexOf(actual) + 1] ?? base)
   }
   const alTeclear = (e) => {
     const paso = { ArrowUp: 1, ArrowDown: -1 }[e.key]
@@ -128,23 +133,29 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
   if (arrastrando) clases.push('hoja-mapa-arrastrando')
   if (actual === 'total') clases.push('hoja-mapa-total')
   // Pequeña no se desplaza (debajo solo hay filas escondidas), salvo que ni las tres quepan.
-  const fija = actual === 'minima' && !arrastrando && medidas.resumen <= paradas.minima
+  const fija = recogida || actual === 'minima' && !arrastrando && medidas.resumen <= paradas.minima
   return (
     <div ref={hoja} className={clases.join(' ')} style={{ height: `${alto}px` }}>
       <div className="hoja-mapa-cabeza">
         {ficha && <button type="button" className="boton boton-texto mapa-volver" aria-label="Volver a la lista de calles"
           onClick={alCerrar}><IconoVolver tamano={20} />Calles</button>}
         <button ref={asaRef} type="button" className="hoja-mapa-asa" aria-controls={id}
-          aria-expanded={ficha && unica ? undefined : actual !== nombres[0]}
+          aria-expanded={ficha && unica ? undefined : actual !== base && actual !== 'recogida'}
           aria-label={ficha && unica ? 'Cerrar la ficha'
             : `Cambiar tamaño de la ${ficha ? 'ficha' : 'lista'} (ahora ${NOMBRES[actual]})`}
           onPointerDown={alTocar} onPointerMove={alMover} onPointerUp={() => terminar(false)}
           onPointerCancel={() => terminar(true)} onClick={alPulsar} onKeyDown={alTeclear}>
           <span aria-hidden="true" />
         </button>
+        {recogida && <button type="button" className="hoja-mapa-franja" onClick={() => {
+          alCambiar('minima')
+          // Esta franja desaparece: el foco pasa al asa, que se queda.
+          asaRef.current.focus({ preventScroll: true })
+        }}>{franja}</button>}
       </div>
       <div id={id} className={fija ? 'hoja-mapa-cuerpo hoja-mapa-fija' : 'hoja-mapa-cuerpo'}>
-        <div ref={contenido} className="hoja-mapa-contenido">{children}</div>
+        {/* Oculto y no quitado: se sigue midiendo para saber cuánto ocupa la hoja al subirla. */}
+        <div ref={contenido} className="hoja-mapa-contenido" style={recogida ? { visibility: 'hidden' } : undefined}>{children}</div>
       </div>
     </div>
   )

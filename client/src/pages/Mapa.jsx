@@ -15,6 +15,7 @@ import HojaCalles from '../components/mapa-publico/HojaCalles'
 import ListaCalles, { MEJORES } from '../components/mapa-publico/ListaCalles'
 import MapaCalles from '../components/mapa-publico/MapaCalles'
 import PanelCalles from '../components/mapa-publico/PanelCalles'
+import { SimboloEstado } from '../components/mapa-publico/SimboloEstado'
 import useEscritorio from '../components/mapa-publico/useEscritorio'
 import useLectura from '../components/mapa-publico/useLectura'
 import '../styles/formulario.css'
@@ -31,7 +32,7 @@ const MENSAJES_UBICACION = {
 const LADO = 8
 // A la derecha, la columna de controles.
 const MARGEN_ESCRITORIO = { top: 12, right: 68, bottom: 12, left: 12 }
-const VISTAS = { minima: 'mejores', media: 'todas', total: 'completa' }
+const VISTAS = { recogida: 'mejores', minima: 'mejores', media: 'todas', total: 'completa' }
 
 function Mapa() {
   const { isLoggedIn, user } = useContext(AuthContext)
@@ -104,7 +105,7 @@ function Mapa() {
     const { id, enMapa } = origen.current
     origen.current = null
     const botones = [...portada.current.querySelectorAll('[data-calle]')].filter((boton) => boton.dataset.calle === id
-      && boton.parentElement.style.visibility !== 'hidden')
+      && getComputedStyle(boton).visibility !== 'hidden')
     enfocarSiSePerdio(botones.find((boton) => boton.matches('.mapa-pin') === Boolean(enMapa)) ?? controlRef.current)
   }, [fichaAbierta])
 
@@ -173,7 +174,17 @@ function Mapa() {
       aviso={avisoDelDato(disponibilidad, recibidaEn)} recibidaEn={recibidaEn} alAparcar={aparcar} refrescar={refrescar} />
   ) : calles.length > 0 && (
     <ListaCalles ref={campoRef} calles={calles} busqueda={busqueda} alBuscar={setBusqueda} alElegir={(id) => elegirCalle(id, false)}
-      vista={escritorio ? 'panel' : arrastrando && paradaLista === 'minima' ? 'todas' : VISTAS[paradaLista]} />
+      vista={escritorio ? 'panel' : arrastrando && VISTAS[paradaLista] === 'mejores' ? 'todas' : VISTAS[paradaLista]} />
+  )
+
+  // Un mensaje pendiente no se puede recoger: nadie lo leería.
+  const [mejor] = estado === 'listo' && (!calleId || calle) ? calles : []
+  const franja = mejor && (
+    <>
+      <SimboloEstado estado={mejor.senal.estado} />
+      <strong>{mejor.nombre}</strong>
+      <span>· {calles.length} {calles.length === 1 ? 'calle' : 'calles'}</span>
+    </>
   )
 
   const lejos = estadoUbicacion === 'lista' && !cerca ? 'No hay ninguna calle cerca de ti.' : null
@@ -220,7 +231,8 @@ function Mapa() {
       </div>
       {!escritorio && (
         <HojaCalles ficha={Boolean(calle)} parada={calle ? paradaFicha : paradaLista} alCambiar={calle ? setParadaFicha : setParadaLista}
-          alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} asaRef={controlRef}>
+          alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} asaRef={controlRef}
+          franja={franja}>
           {mensajes}
           {contenido}
         </HojaCalles>
