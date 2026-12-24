@@ -19,6 +19,7 @@
 
 2.  **Base de datos (réplica de MongoDB):**
     La API usa transacciones de MongoDB (aparcar/mover un coche y borrar un coche se aplican enteros o no se aplican), y MongoDB solo las permite en una réplica (*replica set*). MongoDB Atlas ya lo es: basta con usar su URI como `MONGODB_URI`.
+    Hace falta MongoDB Server 4.4 o superior: es el mínimo que admite el driver `mongodb` 7 que usa Mongoose 9.
     Para desarrollo local, `docker-compose.yml` levanta una réplica de un solo nodo (`rs0`), sin usuario ni contraseña y solo accesible desde tu máquina:
     ```bash
     docker compose up -d

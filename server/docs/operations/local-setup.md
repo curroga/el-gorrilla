@@ -24,6 +24,7 @@ Objetivo: de un clon limpio a la app funcionando en menos de 15 minutos. Los pas
 |---|---|---|
 | Node.js | 26.15.1 (la de CI); `npm run clean:phantom-cars` necesita 22.9 o superior | `.github/workflows/server.yml` en la raíz del repositorio (`node-version-file: .nvmrc`); `Readme.md`, "Limpiar coches fantasma". `package.json` declara `engines.node: ^26.15.1`. |
 | Docker con Compose | TBD (owner: curroga) | `docker-compose.yml` |
+| MongoDB Server | 4.4 o superior, como réplica; en local, `mongo:latest` | Mínimo del driver `mongodb` 7 que usa Mongoose 9; `docker-compose.yml` |
 | Cliente (opcional) | Node 26.15.1 | [`netlify.toml`](../../../client/netlify.toml) y CI del cliente |
 
 ## Pasos
