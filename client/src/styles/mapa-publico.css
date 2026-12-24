@@ -434,6 +434,8 @@
 }
 .mapa-pregunta-acciones .boton {
   flex: 1;
+  /* Con cuatro respuestas pasa de fila antes que partir una palabra. */
+  min-width: max-content;
   padding-inline: var(--espacio-3);
 }
 

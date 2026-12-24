@@ -90,6 +90,15 @@ it('centra la elegida en el área que dejan libre la hoja o el panel', () => {
   expect(Math.abs(y - 194)).toBeLessThanOrEqual(1)
 })
 
+it('acercado del todo, el plano de fondo sigue ahí', async () => {
+  render(<MapaCalles calles={[horizontal]} alElegir={vi.fn()} />)
+  // Leaflet descarta las pulsaciones que llegan durante su animación: se repiten hasta el tope.
+  await waitFor(() => {
+    fireEvent.click(screen.getByRole('button', { name: 'Acercar' }))
+    expect(document.querySelector('.leaflet-tile[src*="/19/"]')).toBeInTheDocument()
+  }, { timeout: 3000 })
+})
+
 it('un refresco en vivo no mueve la cámara, tampoco con una calle elegida', async () => {
   const calles = [horizontal, calle('otra', 'Calle Otra', [37.402, -5.99])]
   const { rerender } = render(<MapaCalles calles={calles} alElegir={vi.fn()} />)

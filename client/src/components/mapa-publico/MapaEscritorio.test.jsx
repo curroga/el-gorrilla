@@ -213,6 +213,27 @@ describe('S10: panel del escritorio', () => {
 })
 
 describe('S10: cruzar el corte de ancho', () => {
+  it('la rueda acerca el mapa solo con el panel; en el móvil deja pasar el desplazamiento', async () => {
+    const niveles = () => [...document.querySelectorAll('.leaflet-tile')].map(({ src }) => Number(src.match(/org\/(\d+)/)[1]))
+    // Leaflet anula el gesto cuando lo usa: `false` es que la página ya no lo recibe.
+    const girar = () => fireEvent.wheel(document.querySelector('.leaflet-container'), { deltaY: -400, clientX: 450, clientY: 350 })
+    ancha = false
+    await montar()
+    const inicial = Math.max(...niveles())
+    expect(girar()).toBe(true)
+
+    cambiarAncho(true)
+    expect(girar()).toBe(false)
+    await waitFor(() => expect(Math.max(...niveles())).toBeGreaterThan(inicial))
+
+    cambiarAncho(false)
+    const acercado = Math.max(...niveles())
+    expect(girar()).toBe(true)
+    // Leaflet espera 40 ms antes de acercar.
+    await act(() => new Promise((seguir) => { setTimeout(seguir, 80) }))
+    expect(Math.max(...niveles())).toBe(acercado)
+  })
+
   it('conserva la calle elegida y la búsqueda; el nombre en el mapa sigue al ancho', async () => {
     await montar()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'corr' } })

@@ -154,11 +154,11 @@ export function Logo({ tamano = 28 }) {
     <svg className="logo" width={tamano} height={tamano} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect className="logo-fondo" width="32" height="32" rx="8" />
       <path
-        className="logo-letra"
+        className="logo-gorra"
         d="M4.500 19.200C4.500 12.200 8.600 8 14 8S23 12 23 18.400C17 17.500 10.500 17.700 4.500 19.200Z"
       />
       <path
-        className="logo-letra"
+        className="logo-gorra"
         d="M4.500 21.300C12 19.300 19.500 19.300 25 20.700C27.600 21.400 29 22.800 29 24.300C29 25.200 28.200 25.500 27.300 25.200C20.500 22.900 12 22.700 6 23.800C5 24 4.500 23.300 4.500 22.300Z"
       />
     </svg>

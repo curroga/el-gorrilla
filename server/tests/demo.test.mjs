@@ -53,7 +53,7 @@ it("publica las seis calles con marcadores y avisos sintéticos en la base demo"
     ["Castellar", [37.396259, -5.989481], 14],
     ["Bustos Tavera", [37.395293, -5.987952], 8],
   ].map(([name, positionMarker, numAparcamientos]) => (
-    { ...comun, name, positionMarker, numAparcamientos, trazado: trazados[name] ?? expect.any(Array) })));
+    { ...comun, name, positionMarker, numAparcamientos, trazado: trazados[name] })));
   for (const calle of body) expect(calle.trazado).toEqual(trazados[calle.name]);
   const avisos = Object.fromEntries(body.map(c => [c.name, c.disponibilidad]));
   expect(avisos.Feria).toMatchObject({ nivel: "1", tipo: "hueco_avisado" });
