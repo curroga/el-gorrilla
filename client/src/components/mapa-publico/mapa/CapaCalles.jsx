@@ -8,6 +8,8 @@ import { areaLibre, calleCercana, muestrear, recortar } from './geometria'
 const CORTE = 7
 const PASO = 10
 const ZOOM_NOMBRES = 17
+// En el escritorio las mejores ya caben a 17: al abrir solo lo llevan ellas, y las demás al acercar.
+const ZOOM_NOMBRES_PANEL = 17.25
 const NO_ES_MAPA = 'button, a, .leaflet-control, [data-obstaculo]'
 
 // Mide el nombre con el mismo marcado y las mismas clases que el botón real.
@@ -28,10 +30,10 @@ function medir(capa, nombre) {
   return { lado: tamano('r'), apilado: tamano('b') }
 }
 
-// Controles de Leaflet y cualquier elemento con `data-obstaculo` dentro del mapa.
+// Controles de Leaflet y cualquier elemento con `data-obstaculo` dentro del mapa o flotando sobre él.
 function obstaculos(contenedor) {
   const base = contenedor.getBoundingClientRect()
-  return [...contenedor.querySelectorAll('.leaflet-control, [data-obstaculo]')]
+  return [...(contenedor.closest('.portada-mapa') ?? contenedor).querySelectorAll('.leaflet-control, [data-obstaculo]')]
     .map((elemento) => elemento.getBoundingClientRect())
     .filter(({ width, height }) => width && height)
     .map(({ left, top, width: w, height: h }) => ({ x: left - base.left, y: top - base.top, w, h }))
@@ -39,7 +41,7 @@ function obstaculos(contenedor) {
 
 const camino = (puntos) => `M${puntos.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`
 
-export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida, margen, ubicacion, alElegir }) {
+export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida, margen, panel, ubicacion, alElegir }) {
   const mapa = useMap()
   const [vista, actualizar] = useReducer((n) => n + 1, 0)
   const [colocadas, setColocadas] = useState([])
@@ -77,7 +79,8 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
   // Antes del reparto, que lo mide como un obstáculo más.
   useLayoutEffect(() => situarYo((punto) => mapa.latLngToLayerPoint(punto)), [mapa, ubicacion, vista])
 
-  const { top, right, bottom, left } = margen
+  // `aviso` no recorta el área: solo dice que hay que volver a medir los obstáculos.
+  const { top, right, bottom, left, aviso } = margen
   const claveNombradas = nombradas.join()
   useLayoutEffect(() => {
     const tamano = mapa.getSize()
@@ -87,7 +90,7 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
     const conSitio = calles.filter(({ id }) => posiciones.has(id))
     let puestas
     if (tamano.x && tamano.y) {
-      const acercado = mapa.getZoom() >= ZOOM_NOMBRES
+      const acercado = mapa.getZoom() >= (panel ? ZOOM_NOMBRES_PANEL : ZOOM_NOMBRES)
       puestas = colocar({
         calles: conSitio.map(({ id, nombre, senal }) => {
           if ((acercado || id === elegida || nombradas.includes(id)) && !medidas.current.has(nombre)) {
@@ -119,7 +122,7 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
       id, lado, punto, ancla: mapa.containerPointToLatLng([x, y]), desvio: [caja.x - x, caja.y - y]
     })))
   // `nombradas` llega como lista nueva en cada render: cuenta su contenido.
-  }, [mapa, calles, trazos, posiciones, elegida, claveNombradas, nombrarElegida, ubicacion, top, right, bottom, left])
+  }, [mapa, calles, trazos, posiciones, elegida, claveNombradas, nombrarElegida, ubicacion, top, right, bottom, left, aviso, panel])
 
   const situar = (enCapa) => {
     situarYo(enCapa)

@@ -1,28 +1,36 @@
 .portada {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - var(--altura-barra-superior) - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
+  flex: none;
+  /* `clip` y no `hidden`: enfocar algo de la hoja o del panel no puede desplazar el mapa. */
+  overflow: clip;
 }
 
 .portada-mapa {
-  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 /* En el móvil el mapa llena todo el hueco sobre las pestañas y lo demás flota encima. */
 @media not all and (min-width: 48rem) {
-  .portada {
-    flex: none;
-    height: calc(100dvh - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
-    min-height: 0;
-    /* `clip` y no `hidden`: enfocar algo de la hoja no puede desplazar el mapa. */
-    overflow: clip;
-  }
+  .portada { height: calc(100dvh - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px)); }
 
   .portada-mapa {
     position: absolute;
     inset: 0;
+  }
+}
+
+/* Con más ancho, el panel a la izquierda y el mapa en todo lo demás, también con poco alto:
+   un móvil apaisado conserva así más mapa que con una hoja abajo. */
+@media (min-width: 48rem) {
+  .portada {
+    display: flex;
+    height: calc(100dvh - var(--altura-barra-superior) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .portada-mapa {
+    position: relative;
+    flex: 1;
+    min-width: 0;
   }
 }

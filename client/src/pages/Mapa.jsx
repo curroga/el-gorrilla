@@ -9,12 +9,12 @@ import { conZona } from '../utils/zona'
 import { avisoDelDato, minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
 import { BarraContext } from '../components/shell/barra.context'
 import AvisosAparcados from '../components/mapa-publico/AvisosAparcados'
-import BloqueCalles from '../components/mapa-publico/BloqueCalles'
 import FichaCalle from '../components/mapa-publico/FichaCalle'
 import Flota, { AvisoFlotante, SinConexion } from '../components/mapa-publico/Flota'
 import HojaCalles from '../components/mapa-publico/HojaCalles'
 import ListaCalles, { MEJORES } from '../components/mapa-publico/ListaCalles'
 import MapaCalles from '../components/mapa-publico/MapaCalles'
+import PanelCalles from '../components/mapa-publico/PanelCalles'
 import useEscritorio from '../components/mapa-publico/useEscritorio'
 import useLectura from '../components/mapa-publico/useLectura'
 import '../styles/formulario.css'
@@ -29,7 +29,8 @@ const MENSAJES_UBICACION = {
   fallida: 'No hemos podido saber dónde estás. Prueba otra vez en un momento.'
 }
 const LADO = 8
-const MARGEN_ESCRITORIO = { top: 12, right: LADO, bottom: 0, left: LADO }
+// A la derecha, la columna de controles.
+const MARGEN_ESCRITORIO = { top: 12, right: 68, bottom: 12, left: 12 }
 const VISTAS = { minima: 'mejores', media: 'todas', total: 'completa' }
 
 function Mapa() {
@@ -56,10 +57,12 @@ function Mapa() {
   const [paradaFicha, setParadaFicha] = useState('media')
   const [arrastrando, setArrastrando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
-  // Píxeles del mapa que tapan los avisos por arriba y la hoja por abajo.
+  // Píxeles del mapa que tapan los avisos (arriba en el móvil, al pie en el escritorio) y la hoja.
   const [arriba, setArriba] = useState(0)
+  const [alPie, setAlPie] = useState(0)
   const [abajo, setAbajo] = useState(0)
   const portada = useRef(null)
+  // El asa de la hoja o, en el escritorio, el panel: quien recibe el foco que se queda sin dueño.
   const controlRef = useRef(null)
   const campoRef = useRef(null)
   // Quién abrió la ficha, para devolverle el foco al cerrarla.
@@ -118,10 +121,7 @@ function Mapa() {
     setParadaFicha('media')
     navigate(`/?${new URLSearchParams({ calle: id })}#ficha`, { replace: Boolean(calle) })
   }
-  const volver = () => {
-    if (escritorio) setParadaLista('total')
-    navigate('/', { replace: true })
-  }
+  const volver = () => navigate('/', { replace: true })
   const buscar = () => {
     // De una vez y sin esperar: el teclado del móvil solo se abre si el foco llega con la pulsación.
     flushSync(() => {
@@ -166,19 +166,24 @@ function Mapa() {
         data-resumen="">Todavía no hay calles disponibles.</p>}
     </>
   )
-  // El mismo contenido va en la hoja del móvil y en el bloque del escritorio.
+  // El mismo contenido va en la hoja del móvil y en el panel del escritorio.
   const contenido = calle ? (
     <FichaCalle key={`${calle.id}:${usuarioId ?? (isLoggedIn ? 'sesion' : 'invitado')}`} calle={calle} autenticado={isLoggedIn}
       usuarioId={usuarioId} reanudar={reanudar} minutosAviso={minutosDelAviso(disponibilidad)}
       aviso={avisoDelDato(disponibilidad, recibidaEn)} recibidaEn={recibidaEn} alAparcar={aparcar} refrescar={refrescar} />
   ) : calles.length > 0 && (
     <ListaCalles ref={campoRef} calles={calles} busqueda={busqueda} alBuscar={setBusqueda} alElegir={(id) => elegirCalle(id, false)}
-      vista={escritorio ? 'completa' : arrastrando && paradaLista === 'minima' ? 'todas' : VISTAS[paradaLista]} />
+      vista={escritorio ? 'panel' : arrastrando && paradaLista === 'minima' ? 'todas' : VISTAS[paradaLista]} />
   )
 
   const lejos = estadoUbicacion === 'lista' && !cerca ? 'No hay ninguna calle cerca de ti.' : null
   const mensajeUbicacion = mensajeCerrado ? null : MENSAJES_UBICACION[estadoUbicacion] ?? lejos
-  const margen = escritorio ? MARGEN_ESCRITORIO : { top: arriba + LADO, right: LADO, bottom: abajo, left: LADO }
+  const margen = escritorio ? { ...MARGEN_ESCRITORIO, aviso: alPie && alPie + LADO }
+    : { top: arriba + LADO, right: LADO, bottom: abajo, left: LADO }
+  const corte = sinConexion && <SinConexion minutos={minutos} alReintentar={() => {
+    reintentado.current = true
+    releer()
+  }} />
 
   return (
     <section ref={portada} className="portada" aria-labelledby="portada-titulo" onKeyDown={alPulsarTecla}>
@@ -186,12 +191,15 @@ function Mapa() {
       <p className="solo-lector" role="status">{recuperada && !sinConexion ? 'Conexión recuperada. Datos al día.' : ''}</p>
       {hueco && !escritorio && createPortal(
         <button type="button" className="barra-buscar" onClick={buscar}>{conZona('Buscar calle', 'en')}</button>, hueco)}
-      <div className="portada-mapa" inert={tapada ? '' : undefined} style={{ '--mapa-abajo': `${margen.bottom}px` }}>
-        <Flota alMedir={setArriba}>
-          {sinConexion && <SinConexion minutos={minutos} alReintentar={() => {
-            reintentado.current = true
-            releer()
-          }} />}
+      {escritorio && <PanelCalles ficha={calle?.id} alCerrar={volver} banner={corte} panelRef={controlRef}>
+        {mensajes}
+        {contenido}
+      </PanelCalles>}
+      {/* El mapa ocupa siempre el mismo sitio del árbol: al cambiar de ancho no se vuelve a montar. */}
+      <div className="portada-mapa" inert={tapada ? '' : undefined}
+        style={escritorio ? undefined : { '--mapa-abajo': `${abajo}px` }}>
+        <Flota abajo={escritorio} alMedir={escritorio ? setAlPie : setArriba}>
+          {!escritorio && corte}
           {mensajeUbicacion && <AvisoFlotante cerrar="Cerrar mensaje" alCerrar={() => setMensajeCerrado(true)}>
             <p role="status">{mensajeUbicacion}</p>
           </AvisoFlotante>}
@@ -204,17 +212,13 @@ function Mapa() {
         </Flota>
         {/* En el móvil la ficha ya dice el nombre; con más ancho cabe también sobre la calle. */}
         <MapaCalles calles={calles} elegida={calle?.id ?? null} nombradas={calles.slice(0, MEJORES).map(({ id }) => id)}
-          nombrarElegida={escritorio} margen={margen} alElegir={(id) => elegirCalle(id, true)}
+          nombrarElegida={escritorio} panel={escritorio} margen={margen} alElegir={(id) => elegirCalle(id, true)}
           ubicacion={posicion} irA={cerca ? posicion : null} ubicando={estadoUbicacion === 'pidiendo'} alUbicar={() => {
             setMensajeCerrado(false)
             pedir()
           }} />
       </div>
-      {escritorio ? <>
-        {mensajes}
-        {contenido && <BloqueCalles ficha={Boolean(calle)} abierta={paradaLista === 'total'} controlRef={controlRef} alCerrar={volver}
-          alternar={() => setParadaLista((parada) => parada === 'total' ? 'minima' : 'total')}>{contenido}</BloqueCalles>}
-      </> : (
+      {!escritorio && (
         <HojaCalles ficha={Boolean(calle)} parada={calle ? paradaFicha : paradaLista} alCambiar={calle ? setParadaFicha : setParadaLista}
           alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} asaRef={controlRef}>
           {mensajes}

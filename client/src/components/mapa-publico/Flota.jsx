@@ -2,18 +2,23 @@ import { useLayoutEffect, useRef } from 'react'
 import { IconoAlerta, IconoCerrar } from '../iconos'
 import { haceCuanto } from '../../utils/avisosMapa'
 
-// Avisos que flotan sobre el mapa, bajo el buscador. `alMedir(px)`: hasta dónde lo tapan.
-export default function Flota({ alMedir, children }) {
+// Avisos que flotan sobre el mapa: bajo el buscador en el móvil y al pie en el escritorio (`abajo`).
+// `alMedir(px)`: cuánto mapa tapan desde ese borde.
+export default function Flota({ abajo, alMedir, children }) {
   const caja = useRef(null)
   useLayoutEffect(() => {
-    const medir = () => alMedir(caja.current.offsetTop + caja.current.offsetHeight)
+    const medir = () => {
+      const { offsetTop, offsetHeight, parentElement } = caja.current
+      if (abajo) alMedir(offsetHeight && parentElement.clientHeight - offsetTop)
+      else alMedir(offsetTop + offsetHeight)
+    }
     medir()
     if (typeof ResizeObserver === 'undefined') return undefined
     const observador = new ResizeObserver(medir)
     observador.observe(caja.current)
     return () => observador.disconnect()
-  }, [alMedir])
-  return <div ref={caja} className="mapa-flota">{children}</div>
+  }, [abajo, alMedir])
+  return <div ref={caja} className="mapa-flota" data-obstaculo="">{children}</div>
 }
 
 export function AvisoFlotante({ alCerrar, cerrar, children, ...resto }) {

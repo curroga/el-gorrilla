@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext, cerrarSesion } from '../../context/auth.context'
 import { esRutaDeSesion, estadoDeVuelta, rutaActual, rutaDeVuelta } from '../../utils/volverA'
+import useEscritorio from '../mapa-publico/useEscritorio'
 import { BarraContext } from './barra.context'
 import ControlTema from './ControlTema'
 import {
@@ -35,7 +36,8 @@ export function actualDe(to, { pathname, state }) {
   return enSesion ? 'true' : 'page'
 }
 
-// Estructura de la app (S2, S13): barra superior con marca y menú, contenido y barra de pestañas.
+// Estructura de la app (S2, S13): barra superior con marca y menú, contenido y barra de pestañas;
+// con ancho de escritorio las secciones suben a la barra superior.
 // En el móvil, sobre el mapa, la misma barra flota y hace sitio al buscador de la página.
 function AppShell({ children }) {
   const { isLoggedIn, isAdminIn, user, authenticaUser } = useContext(AuthContext)
@@ -46,6 +48,7 @@ function AppShell({ children }) {
   const [tapada, setTapada] = useState(false)
   const barra = useMemo(() => ({ hueco, tapar: setTapada }), [hueco])
   const enMapa = location.pathname === '/'
+  const escritorio = useEscritorio()
   const idMenu = useId()
   const botonRef = useRef(null)
   const panelRef = useRef(null)
@@ -89,6 +92,30 @@ function AppShell({ children }) {
     navigate('/')
   }
 
+  // Una sola navegación, en la barra superior o abajo según el ancho: nunca dos, una de ellas oculta.
+  const secciones = (
+    <nav className={escritorio ? 'barra-secciones' : 'barra-pestanas'} aria-label="Principal">
+      <ul>
+        {PESTANAS.map(({ to, texto, Icono, privada }) => (
+          <li key={to}>
+            <Link to={to} className={escritorio ? 'seccion' : 'pestana'} aria-current={actualDe(to, location)}>
+              <Icono tamano={escritorio ? 20 : 24} />
+              <span>
+                {texto}
+                {privada && !isLoggedIn ? (
+                  <>
+                    {' '}
+                    <span className="solo-lector">(necesita cuenta)</span>
+                  </>
+                ) : null}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+
   return (
     <div className="App app-shell">
       <a className="saltar-contenido" href="#contenido">Saltar al contenido</a>
@@ -100,7 +127,8 @@ function AppShell({ children }) {
           <span>El Gorrilla</span>
         </Link>
 
-        {enMapa && <div ref={setHueco} className="barra-hueco" />}
+        {escritorio && secciones}
+        {enMapa && !escritorio && <div ref={setHueco} className="barra-hueco" />}
 
         <div className="barra-superior-fin">
           {isLoggedIn ? null : (
@@ -180,26 +208,7 @@ function AppShell({ children }) {
         <BarraContext.Provider value={barra}>{children}</BarraContext.Provider>
       </main>
 
-      <nav className="barra-pestanas" aria-label="Principal">
-        <ul>
-          {PESTANAS.map(({ to, texto, Icono, privada }) => (
-            <li key={to}>
-              <Link to={to} className="pestana" aria-current={actualDe(to, location)}>
-                <Icono />
-                <span>
-                  {texto}
-                  {privada && !isLoggedIn ? (
-                    <>
-                      {' '}
-                      <span className="solo-lector">(necesita cuenta)</span>
-                    </>
-                  ) : null}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {!escritorio && secciones}
     </div>
   )
 }

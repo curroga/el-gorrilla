@@ -412,6 +412,22 @@ it.each([
   expect(postPrivado).not.toHaveBeenCalled()
 })
 
+it('con dos coches aparcados pregunta por uno; al responder aparece el otro', async () => {
+  datosPropios([coche, { _id: 'kangoo', modelo: 'Kangoo' }], [
+    { _id: 'feria', coches: [coche._id] }, { _id: 'calle parras', coches: ['kangoo'] }
+  ])
+  publico.mockResolvedValue({ data: [feria, sinDatos] })
+  montar(true)
+  const primero = await screen.findByRole('region', { name: '¿Te vas de Calle Feria?' })
+  expect(screen.getAllByRole('button', { name: 'Me voy' })).toHaveLength(1)
+  fireEvent.click(within(primero).getByRole('button', { name: 'Ahora no' }))
+  expect(screen.queryByText('¿Te vas de Calle Feria?')).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: '¿Te vas de Calle Parras?' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Me voy' }))
+  await waitFor(() => expect(screen.queryByText('¿Te vas de Calle Parras?')).not.toBeInTheDocument())
+  expect(deletePrivado.mock.calls).toEqual([['/calle/calle parras/coches/kangoo?soloPropietario=1']])
+})
+
 it('Retirar desde la lista privada conserva la URL sin el parámetro del mapa', async () => {
   datosPropios([coche])
   const actualizar = vi.fn()

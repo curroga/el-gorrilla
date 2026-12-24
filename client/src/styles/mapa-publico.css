@@ -2,7 +2,6 @@
   position: relative;
   isolation: isolate;
   flex: 1;
-  min-height: 14rem;
 }
 
 .mapa-superficie .leaflet-container {
@@ -498,7 +497,7 @@
   line-height: 1.1;
 }
 
-/* ---------- Marcos: hoja del móvil y bloque del escritorio ---------- */
+/* ---------- Marcos: hoja del móvil y panel del escritorio ---------- */
 .mapa-volver { text-decoration: none; }
 
 .hoja-mapa {
@@ -566,22 +565,32 @@
 .hoja-mapa-contenido { padding: 6px var(--espacio-4) var(--espacio-3); }
 .hoja-mapa .mapa-leyenda { margin-bottom: var(--espacio-2); }
 
-.mapa-bloque {
-  width: min(100%, 42rem);
-  margin: 0 auto;
-  padding: var(--espacio-1) var(--espacio-4) var(--espacio-3);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+.mapa-panel {
+  flex: none;
+  width: calc(380px + env(safe-area-inset-left, 0px));
+  padding: var(--espacio-5) var(--espacio-6);
+  padding-left: calc(var(--espacio-6) + env(safe-area-inset-left, 0px));
+  border-right: 1px solid var(--color-borde);
   background: var(--color-superficie);
   color: var(--color-texto);
-  box-shadow: var(--sombra-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.mapa-alternar { width: 100%; }
-.mapa-bloque > .mapa-leyenda { justify-content: center; }
-.mapa-bloque-contenido {
-  max-height: 44dvh;
-  overflow: auto;
-  padding: 6px;
+.mapa-panel:focus-visible { outline-offset: -3px; }
+.mapa-panel > .mapa-sin-conexion { margin-bottom: var(--espacio-4); }
+.mapa-panel .mapa-leyenda { margin-bottom: var(--espacio-4); }
+.mapa-panel > .mapa-volver {
+  margin: 0 0 var(--espacio-1) calc(-1 * var(--espacio-1));
+  padding-inline: var(--espacio-1);
+}
+
+/* Tabletas y móviles apaisados: el panel cede sitio al mapa. */
+@media not all and (min-width: 64rem) {
+  .mapa-panel {
+    width: calc(320px + env(safe-area-inset-left, 0px));
+    padding-right: var(--espacio-4);
+    padding-left: calc(var(--espacio-4) + env(safe-area-inset-left, 0px));
+  }
 }
 
 @media not all and (min-width: 48rem) {
@@ -603,12 +612,33 @@
   .hoja-mapa-total { padding-top: env(safe-area-inset-top, 0px); }
 }
 
-@media (min-width: 48rem) {
-  .mapa-aparcado {
-    width: min(100%, 42rem);
-    margin: var(--espacio-2) auto;
+/* Móvil bajito (320x568): la pregunta se aprieta para que quepan los controles y algo de mapa. */
+@media not all and (min-width: 48rem) {
+  @media (max-height: 36rem) {
+    .mapa-aparcado {
+      padding-block: var(--espacio-1);
+      line-height: 1.2;
+    }
   }
-  .mapa-aviso { border-width: 0 0 1px; border-radius: 0; }
+}
+
+@media (min-width: 48rem) {
+  /* Al pie y centrados: lejos del panel y de los controles, y por encima del crédito del mapa. */
+  .mapa-flota {
+    position: absolute;
+    bottom: calc(1.25rem + var(--espacio-2));
+    left: 50%;
+    z-index: 1;
+    width: min(26rem, 100% - 2 * var(--espacio-3));
+    gap: var(--espacio-2);
+    transform: translateX(-50%);
+  }
+  .mapa-flota > * { box-shadow: var(--sombra-md); }
+}
+
+/* Un móvil apaisado no tiene alto para varios: se ve el primero, y al cerrarlo el siguiente. */
+@media (min-width: 48rem) and (max-height: 36rem) {
+  .mapa-flota > :nth-child(n + 2) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

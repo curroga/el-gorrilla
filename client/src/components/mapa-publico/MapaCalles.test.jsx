@@ -161,3 +161,60 @@ it('una pantalla casi tapada no rompe el encuadre', () => {
   expect(document.querySelector('.leaflet-tile').src).toMatch(/\/1\d\/\d+\/\d+\.png$/)
   expect(document.querySelector('.leaflet-map-pane').style.transform).not.toContain('NaN')
 })
+
+it('con los controles en fila, la elegida se centra a su lado y no debajo', () => {
+  // 320x568 con una ficha: quedan unos 100 px y los tres botones ocupan la mitad derecha.
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const i = this.closest('.mapa-controles') && this.matches('button') ? [...this.parentElement.children].indexOf(this) : -1
+    return i < 0 ? new DOMRect(0, 0, 0, 0) : new DOMRect(264 - 52 * i, 80, 44, 44)
+  })
+  const props = { calles: [horizontal], nombrarElegida: false, alElegir: vi.fn(), alUbicar: vi.fn() }
+  render(<MapaCalles {...props} margen={{ top: 72, right: 8, bottom: 354, left: 8 }} elegida="recta" />)
+  // A medio camino entre el margen izquierdo (8) y el primer botón (160).
+  expect(Math.abs(centro('Calle Recta')[0] - 84)).toBeLessThanOrEqual(1)
+})
+
+it('un aviso sobre el mapa del escritorio no tapa la elegida, y al cerrarlo la vista no salta', () => {
+  const props = { calles: [horizontal], elegida: 'recta', nombrarElegida: false, panel: true, alElegir: vi.fn() }
+  const margen = { top: 12, right: 12, bottom: 12, left: 12 }
+  const { rerender } = render(<MapaCalles {...props} margen={margen} />)
+  expect(Math.abs(centro('Calle Recta')[1] - 264)).toBeLessThanOrEqual(1)
+  rerender(<MapaCalles {...props} margen={{ ...margen, aviso: 172 }} />)
+  const apartada = centro('Calle Recta')
+  expect(Math.abs(apartada[1] - 184)).toBeLessThanOrEqual(1)
+  rerender(<MapaCalles {...props} margen={{ ...margen, aviso: 0 }} />)
+  expect(centro('Calle Recta')).toEqual(apartada)
+})
+
+it('al cruzar el corte de ancho, lo que se veía en el centro sigue en el centro', async () => {
+  const props = { calles: [horizontal], elegida: 'recta', nombrarElegida: false, alElegir: vi.fn() }
+  const movil = { top: 60, right: 8, bottom: 300, left: 8 }
+  const { rerender } = render(<MapaCalles {...props} margen={movil} />)
+  const [x, y] = centro('Calle Recta')
+  fireEvent.focus(mapa())
+  fireEvent.keyDown(mapa(), { keyCode: 39 })
+  await waitFor(() => expect(centro('Calle Recta')).toEqual([x - 80, y]))
+  const zoom = () => document.querySelector('.leaflet-tile').src.match(/org\/(\d+)/)[1]
+  const antes = zoom()
+  const desviada = ([cx, cy]) => {
+    const [px, py] = centro('Calle Recta')
+    expect(Math.abs(px - cx + 80)).toBeLessThanOrEqual(1)
+    expect(Math.abs(py - cy)).toBeLessThanOrEqual(1)
+  }
+
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(704)
+  rerender(<MapaCalles {...props} panel margen={{ top: 12, right: 68, bottom: 12, left: 12 }} />)
+  desviada([422, 352])
+  rerender(<MapaCalles {...props} panel margen={{ top: 12, right: 68, bottom: 12, left: 12, aviso: 112 }} />)
+  desviada([422, 302])
+
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(528)
+  // El alto de la hoja llega un render después que el ancho.
+  rerender(<MapaCalles {...props} margen={{ ...movil, bottom: 12 }} />)
+  rerender(<MapaCalles {...props} margen={movil} />)
+  desviada([195, 144])
+  expect(zoom()).toBe(antes)
+})

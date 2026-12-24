@@ -104,6 +104,51 @@
   }
 }
 
+/* Con ancho de escritorio las secciones van aquí, centradas entre la marca y Entrar. */
+@media (min-width: 48rem) {
+  .barra-superior {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding-left: calc(var(--espacio-4) + env(safe-area-inset-left, 0px));
+    padding-right: calc(var(--espacio-2) + env(safe-area-inset-right, 0px));
+  }
+
+  .barra-superior .marca { justify-self: start; }
+  .barra-superior-fin { justify-self: end; }
+}
+
+.barra-secciones ul {
+  display: flex;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seccion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  /* Sin el borde de la barra, para que la marca de la activa se apoye en él. */
+  height: calc(var(--altura-barra-superior) - 1px);
+  padding: 0 var(--espacio-4);
+  border-block: 3px solid transparent;
+  color: var(--color-texto-secundario);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.seccion:hover { color: var(--color-texto); }
+
+/* Activa: color, negrita y la barra de debajo (no solo color) */
+.seccion[aria-current] {
+  border-bottom-color: var(--color-pestana-activa);
+  color: var(--color-pestana-activa);
+  font-weight: 800;
+}
+
+.seccion:focus-visible { outline-offset: -3px; }
+
 .barra-hueco {
   flex: 1;
   min-width: 0;
@@ -365,7 +410,12 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--altura-barra-pestanas) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hueco para las pestañas, que con más ancho no existen. */
+@media not all and (min-width: 48rem) {
+  .app-contenido { padding-bottom: calc(var(--altura-barra-pestanas) + env(safe-area-inset-bottom, 0px)); }
 }
 
 .app-contenido > * {

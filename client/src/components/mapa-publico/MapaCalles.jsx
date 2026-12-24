@@ -15,12 +15,15 @@ const SIN_MARGEN = { top: 0, right: 0, bottom: 0, left: 0 }
  * margen: píxeles del mapa que tapan otras piezas (hoja, buscador, panel). El de abajo llega además
  * al CSS como `--mapa-abajo`, que pone quien coloca la hoja. Lo que flote dentro
  * del propio mapa se marca con `data-obstaculo` para que ningún nombre ni símbolo lo pise.
+ * `margen.aviso` es lo que tapa por abajo un aviso que no llega de lado a lado: aparta a la calle
+ * elegida, pero alrededor de él se siguen poniendo símbolos.
+ * panel: la lista y la ficha van a un lado (escritorio) y no encima del mapa.
  * ubicacion: [lat, lng] de la persona, para pintar su punto; `irA` es la misma posición cuando
  * además hay que llevar el mapa hasta ella.
  */
 export default function MapaCalles({
   calles, elegida = null, nombradas = SIN_NOMBRADAS, nombrarElegida = true, margen = SIN_MARGEN, alElegir,
-  ubicacion = null, irA = null, alUbicar, ubicando = false
+  ubicacion = null, irA = null, alUbicar, ubicando = false, panel = false
 }) {
   return (
     <section className="mapa-superficie" aria-label={conZona('Mapa', 'de', 'Mapa de calles')}
@@ -33,11 +36,11 @@ export default function MapaCalles({
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           className="mapa-teselas"
         />
-        <Camara calles={calles} elegida={elegida} margen={margen} ubicacion={irA} />
+        <Camara calles={calles} elegida={elegida} margen={margen} panel={panel} ubicacion={irA} />
         <Controles alUbicar={alUbicar} ubicando={ubicando} />
         <Pane name="calles">
           <CapaCalles calles={calles} elegida={elegida} nombradas={nombradas} nombrarElegida={nombrarElegida}
-            margen={margen} ubicacion={ubicacion} alElegir={alElegir} />
+            margen={margen} panel={panel} ubicacion={ubicacion} alElegir={alElegir} />
         </Pane>
       </MapContainer>
     </section>

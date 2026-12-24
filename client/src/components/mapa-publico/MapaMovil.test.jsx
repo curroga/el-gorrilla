@@ -423,22 +423,3 @@ describe('S9: datos sin refrescar', () => {
     expect(nombres()).toEqual(['Calle San Juan Bosco', 'Calle Álvarez Quintero', 'Calle La Corredera'])
   })
 })
-
-describe('Escritorio: sigue como estaba hasta que llegue su panel', () => {
-  beforeEach(() => vi.stubGlobal('matchMedia', (media) => ({
-    matches: media.includes('min-width'), media, addEventListener() {}, removeEventListener() {}
-  })))
-
-  it('la lista se abre debajo del mapa y la ficha la sustituye, con las mismas piezas', async () => {
-    await montar()
-    expect(screen.queryByRole('button', { name: /Cambiar tamaño/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Buscar calle/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Posibilidad de encontrar aparcamiento' })).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver calles' }))
-    expect(screen.getByRole('searchbox', { name: 'Buscar calle en Utrera' })).toBeVisible()
-    elegir('Avenida de los Molares')
-    expect(screen.getByRole('heading', { name: 'Avenida de los Molares' })).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: 'Volver a la lista de calles' }))
-    expect(fila('Avenida de los Molares')).toHaveFocus()
-  })
-})

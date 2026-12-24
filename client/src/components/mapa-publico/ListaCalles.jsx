@@ -6,7 +6,7 @@ import { PALABRAS, SimboloEstado } from './SimboloEstado'
 export const MEJORES = 3
 const sinTildes = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es')
 
-export function Leyenda() {
+function Leyenda() {
   return (
     <ul className="mapa-leyenda" aria-label="Posibilidad de encontrar aparcamiento">
       {Object.entries(PALABRAS).map(([estado, palabra]) =>
@@ -16,28 +16,33 @@ export function Leyenda() {
 }
 
 /**
- * Lista de calles, la misma para la hoja del móvil y para el escritorio.
- * vista: 'mejores' (las tres primeras), 'todas' o 'completa' (con buscador y leyenda).
+ * Lista de calles, la misma para la hoja del móvil y para el panel del escritorio.
+ * vista: 'mejores' (las tres primeras), 'todas', o con buscador y leyenda: 'completa' (hoja) y 'panel'.
  * El `ref` es el campo de búsqueda.
  */
 const ListaCalles = forwardRef(function ListaCalles({ calles, vista, busqueda, alBuscar, alElegir }, campo) {
   const id = useId()
   const completa = vista === 'completa'
-  const texto = completa ? sinTildes(busqueda.trim()) : ''
+  const panel = vista === 'panel'
+  const texto = completa || panel ? sinTildes(busqueda.trim()) : ''
   const visibles = calles.filter(({ nombre }) => sinTildes(nombre).includes(texto))
   const buscar = conZona('Buscar calle', 'en')
-  const conDistancia = calles.some(({ metros }) => metros !== null)
+  const orden = calles.some(({ metros }) => metros !== null) ? 'por probabilidad y cercanía' : 'por probabilidad'
 
   return (
     <div className="mapa-calles">
-      {completa ? <>
+      {(completa || panel) && <>
         <label htmlFor={`${id}-buscar`} className="solo-lector">{buscar}</label>
         <input ref={campo} id={`${id}-buscar`} type="search" placeholder={buscar} autoComplete="off" enterKeyHint="search"
           value={busqueda} onChange={(e) => alBuscar(e.target.value)} />
-        <h2>{conZona('Calles', 'de')}</h2>
-        <p>{conDistancia ? 'Por probabilidad y cercanía' : 'Por probabilidad'}</p>
+      </>}
+      {panel && <Leyenda />}
+      <h2>{completa ? conZona('Calles', 'de') : 'Lo mejor ahora'}</h2>
+      {completa && <>
+        <p>{orden.replace('p', 'P')}</p>
         <Leyenda />
-      </> : <h2>Lo mejor ahora</h2>}
+      </>}
+      {panel && <p>{conZona(`${calles.length} ${calles.length === 1 ? 'calle' : 'calles'}`, 'de')}, {orden}</p>}
       {visibles.length ? (
         <ul className="mapa-lista" aria-label="Calles por disponibilidad">
           {visibles.map(({ id: calleId, nombre, senal: { estado, frase }, metros }, i) => (
