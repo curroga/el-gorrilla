@@ -11,7 +11,7 @@ import { createCarsService } from '../../services/cars.service'
 
 const field = (name) => document.querySelector(`input[name="${name}"]`)
 const type = (name, value) => fireEvent.change(field(name), { target: { value } })
-const submit = () => fireEvent.click(screen.getByRole('button', { name: /Agregar Vehículo/ }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: /Agregar coche/ }))
 
 describe('AddCars', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -36,7 +36,7 @@ describe('AddCars', () => {
     render(<AddCars actualizarLista={actualizarLista} />)
     type('modelo', 'Ibiza')
     type('matricula', '1234ABC')
-    const boton = screen.getByRole('button', { name: /Agregar Vehículo/ })
+    const boton = screen.getByRole('button', { name: /Agregar coche/ })
 
     act(() => {
       fireEvent.click(boton)

@@ -34,8 +34,8 @@ El paso 2 no necesita `VITE_SERVER_URL`: el valor por defecto del cliente (`http
 
 ## Comprobar que funciona
 
-- `npm run dev` abre `http://localhost:3000` (`vite.config.js:server.port`, `server.open`). Debes ver el formulario «Bienvenido a Gorrilla App» (`src/components/Login.jsx`).
-- Regístrate en `/signup` e inicia sesión en `/`: tras el login llegas a `/profile` (`src/components/Login.jsx:handleLogin`). El registro siempre crea usuarios `user`; para ver las acciones de administrador (crear, editar y borrar calles) necesitas un usuario `admin` creado en el servidor, ver [auth del servidor](../../../server/docs/security/auth.md).
+- `npm run dev` abre `http://localhost:3000` (`vite.config.js:server.port`, `server.open`). Debes ver el mapa de calles (`src/pages/Mapa.jsx`). Si la base está vacía dice «Todavía no hay calles disponibles.»: carga la [demo del servidor](../../../server/Readme.md#simulador-de-la-macarena-y-utrera) en una base `-demo` **vacía**. Una demo creada antes de los trazados enseña solo puntos: hay que volver a cargarla en otra base vacía para ver las calles pintadas.
+- Regístrate en `/signup`: se entra solo y se vuelve a donde estabas o, si no, al mapa (`src/pages/Signup.jsx:handleSignup`). El registro siempre crea usuarios `user`; para ver las acciones de administrador (crear, editar y borrar calles) necesitas un usuario `admin` creado en el servidor, ver [auth del servidor](../../../server/docs/security/auth.md).
 - Tests: `npm run test:run` (Vitest con `jsdom`, `vite.config.js:test`; setup en `src/test/setup.js`, helpers en `src/test/utils.jsx` y datos de prueba en `src/test/mocks/handlers.js`). Los tests simulan los servicios con `vi.mock`, no necesitan la API.
 - Build de producción: `npm run build` (salida en `build/`) y `npm run preview` para servirlo.
 

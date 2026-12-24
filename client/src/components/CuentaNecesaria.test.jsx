@@ -63,6 +63,13 @@ describe('CuentaNecesaria (S2)', () => {
     expect(screen.getByRole('button', { name: 'Ahora no' })).toBeInTheDocument()
   })
 
+  it.each(['habia_sitio', 'no_habia_sitio'])('para responder (%s) habla de responder, no de aparcar', (accionPendiente) => {
+    montar({ accionPendiente })
+    abrir()
+    expect(screen.getByRole('dialog', { name: 'Para responder necesitas una cuenta' }))
+      .toHaveTextContent('Así tus vecinos sabrán si había sitio')
+  })
+
   it('al abrir mueve el foco dentro del diálogo', () => {
     montar()
     abrir()

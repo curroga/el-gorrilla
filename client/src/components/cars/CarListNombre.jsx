@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react'
 
 import { getAllCarsService } from '../../services/cars.service'
 
-import { ClimbingBoxLoader } from "react-spinners"
+import { IconoCoche, IconoSalir } from '../iconos'
 import { updateCochesEnCallesService, deleteCochesEnCallesService } from '../../services/calles.service'
 
 import { useNavigate } from 'react-router-dom'
 
 import '../../styles/calles.css'
+import '../../styles/cars.css'
 
 function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualizar, cochesAparcados = [] }) {
 
@@ -78,10 +79,10 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
     return (
       <div className="details-card">
         <div className="details-card-header">
-          <h3>🚗 Mis Vehículos</h3>
+          <h3 className="coches-con-icono"><IconoCoche tamano={20} /> Mis coches</h3>
         </div>
         <div className="loading-container">
-          <ClimbingBoxLoader size={15} color={"#667eea"} />
+          <p role="status">Cargando tus coches…</p>
         </div>
       </div>
     )
@@ -90,7 +91,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
   return (
     <div className="details-card my-cars-card">
       <div className="details-card-header">
-        <h3>🚗 Mis Vehículos</h3>
+        <h3 className="coches-con-icono"><IconoCoche tamano={20} /> Mis coches</h3>
         <span className="count-badge">{list.length}</span>
       </div>
 
@@ -98,7 +99,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
 
       {list.length === 0 ? (
         <div className="empty-cars-message">
-          <p>No tienes vehículos registrados</p>
+          <p>No tienes coches registrados</p>
         </div>
       ) : (
         <div className="my-cars-list">
@@ -109,7 +110,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
             return (
               <div key={eachCar._id} className={`my-car-card ${parked ? 'parked' : ''}`}>
                 <div className="my-car-info">
-                  <span className="my-car-icon">🚗</span>
+                  <IconoCoche />
                   <div className="my-car-details">
                     <span className="my-car-name">{eachCar.modelo}</span>
                     <span className="my-car-plate">{eachCar.matricula}</span>
@@ -124,7 +125,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
                       onClick={() => handleQuitar(eachCar._id)}
                       disabled={isLoading}
                     >
-                      {isLoading ? '...' : '🚪 Retirar'}
+                      {isLoading ? '...' : <><IconoSalir tamano={20} /> Retirar</>}
                     </button>
                   ) : (
                     <button
@@ -132,7 +133,7 @@ function CarListNombre({ calleId, actualizar, actualizarTrasRetirada = actualiza
                       onClick={() => handleAparcar(eachCar._id)}
                       disabled={isLoading}
                     >
-                      {isLoading ? '...' : '🅿️ Aparcar'}
+                      {isLoading ? '...' : <><IconoCoche tamano={20} /> Aparcar</>}
                     </button>
                   )}
                 </div>

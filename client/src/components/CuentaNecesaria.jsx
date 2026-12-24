@@ -1,9 +1,20 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
 import { estadoDeVuelta, rutaActual, rutaDeVuelta } from '../utils/volverA'
 import '../styles/formulario.css'
 import '../styles/cuenta-necesaria.css'
+
+// La hoja dice para qué hace falta la cuenta: no es lo mismo aparcar que responder.
+const APARCAR = {
+  titulo: 'Para avisar de que aparcas necesitas una cuenta',
+  texto: 'Así tus vecinos sabrán que ese hueco ya no está'
+}
+const RESPONDER = {
+  titulo: 'Para responder necesitas una cuenta',
+  texto: 'Así tus vecinos sabrán si había sitio'
+}
 
 const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -29,6 +40,8 @@ function CuentaNecesaria({ abierta, alCerrar, volverA, accionPendiente }) {
   }, [abierta])
 
   if (!abierta) return null
+
+  const { titulo, texto } = RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === accionPendiente) ? RESPONDER : APARCAR
 
   const ir = (ruta) => {
     const vuelta = rutaDeVuelta(volverA ?? rutaActual(location))
@@ -70,8 +83,8 @@ function CuentaNecesaria({ abierta, alCerrar, volverA, accionPendiente }) {
         onKeyDown={alPulsarTecla}
       >
         <span className="hoja-asa" aria-hidden="true" />
-        <h2 id={idTitulo} className="hoja-titulo">Para avisar de que aparcas necesitas una cuenta</h2>
-        <p id={idTexto} className="hoja-texto">Así tus vecinos sabrán que ese hueco ya no está</p>
+        <h2 id={idTitulo} className="hoja-titulo">{titulo}</h2>
+        <p id={idTexto} className="hoja-texto">{texto}</p>
         <div className="hoja-acciones">
           <button ref={primerBotonRef} type="button" className="boton boton-primario" onClick={() => ir('/signup')}>
             Crear cuenta

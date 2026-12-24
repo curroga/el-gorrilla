@@ -44,7 +44,8 @@ describe('CarListNombre', () => {
 
     render(<CarListNombre {...defaultProps} />)
 
-    expect(screen.getByText('🚗 Mis Vehículos')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Mis coches' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando tus coches…')
   })
 
   it('displays user cars after loading', async () => {
@@ -228,8 +229,19 @@ describe('CarListNombre', () => {
     render(<CarListNombre {...defaultProps} />)
 
     await waitFor(() => {
-      expect(screen.getByText('No tienes vehículos registrados')).toBeInTheDocument()
+      expect(screen.getByText('No tienes coches registrados')).toBeInTheDocument()
     })
+  })
+
+  it('pinta iconos SVG y deja a los botones solo su texto como nombre, sin emojis', async () => {
+    getAllCarsService.mockResolvedValue({ data: mockCars })
+
+    const { container } = render(<CarListNombre {...defaultProps} cochesAparcados={[mockCars[0]]} />)
+
+    expect((await screen.findByRole('button', { name: 'Retirar' })).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Aparcar' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Mis coches' }).querySelector('svg')).not.toBeNull()
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
   })
 
   it('applies parked styling to parked car card', async () => {

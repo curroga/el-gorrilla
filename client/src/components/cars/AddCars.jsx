@@ -28,7 +28,7 @@ function AddCars({ actualizarLista }) {
       actualizarLista()
     } catch (error) {
       console.error(error)
-      setErrorMessage(error.response?.data?.errorMessage || 'No se pudo agregar el vehículo')
+      setErrorMessage(error.response?.data?.errorMessage || 'No se pudo agregar el coche')
     } finally {
       submitting.current = false
       setIsSubmitting(false)
@@ -38,7 +38,7 @@ function AddCars({ actualizarLista }) {
   return (
     <form className="coches-formulario" onSubmit={handleSubmit}>
       <div className="campo">
-        <label className="campo-etiqueta" htmlFor={`${id}-modelo`}>Modelo del Vehículo</label>
+        <label className="campo-etiqueta" htmlFor={`${id}-modelo`}>Modelo del coche</label>
         <input className="campo-entrada" id={`${id}-modelo`} name="modelo" type="text"
           value={modelo} onChange={(event) => setModelo(event.target.value)} />
       </div>
@@ -58,7 +58,7 @@ function AddCars({ actualizarLista }) {
         <p className="formulario-error" role="alert"><IconoAlerta tamano={20} /> {errorMessage}</p>
       )}
       <button className="boton boton-primario" type="submit" disabled={isSubmitting}>
-        <IconoCheck tamano={18} /> Agregar Vehículo
+        <IconoCheck tamano={18} /> Agregar coche
       </button>
     </form>
   )

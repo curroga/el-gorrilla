@@ -15,7 +15,7 @@ Gestión de los vehículos del usuario: listar, añadir, editar y borrar. Aparca
 
 - Ver mis vehículos (modelo, matrícula, color).
 - Añadir un vehículo con modelo y matrícula obligatorios.
-- Editar o borrar un vehículo.
+- Editar un vehículo, o borrarlo tras confirmarlo.
 
 ## Pantallas
 
@@ -55,6 +55,7 @@ flowchart TB
 | `CarList` | Carga `GET /car`; borra y edita llamando al servicio y actualiza la lista local sin volver a pedirla; tras crear, vuelve a pedirla. Si falla la carga, muestra el error y permite reintentar sin recargar la página; un 401 de la sesión vigente abre «Entrar». | `src/hooks/useCargaLista.js`, `src/components/cars/CarList.jsx:handleDelete`, `handleUpdate` |
 | `AddCars` | Formulario `{ modelo, matricula, color }`; valida con `carFormError` antes de enviar; muestra `errorMessage` del servidor (p. ej. 400 de formato o 409 de matrícula repetida) o «No se pudo agregar el vehículo». | `src/components/cars/AddCars.jsx:handleSubmit` |
 | `InfoCard` | Alterna vista y formulario (`isEdit`); valida con `carFormError`, espera `onUpdate(item._id, newCar)` y solo vuelve a la tarjeta si se guarda; si no, muestra el `errorMessage` y sigue editando. | `src/components/cars/InfoCard.jsx` |
+| `DialogoEliminarCoche` | Pide confirmación antes de borrar y dice qué coche es. El foco empieza en «Cancelar»; Escape también cancela. | `src/components/cars/DialogoEliminarCoche.jsx` |
 | `matricula.js` | Texto de ayuda del formato («De 4 a 10 letras y números, con al menos un número. Ej.: 1234 BCD») y normalización para mostrar la matrícula editada como la guarda el servidor. | `src/components/cars/matricula.js` |
 | `carFormError` | Devuelve «El modelo es obligatorio» o «La matrícula es obligatoria» si faltan o están en blanco; si no, cadena vacía. | `src/utils/carValidation.js:carFormError` |
 

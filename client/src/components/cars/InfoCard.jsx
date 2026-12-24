@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { carFormError } from '../../utils/carValidation'
 import { IconoAlerta, IconoCheck, IconoCoche } from '../iconos'
+import DialogoEliminarCoche from './DialogoEliminarCoche'
 import { AYUDA_MATRICULA } from './matricula'
 
 function FormEdit({ item, onUpdate, cancelar }) {
@@ -27,7 +28,7 @@ function FormEdit({ item, onUpdate, cancelar }) {
       cancelar()
     } catch (error) {
       // 400/409 del servidor (p. ej. matrícula no válida o repetida): se sigue editando
-      setErrorMessage(error.response?.data?.errorMessage || 'No se pudo guardar el vehículo')
+      setErrorMessage(error.response?.data?.errorMessage || 'No se pudo guardar el coche')
     } finally {
       submitting.current = false
       setIsSubmitting(false)
@@ -66,7 +67,16 @@ function FormEdit({ item, onUpdate, cancelar }) {
 
 function InfoCard({ item, onUpdate, onDelete, enPerfil = false }) {
   const [isEdit, setIsEdit] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
+  const botonEliminar = useRef(null)
   const Titulo = enPerfil ? 'h3' : 'h2'
+
+  const cancelarBorrado = () => {
+    setConfirmando(false)
+    // Safari no enfoca los botones al pulsarlos, así que el diálogo no sabría a dónde volver
+    botonEliminar.current?.focus()
+  }
+
   return (
     <article className="coches-tarjeta">
       <header className="coches-tarjeta-cabecera">
@@ -84,10 +94,14 @@ function InfoCard({ item, onUpdate, onDelete, enPerfil = false }) {
           <div className="coches-acciones">
             <button type="button" className="boton boton-secundario" onClick={() => setIsEdit(true)}
               aria-label={`Editar ${item.modelo}, ${item.matricula}`}>Editar</button>
-            <button type="button" className="boton boton-secundario coches-eliminar" onClick={() => onDelete(item._id)}
+            <button ref={botonEliminar} type="button" className="boton boton-secundario coches-eliminar"
+              onClick={() => setConfirmando(true)} aria-haspopup="dialog"
               aria-label={`Eliminar ${item.modelo}, ${item.matricula}`}>Eliminar</button>
           </div>
         </>
+      )}
+      {confirmando && (
+        <DialogoEliminarCoche coche={item} onConfirmar={() => onDelete(item._id)} onCancelar={cancelarBorrado} />
       )}
     </article>
   )

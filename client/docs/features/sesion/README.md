@@ -22,7 +22,7 @@ status: current
 
 Registro, login, logout, protección de rutas privadas y página de perfil. La parte del servidor (JWT, roles, `/api/auth`) está en [auth del servidor](../../../../server/docs/features/auth/README.md) y en [security/auth.md del servidor](../../../../server/docs/security/auth.md).
 
-La pestaña **Mapa** abre `/` con o sin sesión. La portada «Calles de tu barrio» muestra el mapa público. **Mis coches** y **Perfil** llevan a `/cars` y `/profile`; si falta la sesión, se pide entrar y se conserva la ruta solicitada.
+La pestaña **Mapa** abre `/` con o sin sesión. La portada muestra el [mapa público](../mapa/flujo.md). **Mis coches** y **Perfil** llevan a `/cars` y `/profile`; si falta la sesión, se pide entrar y se conserva la ruta solicitada; mientras tanto queda marcada la pestaña que se pidió.
 
 La marca vuelve a la portada. Sin sesión, la cabecera ofrece «Entrar» y el menú añade «Crear cuenta». Con sesión, el menú muestra el usuario y «Salir»; solo los administradores ven «Gestionar calles» (`/calles`). El enlace no sustituye la autorización del servidor. [Menú › Tema](../../architecture/estilos-y-temas.md) está disponible para todos.
 
@@ -30,7 +30,7 @@ La marca vuelve a la portada. Sin sesión, la cabecera ofrece «Entrar» y el me
 
 | Ruta | Pantalla | Pública | Llamadas a la API | Código |
 |---|---|---|---|---|
-| `/` | Portada pública | sí | ninguna propia | `src/pages/Mapa.jsx` |
+| `/` | Portada pública | sí | ninguna de sesión; ver [mapa](../mapa/flujo.md) | `src/pages/Mapa.jsx` |
 | `/login` | Entrar | sí | `POST /auth/login` | `src/components/Login.jsx` |
 | `/signup` | Crear cuenta y entrar | sí | `POST /auth/signup`, después `POST /auth/login` | `src/pages/Signup.jsx` |
 | `/profile` | Perfil | no | `GET /calle/favoritos`, `GET /car` (contadores); además las de `ListaFavoritos` y `CarList` | `src/pages/Profile.jsx:Profile` |
@@ -75,9 +75,9 @@ flowchart TB
 
 | Componente | Responsabilidad | Código |
 |---|---|---|
-| `AuthWrapper` | Guarda `isLoggedIn`, `isAdminIn`, `user` e `isFetching`; `authenticaUser` llama a `verifyService` y fija `isAdminIn` si `response.data.role === "admin"`. Mientras `isFetching` es `true` pinta un `ClimbingBoxLoader` en lugar de la app. | `src/context/auth.context.js:AuthWrapper` |
+| `AuthWrapper` | Guarda `isLoggedIn`, `isAdminIn`, `user` e `isFetching`; `authenticaUser` llama a `verifyService` y fija `isAdminIn` si `response.data.role === "admin"`. Mientras `isFetching` es `true` pinta la marca y «Comprobando tu sesión…» en lugar de la app. | `src/context/auth.context.js:AuthWrapper` |
 | `IsPrivate` | Exige `isLoggedIn === true`; si no, sustituye la ruta por `/login` y recuerda el destino. | `src/components/IsPrivate.jsx` |
-| `CuentaNecesaria` | Diálogo para pedir cuenta al intentar aparcar. Aún no se monta en la portada. | `src/components/CuentaNecesaria.jsx` |
+| `CuentaNecesaria` | Diálogo de la ficha del mapa que pide cuenta al intentar aparcar o responder «¿Había sitio?». | `src/components/CuentaNecesaria.jsx` |
 | `Login` y `Signup` | Guardan el token tras entrar, piden validar la sesión y recuperan el [destino y la acción pendiente](flows.md). | `src/utils/volverA.js` |
 | `Profile` | Saludo según la hora («Buenos días» antes de las 12, «Buenas tardes» antes de las 20, `getGreeting`), fecha en `es-ES`, rol (Administrador / Usuario según `isAdminIn`), contadores de favoritos y coches, pestañas con `ListaFavoritos` y `CarList`. Refresca la hora cada 60 000 ms. | `src/pages/Profile.jsx` |
 | `config.service` | Añade `authorization: Bearer <authToken>` a cada petición si hay token. | `src/services/config.service.js` |

@@ -32,7 +32,7 @@ sequenceDiagram
     participant LS as localStorage
     participant API
     U->>W: abre la SPA (cualquier ruta)
-    W->>W: isFetching = true, pinta spinner
+    W->>W: isFetching = true, pinta la marca
     W->>AX: verifyService()
     AX->>LS: getItem authToken
     AX->>API: GET /auth/verify (Bearer si hay token)
@@ -60,11 +60,11 @@ Código: `src/context/auth.context.js:authenticaUser`, `src/components/IsPrivate
 
 - **Ruta privada:** `IsPrivate` guarda en `location.state.volverA` la ruta solicitada, incluidos consulta y fragmento. Por ejemplo, al pulsar «Mis coches» sin sesión se pasa por `/login` y se vuelve a `/cars`. No se abre un diálogo.
 - **Cabecera y menú:** «Entrar» y «Crear cuenta» toman como destino la ruta actual desde fuera de los formularios. Desde `/login` o `/signup`, conservan el destino de vuelta y la acción pendiente, igual que los enlaces al pie de los formularios.
-- **Acción en una calle:** `CuentaNecesaria` muestra «Para avisar de que aparcas necesitas una cuenta». «Crear cuenta» abre `/signup` y «Ya tengo cuenta» abre `/login`. La hoja envía `volverA` (por defecto, la ruta actual) y, si se proporciona, `accionPendiente`. «Ahora no», Escape o tocar el fondo cierran la hoja sin navegar. Tab y Mayús+Tab mantienen el foco dentro; al cerrar vuelve al elemento anterior si sigue presente.
+- **Acción en una calle:** `CuentaNecesaria` muestra «Para avisar de que aparcas necesitas una cuenta» o, desde «¿Había sitio?», «Para responder necesitas una cuenta». «Crear cuenta» abre `/signup` y «Ya tengo cuenta» abre `/login`. La hoja envía `volverA` (por defecto, la ruta actual) y, si se proporciona, `accionPendiente`. «Ahora no», Escape o tocar el fondo cierran la hoja sin navegar. Tab y Mayús+Tab mantienen el foco dentro; al cerrar vuelve al elemento anterior si sigue presente.
 
 `src/utils/volverA.js` usa `/` si el destino no es texto, no empieza por una sola barra, contiene una barra inversa o resuelve a `/login` o `/signup`. La comprobación incluye variantes equivalentes como `/LOGIN` y `/signup/`, aunque lleven consulta o fragmento. Tras entrar, `destinoTrasEntrar` devuelve la ruta y solo la acción como estado, o `null` si no la hay.
 
-Ejemplo de las pruebas: `{ volverA: '/calles/abc/details', accionPendiente: 'aparcar' }` lleva a `/calles/abc/details` con `{ accionPendiente: 'aparcar' }`. **El retorno no aparca el coche.** T7 prepara el diálogo y el transporte del estado; falta conectar la ficha del mapa público y reanudar allí la acción (T8).
+Ejemplo de las pruebas: `{ volverA: '/calles/abc/details', accionPendiente: 'aparcar' }` lleva a `/calles/abc/details` con `{ accionPendiente: 'aparcar' }`. **El retorno no aparca el coche:** la ficha del mapa se abre en la misma calle, con el selector de coche o la respuesta elegida, y espera a que se confirme.
 
 ## Entrar y crear cuenta
 

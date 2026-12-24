@@ -5,10 +5,10 @@ const User = require("../models/User.model");
 const Cars = require("../models/Cars.models")
 const Eventos = require("../models/Eventos.model")
 const { TIPOS_DE_VECINO } = require("../models/Eventos.model")
-const { plazasValidas, plazasValidasExpr, ocupadosExternosExpr } = require("../models/Calles.model");
+const { plazasValidas, plazasValidasExpr, ocupadosExternosExpr, trazadoValido } = require("../models/Calles.model");
 const {
   FORMATO_NO_VALIDO_MSG, TIPO_EVENTO_VECINO_MSG, VALOR_SOLO_HUECOS_MSG, AVISO_REPETIDO_MSG, MOVIMIENTOS_MSG,
-  OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG, CALLE_NO_ENCONTRADA_MSG, COCHE_NO_ENCONTRADO_MSG
+  OCUPADOS_EXTERNOS_MSG, EXTERNOS_SUPERAN_PLAZAS_MSG, TRAZADO_MSG, CALLE_NO_ENCONTRADA_MSG, COCHE_NO_ENCONTRADO_MSG
 } = require("../models/messages")
 const { calcularDisponibilidad, inicioVentanaEventos } = require("../services/disponibilidad")
 const cambiosPublicos = require("../services/cambiosPublicos")
@@ -49,6 +49,14 @@ function leerOcupadosExternos(valor) {
   return esEntero ? Number(valor) : null
 }
 
+// El trazado es opcional: null y [] significan "sin trazado". Se comprueba el valor
+// recibido, antes de que Mongoose convierta textos en números. Devuelve la lista de
+// puntos ([] si no hay trazado), o null si el valor no es válido.
+function leerTrazado(valor) {
+  if (valor === null || (Array.isArray(valor) && valor.length === 0)) return []
+  return trazadoValido(valor) ? valor : null
+}
+
 function callePrivada(calle, { _id: usuarioId, role }) {
   // Serializar antes de filtrar mantiene los contadores de ocupación.
   const response = calle.toJSON()
@@ -72,14 +80,14 @@ router.get("/", isAuthenticated, async (req, res, next) => {
 })
 
 // GET "/api/calle/publico" => mapa público, SIN login (S7). Solo devuelve
-// {_id, name, positionMarker, disponibilidad, historico} de cada calle: nunca
-// coches, dueños, usuarios, ocupadosExternos, plazas ni favoritos.
+// {_id, name, positionMarker, disponibilidad, historico} de cada calle, y trazado
+// solo en las que lo tienen: nunca coches, dueños, usuarios, ocupadosExternos, plazas ni favoritos.
 // Va antes de "/:calleId" para que "publico" no se tome como un id.
 router.get("/publico", async (req, res, next) => {
   const ahora = new Date()
 
   // lean y proyección: solo los campos públicos, sin virtuales (numOcupados/numLibres)
-  const calles = await Calles.find({}, { name: 1, positionMarker: 1 }).lean()
+  const calles = await Calles.find({}, { name: 1, positionMarker: 1, trazado: 1 }).lean()
 
   // UNA consulta para todas las calles, solo de la ventana que influye en el cálculo,
   // servida por el índice {calle, fecha}. Al filtrar por las calles que existen se
@@ -98,7 +106,9 @@ router.get("/publico", async (req, res, next) => {
 
   const response = calles.map((calle) => {
     const { disponibilidad, historico } = calcularDisponibilidad(eventosPorCalle.get(String(calle._id)) || [], ahora)
-    return { _id: calle._id, name: calle.name, positionMarker: calle.positionMarker ?? [], disponibilidad, historico }
+    const publica = { _id: calle._id, name: calle.name, positionMarker: calle.positionMarker ?? [], disponibilidad, historico }
+    if (calle.trazado?.length) publica.trazado = calle.trazado
+    return publica
   })
   res.status(200).json(response)
 })
@@ -128,7 +138,7 @@ router.get("/favoritos", isAuthenticated, async (req, res, next) => {
 // POST "/api/calle" => recibe detalles de una nueva calle y lo crea en la DB
 router.post("/", isAuthenticated, isAdmin, async (req, res, next) => {
   // recopilar la informacion del cliente
-  const { name, numAparcamientos, ocupadosExternos, positionMarker } = req.body
+  const { name, numAparcamientos, ocupadosExternos, positionMarker, trazado } = req.body
 
   const newCalle = {
     name,
@@ -144,6 +154,15 @@ router.post("/", isAuthenticated, isAdmin, async (req, res, next) => {
       return;
     }
     newCalle.ocupadosExternos = value
+  }
+
+  if (trazado !== undefined) {
+    const puntos = leerTrazado(trazado)
+    if (puntos === null) {
+      res.status(400).json({ errorMessage: TRAZADO_MSG })
+      return;
+    }
+    if (puntos.length) newCalle.trazado = puntos
   }
 
   // primero los requisitos del modelo (400 con sus mensajes); después, con los
@@ -202,7 +221,7 @@ router.patch("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
   // buscar los cambios a editar del documento
   const { calleId } = req.params
   // numOcupados y numLibres se calculan, no se aceptan del cliente
-  const { name, numAparcamientos, ocupadosExternos, positionMarker } = req.body
+  const { name, numAparcamientos, ocupadosExternos, positionMarker, trazado } = req.body
 
   const calleUpdates = {
     name,
@@ -217,6 +236,17 @@ router.patch("/:calleId", isAuthenticated, isAdmin, async (req, res, next) => {
       return;
     }
     calleUpdates.ocupadosExternos = value
+  }
+
+  if (trazado !== undefined) {
+    const puntos = leerTrazado(trazado)
+    if (puntos === null) {
+      res.status(400).json({ errorMessage: TRAZADO_MSG })
+      return;
+    }
+    // al borrarlo se quita el campo: la calle queda como las que nunca tuvieron trazado
+    if (puntos.length) calleUpdates.trazado = puntos
+    else calleUpdates.$unset = { trazado: 1 }
   }
 
   // S6: los externos resultantes (los enviados o los guardados, con el respaldo

@@ -20,7 +20,7 @@ Listado y mapa privados de calles con su capacidad, detalle de una calle, favori
 - Ver el detalle de una calle: capacidad, coches propios aparcados y ubicación. El administrador ve además el modelo, color y matrícula parcial de los coches ajenos aparcados.
 - Marcar o desmarcar una calle como favorita.
 - Aparcar un coche propio en la calle o retirarlo.
-- (Admin) Crear una calle en un asistente de dos pasos, editarla o borrarla.
+- (Admin) Crear una calle en un asistente de dos pasos, editarla o borrarla, y dibujar su trazado: la línea con la que se pinta en el mapa público.
 
 ## Pantallas
 
@@ -29,9 +29,9 @@ Todas son privadas (`IsPrivate`, `src/App.js`). La capacidad describe la calle, 
 | Ruta / lugar | Pantalla | Qué muestra | Llamadas a la API | Código |
 |---|---|---|---|---|
 | `/calles` | Lista de calles | Tarjetas con capacidad; buscador; botón «Ver mapa»; botón «Añadir calle» solo si `isAdminIn` | `GET /calle` | `src/pages/calles/CallesList.jsx` |
-| modal en `/calles` | Asistente «Añadir calle» (admin) | Paso 1 nombre, capacidad y ocupados por coches de fuera de la app (opcional), paso 2 ubicación en el mapa; el `errorMessage` de un `400` se muestra en el formulario | `POST /calle` | `src/components/calles/AddCalles.jsx` |
-| `/calles/:calleId/details` | Detalle | Capacidad, ajuste de coches externos solo para admin, coches propios («Tu coche») y, solo para admin, modelo, color y matrícula parcial de ajenos, botón de favorito, mis vehículos con «Aparcar»/«Retirar», mapa; «Editar» y «Eliminar» solo si `isAdminIn` | `GET /calle/:calleId`, `GET /calle/favoritos`, `POST`/`DELETE /calle/favoritos/:calleId`, `DELETE /calle/:calleId`, `GET /car`, `POST`/`DELETE /calle/:calleId/coches/:cocheId` | `src/pages/calles/CallesDetails.jsx`, `src/components/cars/CarListNombre.jsx` |
-| `/calles/:calleId/edit` | Edición (solo admin; quien no lo sea vuelve al detalle de la calle sin pedir datos) | Nombre, nº de aparcamientos, «Ocupados por coches fuera de la app» y marcador arrastrable o selección con el centro del mapa | `GET /calle/:calleId`, `PATCH /calle/:calleId` con `{ name, numAparcamientos, ocupadosExternos, positionMarker }` | `src/pages/calles/CallesEdit.jsx` |
+| modal en `/calles` | Asistente «Añadir calle» (admin) | Paso 1 nombre, capacidad y ocupados por coches de fuera de la app (opcional), paso 2 marcador y trazado en el mapa; el `errorMessage` de un `400` se muestra en el formulario | `POST /calle` | `src/components/calles/AddCalles.jsx` |
+| `/calles/:calleId/details` | Detalle | Capacidad, ajuste de coches externos solo para admin, coches propios («Tu coche») y, solo para admin, modelo, color y matrícula parcial de ajenos, botón de favorito, mis vehículos con «Aparcar»/«Retirar», mapa con el trazado si lo tiene; «Editar» y «Eliminar» solo si `isAdminIn` | `GET /calle/:calleId`, `GET /calle/favoritos`, `POST`/`DELETE /calle/favoritos/:calleId`, `DELETE /calle/:calleId`, `GET /car`, `POST`/`DELETE /calle/:calleId/coches/:cocheId` | `src/pages/calles/CallesDetails.jsx`, `src/components/cars/CarListNombre.jsx` |
+| `/calles/:calleId/edit` | Edición (solo admin; quien no lo sea vuelve al detalle de la calle sin pedir datos) | Nombre, nº de aparcamientos, «Ocupados por coches fuera de la app» marcador arrastrable o selección con el centro del mapa, y trazado | `GET /calle/:calleId`, `PATCH /calle/:calleId` con `{ name, numAparcamientos, ocupadosExternos, positionMarker }` y `trazado` solo si ha cambiado | `src/pages/calles/CallesEdit.jsx` |
 | pestaña en `/profile` | Calles favoritas | Lista enlazada a cada detalle | `GET /calle/favoritos` | `src/components/calles/ListaFavoritos.jsx` |
 
 Cada función de `src/services/calles.service.js` corresponde a un endpoint (`getAllCallesService`, `createCallesService`, `getCallesDetailsService`, `updateCallesService`, `deleteCallesService`, `getCallesFavoritas`, `updateCallesFavoritasService`, `deleteCallesFavoritasService`, `updateCochesEnCallesService`, `deleteCochesEnCallesService`). Contrato: [Readme del servidor](../../../../server/Readme.md#endpoints-de-la-api).
@@ -51,6 +51,7 @@ flowchart TB
         cln["CarListNombre"]
         edit["CallesEdit"]
         mapdrag["MapWithDrag"]
+        editor["EditorMapa"]
         fav["ListaFavoritos"]
         csvc["calles.service"]
         carsvc["cars.service"]
@@ -65,6 +66,8 @@ flowchart TB
     det --> mapdet
     det --> cln
     edit --> mapdrag
+    mapclick --> editor
+    mapdrag --> editor
     list --> csvc
     add --> csvc
     det --> csvc
@@ -81,12 +84,13 @@ flowchart TB
 |---|---|---|
 | `CallesList` | Carga todas las calles, filtra por prefijo del nombre (`eachCalle.name.startsWith(filterQuery)`, distingue mayúsculas), alterna mapa y modal de alta. Pasa `getData` a `AddCalles` para refrescar tras crear. | `src/pages/calles/CallesList.jsx:filterCalles`, `getData` |
 | `Search` | Input controlado que llama a `filterCalles` en cada cambio. | `src/components/calles/Search.jsx` |
-| `AddCalles` | Asistente de dos pasos (`currentStep` 1 y 2). Valida nombre no vacío y plazas `> 0`; envía `{ name, numAparcamientos: parseInt(...), positionMarker }`. Posición inicial `[37.17913079459059, -5.775956770000562]`. | `src/components/calles/AddCalles.jsx:handleSubmit` |
+| `AddCalles` | Asistente de dos pasos (`currentStep` 1 y 2). Valida nombre no vacío y plazas `> 0`; envía `{ name, numAparcamientos: parseInt(...), positionMarker }` y, si se ha dibujado, `trazado`. Si se dibuja sin colocar el marcador, este va al punto medio del trazado. Posición inicial `[37.17913079459059, -5.775956770000562]`. | `src/components/calles/AddCalles.jsx:handleSubmit` |
 | `MapView` | Un marcador por calle con nombre y capacidad; centro fijo `[37.17913079459059, -5.775956770000562]`, zoom 14. | `src/components/maps/MapView.jsx` |
 | `MapWithClickable` | Clic en el mapa o «Usar el centro del mapa» → `updatePosition([lat, lng])`; muestra las calles existentes. | `src/components/maps/MapWithClickable.jsx`, `src/components/maps/MapaCalle.jsx` |
 | `CallesDetails` | Detalle, favorito (`isFavorite` calculado buscando `calleId` en `GET /calle/favoritos`), borrado con confirmación y capacidad. | `src/pages/calles/CallesDetails.jsx` |
 | `CarListNombre` | Lista los coches del usuario (`GET /car`); un coche está «Aquí» si su `_id` está en la lista de coches propios aparcados que pasa `CallesDetails`. «Aparcar» / «Retirar» llaman al servicio y refrescan el detalle con `actualizar` (= `CallesDetails.getData`). | `src/components/cars/CarListNombre.jsx:handleAparcar`, `handleQuitar` |
-| `MapViewDetails` | Mapa centrado en `positionMarker`, zoom 17; el popup lista los coches del usuario aparcados ahí. | `src/components/maps/MapViewDetails.jsx` |
+| `EditorMapa` | Mapa de los dos formularios, con dos modos: «Colocar el marcador» y «Dibujar el trazado» ([flujo](flows.md#dibujar-el-trazado-admin)). `trazado.js` decide qué se envía. | `src/components/maps/EditorMapa.jsx`, `src/components/maps/trazado.js` |
+| `MapViewDetails` | Pinta el trazado y lo encuadra; sin él, mapa centrado en `positionMarker`, zoom 17; el popup lista los coches del usuario aparcados ahí. | `src/components/maps/MapViewDetails.jsx` |
 | `CallesEdit` | Formulario de edición; envía `ocupadosExternos` y no `numOcupados`/`numLibres` («ocupados y libres los calcula el servidor», comentario en `handleUpdate`). | `src/pages/calles/CallesEdit.jsx:handleUpdate` |
 | `MapWithDrag` | Marcador arrastrable o selección con el centro del mapa; ambas actualizan `coordinates`. | `src/components/maps/MapWithDrag.jsx:handleDragMarker` |
 | `ListaFavoritos` | Tarjeta con enlaces a las calles favoritas. | `src/components/calles/ListaFavoritos.jsx` |

@@ -85,7 +85,7 @@
 }
 
 .calles-pagina :is(.calles-boton.peligro, .calles-aviso) { color: var(--estado-completo); }
-.calles-pagina :is(.calles-boton, .action-btn):disabled { opacity: 0.65; cursor: not-allowed; }
+.calles-pagina :is(.calles-boton, .action-btn):is(:disabled, [aria-disabled='true']) { opacity: 0.65; cursor: not-allowed; }
 
 .calles-pagina :focus-visible {
   outline: 3px solid var(--color-foco);
@@ -169,6 +169,40 @@
   color: var(--color-texto);
   pointer-events: none;
 }
+
+/* Modo del mapa en los formularios: el elegido lleva además una marca, no solo color. */
+.calles-modos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); }
+.calles-modos svg { flex: none; }
+.calles-selector-mapa strong { white-space: nowrap; }
+.calles-pagina .calles-explicacion { font-weight: 700; }
+.calles-explicacion:empty { display: none; }
+
+/* Trazado de la calle. */
+.calles-pagina .calles-trazo { stroke: var(--color-accion); stroke-width: 5; stroke-opacity: 1; }
+.calles-pagina .calles-trazo-borde { stroke: var(--color-superficie); stroke-width: 9; stroke-opacity: 1; }
+.calles-pagina .dibujando .leaflet-container { cursor: crosshair; }
+/* Al dibujar, la cruz va sin disco para no tapar el punto que se acaba de poner debajo. */
+.dibujando .calles-mapa-centro {
+  border: 0;
+  /* Dibujada y no escrita: la letra «+» queda unos píxeles por debajo del punto exacto. */
+  font-size: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+/* Caja de 44 px para el dedo con un punto pequeño dentro, que no tape la calle. */
+.calles-punto { display: grid; place-items: center; }
+.calles-punto::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  box-sizing: border-box;
+  border: 3px solid var(--color-accion);
+  border-radius: var(--radio-pildora);
+  background: var(--color-superficie);
+}
+/* El último: el siguiente punto sale de él y es el que quita «Deshacer». */
+.calles-punto.ultimo::before { background: var(--color-accion); box-shadow: 0 0 0 3px var(--color-superficie); }
 
 /* Oscurece solo las teselas; los marcadores y controles conservan su contraste. */
 [data-theme='dark'] .calles-pagina .leaflet-tile-pane {

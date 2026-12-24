@@ -30,7 +30,7 @@ Clases: público · interno · personal (PII) · restringido (credenciales). Las
 | `owner` del coche (id de usuario) | interno | `cars.owner` | Solo el propio dueño | TBD / TBD | — |
 | Favoritos | personal | `users.favoritos` | El propio usuario (`GET /api/calle/favoritos`) | TBD / TBD | Hasta borrar la cuenta |
 | `role` | interno | `users.role`; payload del token | El propio usuario | TBD / TBD | — |
-| Calles: `_id`, `name`, `positionMarker` | **público** | `calles` | **Cualquiera, sin login** (`GET /api/calle/publico`) | TBD / TBD | Hasta que un admin la borra |
+| Calles: `_id`, `name`, `positionMarker`, `trazado` | **público** | `calles` | **Cualquiera, sin login** (`GET /api/calle/publico`) | TBD / TBD | Hasta que un admin la borra |
 | Calles: `numAparcamientos`, `ocupadosExternos`, `numOcupados`/`numLibres` | interno | `calles` | Cualquier usuario autenticado vía lecturas privadas de calles; **nunca** el endpoint público | TBD / TBD | Hasta que un admin la borra |
 | `parkVersion` | interno | `cars.parkVersion` | Nadie (`select: false`, `models/Cars.models.js`) | — | — |
 | `sessionVersion`, `carsVersion` | interno | `users`; `sessionVersion` también en el token | Nadie (`select: false`); quien tenga el token puede decodificar su `sessionVersion`, un contador sin otro uso | — | Hasta borrar la cuenta |
@@ -38,7 +38,7 @@ Clases: público · interno · personal (PII) · restringido (credenciales). Las
 
 ## Qué es público (S7)
 
-`GET /api/calle/publico` no pide token e ignora la cabecera `Authorization`. Devuelve **solo** `[{_id, name, positionMarker, disponibilidad, historico}]`:
+`GET /api/calle/publico` no pide token e ignora la cabecera `Authorization`. Devuelve **solo** `[{_id, name, positionMarker, disponibilidad, historico, trazado?}]` (`trazado`, la línea de la calle en el mapa, solo en las calles que lo tienen):
 
 - `disponibilidad`: el nivel (`1`, `1b`, `2`, `3`), con `minutos` desde el último aviso, el `valor` de `huecos_vistos` o la categoría y el número de `llegadas` de la franja.
 - `historico`: `{categoria, llegadas}` o `null`.

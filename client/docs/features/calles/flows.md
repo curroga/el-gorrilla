@@ -4,6 +4,8 @@ owner: curroga
 sources:
   - src/pages/calles/**
   - src/components/calles/AddCalles.jsx
+  - src/components/maps/EditorMapa.jsx
+  - src/components/maps/trazado.js
   - src/components/cars/CarListNombre.jsx
   - src/services/calles.service.js
 verified: 580de48
@@ -125,12 +127,12 @@ sequenceDiagram
     L-->>A: modal con AddCalles
     A->>F: nombre, plazas y, opcional, ocupados por coches de fuera de la app; Continuar
     alt nombre vacío o plazas menor o igual que 0
-        F-->>A: alert, sigue en el paso 1
+        F-->>A: aviso en el formulario, sigue en el paso 1
     else válido
         F-->>A: paso 2, mapa
     end
-    A->>F: selecciona ubicación al tocar el mapa o usar su centro, Crear calle
-    F->>API: POST /calle (ocupadosExternos solo si se rellenó)
+    A->>F: coloca el marcador y, opcional, dibuja el trazado, Crear calle
+    F->>API: POST /calle (ocupadosExternos y trazado solo si se rellenaron)
     alt 2xx
         API-->>F: ok
         F->>L: actualizarLista()
@@ -141,11 +143,28 @@ sequenceDiagram
         F-->>A: aviso en el formulario (role=alert); conserva los datos
     else otro error
         API-->>F: error
-        F-->>A: alert Error al crear la calle
+        F-->>A: aviso en el formulario Error al crear la calle
     end
 ```
 
 Código: `src/components/calles/AddCalles.jsx:handleSubmit`; `src/pages/calles/CallesList.jsx:getData`. El modal no se cierra tras crear. El campo de ocupados externos es opcional y se envía como texto; el servidor lo valida (entero `>= 0`, sin superar las plazas) y su `errorMessage` se muestra en el formulario (test `src/components/calles/AddCalles.test.jsx`). Volver con «Anterior» conserva lo escrito para corregirlo.
+
+## Dibujar el trazado (admin)
+
+El trazado es la línea con la que se pinta la calle en el mapa público: una lista de 2 a 100 puntos `[latitud, longitud]` ([datos](../../../../server/docs/features/calles/data.md)). Se dibuja igual al crear y al editar, con **Dibujar el trazado**:
+
+- Cada toque en el mapa añade un punto, de una punta a la otra de la calle. **Añadir punto en el centro** hace lo mismo con el teclado: las flechas mueven el mapa y la cruz marca el sitio.
+- Arrastrar un punto lo corrige. **Deshacer** quita el último y **Borrar trazado**, todos.
+- Un punto repetido no se añade, y a los 100 se avisa de que es el máximo.
+- Con un solo punto no se guarda: «No se ha guardado: el trazado tiene un solo punto.»
+
+| Qué se ha hecho | Qué se envía en `trazado` |
+|---|---|
+| No tocarlo | nada: el servidor conserva el guardado |
+| Dibujarlo o corregirlo | la lista completa, con 6 decimales |
+| Borrarlo | `null`: la calle vuelve a verse como un punto |
+
+Los mapas públicos abiertos lo pintan al momento, sin recargar. Código: `src/components/maps/EditorMapa.jsx`, `src/components/maps/trazado.js:cambioDeTrazado`.
 
 ## Editar y borrar una calle (admin)
 
@@ -161,8 +180,8 @@ sequenceDiagram
         E-->>A: vuelve al detalle sin pedir datos
     end
     E->>API: GET /calle/:calleId
-    API-->>E: datos y positionMarker
-    A->>E: cambia campos y arrastra el marcador o usa el centro del mapa
+    API-->>E: datos, positionMarker y trazado
+    A->>E: cambia campos, el marcador o el trazado
     E->>API: PATCH /calle/:calleId
     alt 2xx
         E-->>A: navigate al detalle

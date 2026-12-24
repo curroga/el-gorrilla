@@ -1,6 +1,20 @@
-/* Indicador de carga compartido por sesión y favoritos. */
-.spinner {
-  display: flex;
-  justify-content: center;
-  margin-top: 50vh;
+/* Espera mientras se comprueba la sesión. Aparece con un pequeño retraso:
+   si la respuesta es rápida, la pantalla no parpadea. */
+.sesion-cargando {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--espacio-4);
+  min-height: 100dvh;
+  padding: var(--espacio-4);
+  color: var(--color-texto-secundario);
+  animation: sesion-aparecer var(--transicion-rapida) 0.2s both;
+}
+
+.sesion-cargando p {
+  margin: 0;
+}
+
+@keyframes sesion-aparecer {
+  from { opacity: 0; }
 }

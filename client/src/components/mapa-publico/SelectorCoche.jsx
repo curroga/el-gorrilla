@@ -13,7 +13,7 @@ export default function SelectorCoche({ calleId, alCancelar, alConfirmar }) {
 
   useEffect(() => {
     let vigente = true
-    titulo.current.focus()
+    titulo.current.focus({ preventScroll: true })
     getAllCarsService().then(({ data }) => {
       if (!Array.isArray(data)) throw new Error('Lista de coches no válida')
       if (vigente) setCoches(data)
@@ -41,8 +41,15 @@ export default function SelectorCoche({ calleId, alCancelar, alConfirmar }) {
     alConfirmar(cocheId, aparcadoEn, respuesta?.headers?.['x-preguntar-huecos'])
   }
 
+  // Escape sale del paso en curso, no de la ficha entera.
+  const alPulsarTecla = (e) => {
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    if (!enviando) alCancelar()
+  }
+
   return (
-    <form className="mapa-selector" onSubmit={confirmar}>
+    <form className="mapa-selector" onSubmit={confirmar} onKeyDown={alPulsarTecla}>
       <h3 ref={titulo} tabIndex={-1}>Confirma dónde has aparcado</h3>
       {error && <p role="alert">{error}</p>}
       {!coches && !error && <p role="status">Cargando tus coches…</p>}

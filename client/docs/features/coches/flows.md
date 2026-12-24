@@ -71,6 +71,8 @@ sequenceDiagram
         end
     end
     U->>C: Eliminar
+    C-->>U: ¿Eliminar este coche?
+    U->>C: confirma en el diálogo
     C->>L: onDelete(id)
     L->>API: DELETE /car/:carId
     alt 2xx
@@ -80,6 +82,6 @@ sequenceDiagram
     end
 ```
 
-Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`, `src/components/cars/matricula.js`. Borrar no pide confirmación.
+Código: `src/components/cars/InfoCard.jsx:FormEdit.handleSubmit`, `src/components/cars/CarList.jsx:handleUpdate`, `handleDelete`, `src/components/cars/matricula.js`. Borrar pide confirmación (`DialogoEliminarCoche.jsx`); cancelar no envía nada.
 
 Qué pasa en el servidor al borrar un coche aparcado lo decide el servidor; el cliente no vuelve a pedir ninguna calle. Ver [aparcamiento en el servidor](../../../../server/docs/features/aparcamiento/README.md).

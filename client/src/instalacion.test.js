@@ -29,7 +29,8 @@ describe('Instalar El Gorrilla en la pantalla de inicio', () => {
     expect(html.querySelector('meta[name="apple-mobile-web-app-title"]')?.content).toBe('El Gorrilla')
     const icono = html.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')
     expect(icono).toBeTruthy()
-    comprobarPng(icono, 192)
+    // 180 px es el tamaño que pide iOS
+    comprobarPng(icono, 180)
   })
 
   it('publica un favicon en formato ICO', () => {

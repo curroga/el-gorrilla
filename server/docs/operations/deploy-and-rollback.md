@@ -9,6 +9,7 @@ sources:
   - db/index.js
   - routes/index.routes.js
   - scripts/simulate-demo.js
+  - scripts/lib/trazados-demo.js
 verified: pendiente (rama feat/predespliegue-api)
 status: current
 ---
@@ -35,7 +36,7 @@ status: current
    MONGODB_URI='<uri-de-atlas>/utrera-demo' npm run simulate:demo -- --zona utrera --sin-acceso
    ```
 
-   El nombre de la base tiene que terminar en `-demo` y la base tiene que estar vacía; si no, el script sale con código 1 sin escribir nada. `--sin-acceso` da a los vecinos ficticios una contraseña aleatoria que no se muestra: nadie puede entrar como ellos. No pongas la URI en un archivo del repositorio ni en el historial compartido.
+   El nombre de la base tiene que terminar en `-demo` y la base tiene que estar vacía; si no, el script sale con código 1 sin escribir nada. `--sin-acceso` da a los vecinos ficticios una contraseña aleatoria que no se muestra: nadie puede entrar como ellos. No pongas la URI en un archivo del repositorio ni en el historial compartido. Las seis calles de Utrera llevan su trazado real: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, consultado el 2026-12-23 ([trazados de la demo](../../Readme.md#trazados-de-la-demo)).
 3. **Imagen.** El hosting construye `server/Dockerfile` (contexto `server/`). Para probarla antes en local:
 
    ```bash

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createCallesService } from '../../services/calles.service'
 import MapWithClickable from '../maps/MapWithClickable'
+import { cambioDeTrazado, redondear, UN_SOLO_PUNTO_MSG } from '../maps/trazado'
+import { puntoMedio } from '../mapa-publico/mapa/geometria'
 import { IconoAlerta } from '../iconos'
 import '../../styles/formulario.css'
 
@@ -13,36 +15,52 @@ function AddCalles({ actualizarLista, detalles }) {
   const [ocupadosExternosInput, setOcupadosExternosInput] = useState('')
   const [errorMessage, setErrorMessage] = useState(null)
   const [positionMarkerInput, setPositionMarkerInput] = useState(posicionInicial)
+  const [trazado, setTrazado] = useState([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
 
   const datosValidos = () => nameInput.trim() && numAparcamientosInput > 0
 
+  const cambiarTrazado = (puntos) => {
+    setTrazado(puntos)
+    setErrorMessage(null)
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
 
+    // los datos solo se pueden cambiar en el paso 1: al 2 se llega con ellos ya válidos
     if (currentStep === 1) {
       if (!datosValidos()) {
-        alert('Por favor, completa los datos básicos antes de continuar')
+        setErrorMessage('Por favor, completa los datos básicos antes de continuar')
         return
       }
+      setErrorMessage(null)
       setCurrentStep(2)
       return
     }
 
-    if (!datosValidos()) {
-      alert('Por favor, completa todos los campos correctamente')
+    if (trazado.length === 1) {
+      setErrorMessage(UN_SOLO_PUNTO_MSG)
       return
     }
     setIsSubmitting(true)
     setErrorMessage(null)
     const newCalle = {
       name: nameInput.trim(),
-      numAparcamientos: parseInt(numAparcamientosInput, 10)
+      numAparcamientos: parseInt(numAparcamientosInput, 10),
+      ...cambioDeTrazado(trazado)
     }
     // se envía tal cual: el servidor lo valida y responde 400 con el motivo
     if (ocupadosExternosInput.trim() !== '') newCalle.ocupadosExternos = ocupadosExternosInput.trim()
-    newCalle.positionMarker = positionMarkerInput
+    // Si solo se ha dibujado, el sitio por defecto dejaría la calle lejos de su trazado.
+    const sinColocar = positionMarkerInput === posicionInicial && trazado.length > 0
+    if (sinColocar) {
+      const [lat, lng] = puntoMedio(trazado)
+      newCalle.positionMarker = redondear({ lat, lng })
+    } else {
+      newCalle.positionMarker = positionMarkerInput
+    }
     try {
       await createCallesService(newCalle)
       actualizarLista()
@@ -50,6 +68,7 @@ function AddCalles({ actualizarLista, detalles }) {
       setNumAparcamientosInput(0)
       setOcupadosExternosInput('')
       setPositionMarkerInput(posicionInicial)
+      setTrazado([])
       setCurrentStep(1)
     } catch (error) {
       const mensajeServidor = error.response?.status === 400 && error.response.data?.errorMessage
@@ -58,7 +77,7 @@ function AddCalles({ actualizarLista, detalles }) {
         return
       }
       console.error('Error al crear la calle:', error)
-      alert('Error al crear la calle. Inténtalo nuevamente.')
+      setErrorMessage('Error al crear la calle. Inténtalo nuevamente.')
     } finally {
       setIsSubmitting(false)
     }
@@ -90,8 +109,8 @@ function AddCalles({ actualizarLista, detalles }) {
         </>
       ) : (
         <>
-          <p>Toca el mapa para seleccionar la ubicación de la calle.</p>
-          <MapWithClickable detalles={detalles} posicionInicial={positionMarkerInput} updatePosition={setPositionMarkerInput} />
+          <MapWithClickable detalles={detalles} posicionInicial={positionMarkerInput} updatePosition={setPositionMarkerInput}
+            trazado={trazado} cambiarTrazado={cambiarTrazado} />
           <div className="calles-acciones">
             <button type="button" className="calles-boton" onClick={() => setCurrentStep(1)}>Anterior</button>
             <button type="submit" className="calles-boton principal" disabled={isSubmitting}>

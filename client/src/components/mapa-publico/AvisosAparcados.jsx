@@ -27,7 +27,7 @@ function AvisoAparcado({ aparcado, nombre, sesionVigente, alCerrar, alSalir }) {
   }
 
   return (
-    <section className="mapa-pregunta mapa-pregunta-apertura" aria-labelledby={id}>
+    <section className="mapa-aparcado" aria-labelledby={id}>
       <h2 id={id}>{antiguo ? `¿Sigues aparcado en ${nombre}?` : `¿Te vas de ${nombre}?`}</h2>
       {(modelo || matricula) && <p>{[modelo, matricula].filter(Boolean).join(' · ')}</p>}
       {error && <p role="alert">{error}</p>}
@@ -90,12 +90,11 @@ export default function AvisosAparcados({ calles, cochesMovidos, alSalir, consul
     reintentar.current()
   }, [consulta])
 
-  return aparcados.map((aparcado) => {
-    const { cocheId, calleId } = aparcado
-    const calle = calles.find(({ id }) => id === calleId)
-    if (!calle || cochesMovidos.includes(cocheId)) return null
-    return <AvisoAparcado key={cocheId} aparcado={aparcado} nombre={calle.nombre}
-      sesionVigente={sesionVigente.current} alSalir={alSalir}
-      alCerrar={() => setAparcados((lista) => lista.filter((item) => item.cocheId !== cocheId))} />
-  })
+  // De uno en uno: varios avisos a la vez dejarían sin mapa a una pantalla pequeña.
+  const nombreDe = (aparcado) => calles.find(({ id }) => id === aparcado.calleId)?.nombre
+  const aparcado = aparcados.find((uno) => nombreDe(uno) && !cochesMovidos.includes(uno.cocheId))
+  if (!aparcado) return null
+  return <AvisoAparcado key={aparcado.cocheId} aparcado={aparcado} nombre={nombreDe(aparcado)}
+    sesionVigente={sesionVigente.current} alSalir={alSalir}
+    alCerrar={() => setAparcados((lista) => lista.filter(({ cocheId }) => cocheId !== aparcado.cocheId))} />
 }

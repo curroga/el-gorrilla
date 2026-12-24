@@ -86,14 +86,14 @@ describe('Rutas (S2)', () => {
 
   it('/ es el mapa público, sin sesión', () => {
     montar('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'Calles de tu barrio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calles' })).toBeInTheDocument()
     expect(rutaActual()).toBe('/')
     expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
   })
 
   it('/ con sesión también es el mapa', () => {
     montar('/', { conSesion: true })
-    expect(screen.getByRole('heading', { level: 1, name: 'Calles de tu barrio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calles' })).toBeInTheDocument()
   })
 
   it('/login muestra el formulario de entrar', () => {
@@ -111,6 +111,15 @@ describe('Rutas (S2)', () => {
       expect(getAllCarsService).not.toHaveBeenCalled()
     }
   )
+
+  it.each([['Mis coches', '/cars'], ['Perfil', '/profile']])('sin sesión, pulsar %s deja marcada esa pestaña', (nombre, href) => {
+    montar('/')
+    const nav = within(screen.getByRole('navigation', { name: 'Principal' }))
+    fireEvent.click(nav.getByRole('link', { name: new RegExp(`^${nombre}`) }))
+    expect(rutaActual()).toBe('/login')
+    expect(nav.getAllByRole('link').filter((a) => a.hasAttribute('aria-current'))
+      .map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([[href, 'true']])
+  })
 
   it('tras entrar vuelve a la ruta privada que pedía', async () => {
     loginService.mockResolvedValue({ data: { authToken: 'tok' } })
@@ -179,7 +188,7 @@ describe('Rutas (S2)', () => {
     updateCochesEnCallesService.mockResolvedValue({})
 
     montar('/', { sesionReal: true })
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver calles' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Cambiar tamaño de la lista/ }))
     const lista = screen.getByRole('list', { name: 'Calles por disponibilidad' })
     fireEvent.click(within(lista).getByRole('button', { name: /^Calle Feria/ }))
     expect(verifyService).not.toHaveBeenCalled()
@@ -209,7 +218,7 @@ describe('Rutas (S2)', () => {
     expect(screen.getByRole('link', { name: 'Gestionar calles' })).toHaveAttribute('href', '/calles')
   })
 
-  it.each([['Había sitio', 'habia_sitio', 'Ya tengo cuenta'], ['No había sitio', 'no_habia_sitio', 'Crear cuenta']])(
+  it.each([['Sí, había', 'habia_sitio', 'Ya tengo cuenta'], ['No había', 'no_habia_sitio', 'Crear cuenta']])(
     'S2/S9: %s regresa como respuesta elegida al pasar por %s (%s)', async (respuesta, tipo, opcion) => {
       getCallesPublicasService.mockResolvedValue({ data: [{
         _id: 'feria', name: 'Calle Feria', positionMarker: [],
@@ -245,7 +254,7 @@ describe('Rutas (S2)', () => {
     }
   )
 
-  it('S10: el tema conserva las teselas de OpenStreetMap y solo oscurece su capa', async () => {
+  it('S10: el tema conserva las teselas de OpenStreetMap y solo filtra su capa', async () => {
     getCallesPublicasService.mockResolvedValue({ data: [{
       _id: 'feria', name: 'Calle Feria', positionMarker: [37.4, -5.99],
       disponibilidad: { nivel: '1', tipo: 'hueco_avisado', minutos: 0 }, historico: null
@@ -268,12 +277,12 @@ describe('Rutas (S2)', () => {
         return total + peso * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
       }, 0)
     }
-    const fondo = () => luminancia(declaracion('.mapa-pin button', 'background'))
+    const fondo = () => luminancia(declaracion('.mapa-pin i', 'background'))
     const contraste = (texto) => (Math.max(fondo(), texto) + 0.05) / (Math.min(fondo(), texto) + 0.05)
     const filtro = (elemento) => getComputedStyle(elemento).filter || 'none'
 
     montar('/')
-    const mapa = screen.getByRole('region', { name: 'Mapa de tu barrio' })
+    const mapa = screen.getByRole('region', { name: 'Mapa de calles' })
     const marcador = await within(mapa).findByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })
     const teselas = () => [...mapa.querySelectorAll('.leaflet-tile')]
     const [primera] = teselas()
@@ -284,7 +293,7 @@ describe('Rutas (S2)', () => {
     const capa = primera.closest('.leaflet-layer')
     const atribucion = within(mapa).getByRole('link', { name: 'OpenStreetMap' })
     expect(atribucion).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
-    const zoom = within(mapa).getByRole('button', { name: 'Zoom in' })
+    const zoom = within(mapa).getByRole('button', { name: 'Acercar' })
     const comprobarCapas = () => {
       for (const elemento of [marcador, zoom, atribucion]) {
         for (let nodo = elemento; nodo && nodo !== mapa.parentElement; nodo = nodo.parentElement) {
@@ -292,10 +301,11 @@ describe('Rutas (S2)', () => {
         }
       }
       expect(atribucion).toBeVisible()
-      expect(contraste(luminancia(declaracion('.mapa-pin button', 'color')))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(luminancia(declaracion('.mapa-pin', 'color')))).toBeGreaterThanOrEqual(4.5)
       expect(contraste(luminancia(declaracion('.mapa-estado-libre', 'color')))).toBeGreaterThanOrEqual(3)
     }
-    expect(filtro(capa)).toBe('none')
+    expect(filtro(capa)).toMatch(/saturate\(/)
+    expect(filtro(capa)).not.toMatch(/invert\(/)
     comprobarCapas()
 
     fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
@@ -330,7 +340,7 @@ describe('Las pantallas siguen el tema elegido (S10)', () => {
   it('Mis coches conserva la sesión y hereda el tema oscuro elegido', async () => {
     montar('/cars', { conSesion: true })
     const contenido = within(screen.getByRole('main'))
-    expect(await contenido.findByText('No tienes vehículos registrados')).toBeVisible()
+    expect(await contenido.findByText('No tienes coches registrados')).toBeVisible()
     elegirOscuro()
     comprobarTemaHeredado(contenido.getByRole('heading', { level: 1, name: 'Mis coches' }))
     expect(rutaActual()).toBe('/cars')

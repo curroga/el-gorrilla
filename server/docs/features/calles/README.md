@@ -21,6 +21,7 @@ Casos de uso:
 - Ver una calle (`GET /:calleId`).
 - Crear, editar y borrar calles, solo admin (`POST /`, `PATCH /:calleId`, `DELETE /:calleId` con `isAdmin`). El borrado solo se bloquea por coches aparcados que aún existan, no por referencias huérfanas. Si se borra la calle, se quita de todos los favoritos en la misma transacción.
 - Ajustar a mano las plazas ocupadas por coches que no usan la app (`ocupadosExternos`, opcional al crear con `POST /` y al editar con `PATCH /:calleId`). Nunca puede superar `numAparcamientos`; los coches de la app sí pueden superarlo.
+- Poner, cambiar o borrar el `trazado` de una calle, la línea con la que se pinta en el mapa (opcional en `POST /` y `PATCH /:calleId`, solo admin).
 - Añadir, listar y quitar favoritos (`POST /favoritos/:calleId`, `GET /favoritos`, `DELETE /favoritos/:calleId`). Solo se pueden añadir calles que existan.
 
 Aparcar y liberar coches en una calle (`/:calleId/coches/:cocheId`) está en [aparcamiento](../aparcamiento/README.md). Los endpoints y sus códigos están en [Endpoints de la API](../../../Readme.md#endpoints-de-la-api).
@@ -56,6 +57,7 @@ flowchart TB
 |---|---|---|
 | CRUD de calles | Lista y detalle con coches filtrados por usuario y rol vigente; alta, edición y borrado solo admin | `routes/calle.routes.js` (`GET /`, `GET /:calleId`, `POST /`, `PATCH /:calleId`, `DELETE /:calleId`) |
 | Validación de `ocupadosExternos` | Acepta un entero `>= 0` como número o como texto de dígitos; si no, `400 "ocupadosExternos debe ser un número entero mayor o igual que 0"`. Si los externos resultantes superan las plazas resultantes, `400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."` sin cambios | `routes/calle.routes.js:leerOcupadosExternos`, `POST /`, `PATCH /:calleId`; expresión `ocupadosExternosExpr` en `models/Calles.model.js` |
+| Validación de `trazado` | Lista de 2 a 100 puntos `[latitud, longitud]` numéricos y dentro de rango; `null` o `[]` es "sin trazado". Si no, `400 "El trazado debe ser una lista de 2 a 100 puntos [latitud, longitud] válidos"` sin cambios. Se mira el valor recibido, antes de que Mongoose convierta textos en números | `routes/calle.routes.js:leerTrazado`; `trazadoValido` en `models/Calles.model.js` |
 | Modelo `Calles` | Esquema, validación de `numAparcamientos`, virtuals de ocupación y lectura de calles antiguas | `models/Calles.model.js` |
 | Favoritos | `$addToSet` / `$pull` sobre `User.favoritos`; la lista lee solo los ids del usuario (`select("favoritos").lean()`) y las calles con `Calles.find({_id: {$in: user.favoritos}})` | `routes/calle.routes.js` (rutas `/favoritos`) |
 | Mensajes de validación | Textos compartidos con el manejador de errores | `models/messages.js` |

@@ -1,7 +1,8 @@
 # El Gorrilla — Client
 
 Cliente de El Gorrilla para consultar calles, registrar coches y aparcar. La portada
-`/` es el mapa público de la Macarena. No hace falta una cuenta para consultar las
+`/` es el mapa público de calles, cada una pintada según lo fácil que es encontrar
+sitio. No hace falta una cuenta para consultar las
 calles; sí para registrar un aparcamiento. La ruta privada `/calles` sigue disponible.
 
 Usa **React 18 + Vite**, React Router 6, CSS con temas claro y oscuro, Leaflet
@@ -26,6 +27,9 @@ works without any setting. To point elsewhere, create a `.env` file:
 VITE_SERVER_URL=https://your-api.example.com/api
 ```
 
+`VITE_ZONA` (optional, build time) names the place the app covers, for example
+`Utrera`. Without it the copy names no place. See [configuración](docs/operations/config.md).
+
 ## Scripts
 
 | Command            | What it does                                        |
@@ -41,14 +45,14 @@ VITE_SERVER_URL=https://your-api.example.com/api
 
 ```
 src/
-├── components/   shell/, maps/, cars/, calles/, Login, IsPrivate
+├── components/   shell/, mapa-publico/ (portada), maps/ (gestión), cars/, calles/, Login, IsPrivate
 ├── pages/        Pantallas: Mapa, Signup, Profile, calles/, errores/
 ├── context/      Sesión y tema
 ├── services/     Axios clients for the API (auth, calles, cars)
 └── test/         Vitest setup, mocks and render helpers
 ```
 
-La barra inferior enlaza a **Mapa**, **Mis coches** (`/cars`) y **Perfil** (`/profile`).
+La barra inferior —la superior a partir de 48rem de ancho— enlaza a **Mapa**, **Mis coches** (`/cars`) y **Perfil** (`/profile`).
 Sin sesión, las rutas privadas llevan a `/login`. Al entrar o crear una cuenta
 (`/signup`) se recupera el destino solicitado o, por defecto, `/`.
 

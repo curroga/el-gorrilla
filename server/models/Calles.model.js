@@ -1,6 +1,20 @@
 const mongoose = require("mongoose")
 
-const { NUM_APARCAMIENTOS_MSG } = require("./messages")
+const { NUM_APARCAMIENTOS_MSG, TRAZADO_MSG } = require("./messages")
+
+const TRAZADO_MIN_PUNTOS = 2
+const TRAZADO_MAX_PUNTOS = 100
+
+const coordenadaValida = (valor, limite) => Number.isFinite(valor) && Math.abs(valor) <= limite
+
+// Un trazado es una lista ordenada de 2 a 100 puntos [lat, lng], solo con números:
+// Number.isFinite no convierte textos.
+const trazadoValido = (valor) =>
+  Array.isArray(valor) &&
+  valor.length >= TRAZADO_MIN_PUNTOS &&
+  valor.length <= TRAZADO_MAX_PUNTOS &&
+  valor.every((punto) =>
+    Array.isArray(punto) && punto.length === 2 && coordenadaValida(punto[0], 90) && coordenadaValida(punto[1], 180))
 
 const calleSchema = new mongoose.Schema ({
   name: {
@@ -28,7 +42,17 @@ const calleSchema = new mongoose.Schema ({
   }], 
   positionMarker: [
     { type: Number }    
-  ]
+  ],
+  // línea de la calle en el mapa; opcional. Sin el default, Mongoose pondría [] en
+  // las calles que no tienen trazado y la clave aparecería en sus respuestas.
+  trazado: {
+    type: [[Number]],
+    default: undefined,
+    validate: {
+      validator: trazadoValido,
+      message: TRAZADO_MSG
+    }
+  }
 
 }, {
   id: false,
@@ -81,6 +105,7 @@ calleSchema.virtual("numLibres").get(function () {
 const Calles = mongoose.model("Calles", calleSchema);
 
 module.exports = Calles
+module.exports.trazadoValido = trazadoValido
 module.exports.plazasValidas = plazasValidas
 module.exports.plazasValidasExpr = plazasValidasExpr
 module.exports.ocupadosExternosExpr = ocupadosExternosExpr

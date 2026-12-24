@@ -227,7 +227,7 @@ describe("GET /api/calle/publico reads events in one bounded query (R4-001)", ()
     expect(findCalles).toHaveBeenCalledTimes(1);
     const callesQuery = findCalles.mock.results[0].value;
     expect(callesQuery.mongooseOptions().lean).toBeTruthy();
-    expect(callesQuery.projection()).toEqual({ name: 1, positionMarker: 1 });
+    expect(callesQuery.projection()).toEqual({ name: 1, positionMarker: 1, trazado: 1 });
   });
 
   it("the event query is served by the {calle, fecha} index", async () => {

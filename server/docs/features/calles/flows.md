@@ -23,10 +23,12 @@ sequenceDiagram
     participant M as Calles model
     participant DB as MongoDB calles
     participant E as error-handling
-    A->>R: PATCH {name?, numAparcamientos?, ocupadosExternos?, positionMarker?}
+    A->>R: PATCH {name?, numAparcamientos?, ocupadosExternos?, positionMarker?, trazado?}
     Note over R: numOcupados y numLibres del body se ignoran
     alt ocupadosExternos presente y no es entero mayor o igual que 0
         R-->>A: 400 "ocupadosExternos debe ser un número entero mayor o igual que 0"
+    else trazado presente y no válido
+        R-->>A: 400 "El trazado debe ser una lista de 2 a 100 puntos [latitud, longitud] válidos"
     else
         Note over R: filtro $expr: externos resultantes <= plazas resultantes<br/>(se omite si las plazas enviadas no son válidas)
         R->>M: findOneAndUpdate({_id, $expr}, cambios, runValidators)
@@ -51,6 +53,7 @@ sequenceDiagram
 ```
 
 - `ocupadosExternos` acepta un número entero `>= 0` o un texto de solo dígitos (el formulario lo envía como texto); rechaza `-1`, `"abc"`, `1.5`, `""`, `null`, `" "`, `true`, `[3]` y `"1e1"` (test `it.each` "rejects the adjustment %j with 400 and changes nothing").
+- `trazado` omitido conserva el guardado; `null` o `[]` lo borra (`$unset`); cualquier otro valor debe ser una lista de 2 a 100 puntos `[latitud, longitud]` numéricos y dentro de rango, o responde `400` sin cambiar ningún campo. `POST /` lo valida igual y, sin trazado, guarda la calle sin ese campo (`tests/trazado.test.mjs`). Como cualquier edición de `calles`, el cambio avisa al mapa público por el [change stream](disponibilidad.md#avisos-en-tiempo-real-get-apicallepublicocambios).
 - Regla de plazas (issue #16): los externos resultantes (enviados o guardados, con el respaldo de `numOcupados` de calles antiguas) no pueden superar las plazas resultantes. Igualdad aceptada. Reducir `numAparcamientos` por debajo de los externos guardados o subir los externos por encima de las plazas guardadas responde `400` sin cambios. La regla va en el filtro de la escritura, no en una lectura previa: un `PATCH` simultáneo no puede colarse entre la comprobación y la escritura.
 - Los coches de la app no cuentan para la regla: la calle puede quedar [Sobreocupada](states.md) por coches de la app.
 - `POST /` (crear) acepta `ocupadosExternos` opcional (issue #18): primero el mismo formato que `PATCH` (`400 "ocupadosExternos debe ser un número entero mayor o igual que 0"`), luego los requisitos del modelo (`400` con sus mensajes) y, con los valores convertidos, la regla de plazas (`400 "Los ocupados por coches de fuera de la app no pueden superar las plazas totales."`). En todos los casos no guarda nada. Si todo es válido responde `201 "todo bien, creada la calle en la DB"`. Sin `ocupadosExternos`, la calle se guarda sin ese campo, como antes.

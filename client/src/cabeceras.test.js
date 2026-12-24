@@ -25,7 +25,7 @@ describe('cabeceras de seguridad de netlify.toml', () => {
     expect(csp).toEqual({
       'default-src': ["'self'"],
       'script-src': ["'self'", expect.stringMatching(/^'sha256-[\w+/]{43}='$/)],
-      // Leaflet y react-spinners ponen estilos desde JavaScript.
+      // Leaflet pone estilos desde JavaScript.
       'style-src': ["'self'", "'unsafe-inline'"],
       'img-src': ["'self'", 'data:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
       'connect-src': ["'self'", 'https:'],

@@ -100,6 +100,59 @@ describe("generarEscenario", () => {
   });
 });
 
+// Trazados reales de las calles de la demo (odd/tasks/mapa-calles-pintadas.md, S14).
+const CALLES_ZONA = {
+  macarena: CALLES,
+  utrera: ["Molares", "La Palma", "Juan Domínguez", "Coronil", "San Juan Bosco", "Daoiz"],
+};
+const ZONAS = Object.keys(CALLES_ZONA);
+const callesDe = (zona) => generarEscenario({ semilla: 1, ahora: new Date(MOMENTOS[0]), zona }).calles;
+
+// Metros [este, norte] de un punto respecto a otro; sobra precisión para una calle.
+const metros = (origen, [lat, lng]) => [
+  (lng - origen[1]) * 111195 * Math.cos((origen[0] * Math.PI) / 180), (lat - origen[0]) * 111195,
+];
+const tramos = (trazado) => trazado.slice(1).map((punto, i) => [trazado[i], punto]);
+const largo = (trazado) => tramos(trazado).reduce((suma, [a, b]) => suma + Math.hypot(...metros(a, b)), 0);
+const distancia = (punto, trazado) => Math.min(...tramos(trazado).map(([a, b]) => {
+  const [[ax, ay], [bx, by]] = [metros(punto, a), metros(punto, b)];
+  const [dx, dy] = [bx - ax, by - ay];
+  const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}));
+// un punto cada metro, más o menos
+const muestras = (trazado) => tramos(trazado).flatMap(([a, b]) => {
+  const n = Math.ceil(Math.hypot(...metros(a, b)));
+  return Array.from({ length: n }, (_, i) => [0, 1].map(k => a[k] + ((b[k] - a[k]) * i) / n));
+});
+
+describe("trazados de la demo (S14)", () => {
+  it.each(ZONAS)("%s: cada trazado sigue la calle junto a su marcador", (zona) => {
+    const calles = callesDe(zona);
+    // todas las calles de la zona tienen trazado
+    expect(calles.filter(c => c.trazado).map(c => c.name)).toEqual(CALLES_ZONA[zona]);
+    for (const { name, positionMarker, trazado } of calles) {
+      expect(trazado.length, name).toBeGreaterThanOrEqual(2);
+      expect(trazado.length, name).toBeLessThanOrEqual(25);
+      for (const n of trazado.flat()) expect(n, name).toBe(Number(n.toFixed(6)));
+      expect(largo(trazado), name).toBeGreaterThanOrEqual(80);
+      expect(largo(trazado), name).toBeLessThanOrEqual(300);
+      expect(distancia(positionMarker, trazado), name).toBeLessThanOrEqual(25);
+    }
+  });
+
+  it("dos calles pueden cruzarse, pero no comparten un tramo", () => {
+    const calles = ZONAS.flatMap(callesDe).filter(c => c.trazado);
+    expect(calles).toHaveLength(12);
+    for (const a of calles) {
+      for (const b of calles.filter(c => c !== a)) {
+        const juntos = muestras(a.trazado).filter(p => distancia(p, b.trazado) < 5);
+        expect(juntos.length, `${a.name} y ${b.name}`).toBeLessThan(20);
+      }
+    }
+  });
+});
+
 // setup.mjs siempre apunta a la réplica temporal de este archivo.
 const uri = new URL(process.env.MONGODB_URI);
 const AHORA_CLI = "2026-12-15T09:40:00.000Z";
@@ -254,6 +307,26 @@ describe("npm run simulate:demo", { timeout: 60000 }, () => {
     const login = await api().post("/api/auth/login").send({ username: "vecino01", password: "Demo1234" });
     expect(login.status).toBe(200);
     expect(login.body.authToken).toEqual(expect.any(String));
+  });
+
+  // La API ya importada sigue en la base de la prueba anterior, vacía tras cada prueba.
+  it.each(ZONAS)("publica en GET /api/calle/publico los trazados de %s (S14)", async (zona) => {
+    const target = new URL(uri);
+    target.pathname = "/macarena-sim-demo";
+    const result = await simular(target.href, "--semilla", "3", ...(zona === "utrera" ? ["--zona", zona] : []));
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+
+    process.env.MONGODB_URI = target.href;
+    const { api, connected } = await import("./helpers.mjs");
+    await connected();
+    const { body } = await api().get("/api/calle/publico").expect(200);
+    const esperadas = callesDe(zona);
+    const porNombre = (calles) => Object.fromEntries(calles.map(c => [c.name, [c.positionMarker, c.trazado]]));
+    expect(porNombre(body)).toEqual(porNombre(esperadas));
+    // el simulador puede escribir sin pasar por el modelo: se valida lo publicado
+    expect(body.map(c => c.name).sort()).toEqual([...CALLES_ZONA[zona]].sort());
+    for (const { name, trazado } of body) expect(require("../models/Calles.model").trazadoValido(trazado), name).toBe(true);
   });
 
   it("--sin-acceso crea los mismos datos, pero los vecinos tienen una contraseña aleatoria que no se muestra", async () => {

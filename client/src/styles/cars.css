@@ -77,8 +77,15 @@
   margin: 0;
 }
 
-.coches svg {
+.coches svg,
+.coches-con-icono svg {
   flex: none;
+}
+
+.coches-con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
 }
 
 .coches-datos {
@@ -116,6 +123,10 @@
 
 .coches-dialogo-cabecera {
   margin-bottom: var(--espacio-3);
+}
+
+.coches-dialogo-texto {
+  margin: 0;
 }
 
 .coches-formulario input {

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const MONGO_URI = require("../db/uri");
+const { callesDeZona } = require("./lib/escenario-demo");
 
 async function main() {
   // Comprobar la base efectiva del driver antes de conectar o cargar modelos:
@@ -19,14 +20,7 @@ async function main() {
     await Promise.all([Calles.init(), Eventos.init()]);
 
     await mongoose.connection.transaction(async (session) => {
-      const [feria, relator] = await Calles.insertMany([
-        { name: "Feria", positionMarker: [37.3998, -5.9915], numAparcamientos: 20 },
-        { name: "Relator", positionMarker: [37.4011, -5.9903], numAparcamientos: 12 },
-        { name: "San Luis", positionMarker: [37.4005, -5.9876], numAparcamientos: 18 },
-        { name: "Parras", positionMarker: [37.4028, -5.9905], numAparcamientos: 10 },
-        { name: "Castellar", positionMarker: [37.3972, -5.9898], numAparcamientos: 14 },
-        { name: "Bustos Tavera", positionMarker: [37.3952, -5.9873], numAparcamientos: 8 },
-      ], { session });
+      const [feria, relator] = await Calles.insertMany(callesDeZona("macarena"), { session });
 
       await Eventos.insertMany([
         { calle: feria._id, tipo: "hueco_libre", usuario: new mongoose.Types.ObjectId() },

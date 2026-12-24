@@ -2,6 +2,7 @@
 // Es puro: la misma zona, semilla y fecha producen exactamente los mismos
 // vecinos, coches, calles y eventos (identificadores incluidos). No toca la base.
 const { calcularDisponibilidad, CONFIG } = require("../../services/disponibilidad");
+const { conTrazado } = require("./trazados-demo");
 
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
@@ -10,17 +11,17 @@ const NUM_VECINOS = 40;
 // días completos de histórico; quedan dentro de la ventana de semanasHistorico
 const DIAS_HISTORICO = CONFIG.semanasHistorico * 7 - 1;
 
-// Mismas calles que seed:demo. `conSitio` es la proporción de llegadas con sitio
+// Calles de la Macarena, también las de seed:demo. `conSitio` es la proporción de llegadas con sitio
 // en cada franja del histórico (null = sin eventos) y `aparcados`, los coches de
 // la app aparcados ahora. Las proporciones quedan lejos de los umbrales (0,35 y
 // 0,65) para que la categoría no dependa de la semilla.
 const CALLES = [
   { name: "Feria", positionMarker: [37.3998, -5.9915], numAparcamientos: 20, aparcados: 7, conSitio: 0.6 },
-  { name: "Relator", positionMarker: [37.4011, -5.9903], numAparcamientos: 12, aparcados: 4, conSitio: 0.55 },
-  { name: "San Luis", positionMarker: [37.4005, -5.9876], numAparcamientos: 18, aparcados: 5, conSitio: 0.88 },
-  { name: "Parras", positionMarker: [37.4028, -5.9905], numAparcamientos: 10, aparcados: 2, conSitio: 0.12 },
-  { name: "Castellar", positionMarker: [37.3972, -5.9898], numAparcamientos: 14, aparcados: 3, conSitio: 0.5 },
-  { name: "Bustos Tavera", positionMarker: [37.3952, -5.9873], numAparcamientos: 8, aparcados: 0, conSitio: null },
+  { name: "Relator", positionMarker: [37.400426, -5.990247], numAparcamientos: 12, aparcados: 4, conSitio: 0.55 },
+  { name: "San Luis", positionMarker: [37.400366, -5.988586], numAparcamientos: 18, aparcados: 5, conSitio: 0.88 },
+  { name: "Parras", positionMarker: [37.402169, -5.990407], numAparcamientos: 10, aparcados: 2, conSitio: 0.12 },
+  { name: "Castellar", positionMarker: [37.396259, -5.989481], numAparcamientos: 14, aparcados: 3, conSitio: 0.5 },
+  { name: "Bustos Tavera", positionMarker: [37.395293, -5.987952], numAparcamientos: 8, aparcados: 0, conSitio: null },
 ];
 
 // En el mismo orden que los perfiles de CALLES.
@@ -58,6 +59,13 @@ function franjaDe(ms) {
   const partes = Object.fromEntries(formatoMadrid.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
   const finde = partes.weekday === "Sat" || partes.weekday === "Sun";
   return `${finde ? "fin_de_semana" : "laborable"}-${Number(partes.hour)}`;
+}
+
+// Datos fijos de las seis calles de la zona, en el orden de los perfiles.
+function callesDeZona(zona) {
+  return (zona === "utrera" ? UTRERA : CALLES).map(({ name, positionMarker }, i) => conTrazado({
+    name, positionMarker: [...positionMarker], numAparcamientos: CALLES[i].numAparcamientos,
+  }));
 }
 
 function generarEscenario({ semilla, ahora, zona }) {
@@ -98,11 +106,7 @@ function generarEscenario({ semilla, ahora, zona }) {
       matriculaNormalizada: true, owner: u._id };
   });
 
-  const marcadores = zona === "utrera" ? UTRERA : CALLES;
-  const calles = marcadores.map(({ name, positionMarker }, i) => ({
-    _id: nuevoId(), name, positionMarker: [...positionMarker], numAparcamientos: CALLES[i].numAparcamientos,
-    ocupadosExternos: 0, coches: [],
-  }));
+  const calles = callesDeZona(zona).map(calle => ({ _id: nuevoId(), ...calle, ocupadosExternos: 0, coches: [] }));
 
   const eventos = [];
   const evento = (calle, tipo, usuario, fecha, valor) =>
@@ -172,4 +176,4 @@ function nombresDeCalles(zona) {
   return (zona === "utrera" ? UTRERA : CALLES).map(c => c.name);
 }
 
-module.exports = { generarEscenario, resumirEscenario, generador, nombresDeCalles };
+module.exports = { generarEscenario, resumirEscenario, generador, callesDeZona, nombresDeCalles };

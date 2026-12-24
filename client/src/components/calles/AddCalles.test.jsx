@@ -98,14 +98,28 @@ describe('AddCalles (S7)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('un error sin errorMessage sigue avisando como antes', async () => {
+  it('un error sin errorMessage avisa dentro del formulario, sin alert()', async () => {
     createCallesService.mockRejectedValue({ response: { status: 500 } })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<AddCalles actualizarLista={vi.fn()} />)
 
     await crear()
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Error al crear la calle. Inténtalo nuevamente.'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error al crear la calle. Inténtalo nuevamente.')
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('sin los datos básicos no avanza y lo dice en el formulario; al completarlos el aviso se va', async () => {
+    render(<AddCalles actualizarLista={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Por favor, completa los datos básicos antes de continuar')
+    expect(window.alert).not.toHaveBeenCalled()
+
+    escribir('Nombre de la calle', 'Calle Feria')
+    escribir('Capacidad de la calle', '10')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByRole('button', { name: 'Crear calle' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

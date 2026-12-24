@@ -68,7 +68,7 @@ it('mantiene los enlaces de favoritos y la gestión de vehículos dentro del per
   const usuario = userEvent.setup()
   montar('/profile')
   expect(await screen.findByRole('link', { name: 'Feria' })).toHaveAttribute('href', '/calles/feria/details')
-  await usuario.click(screen.getByRole('button', { name: /Mis Vehículos/i }))
+  await usuario.click(screen.getByRole('button', { name: /Mis coches/i }))
   expect(await screen.findByRole('heading', { name: 'Ibiza' })).toBeVisible()
 })
 

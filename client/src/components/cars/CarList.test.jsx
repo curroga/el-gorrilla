@@ -31,14 +31,14 @@ describe('S1: carga de coches', () => {
       .mockResolvedValueOnce({ data: [{ _id: 'ibiza', modelo: 'Ibiza' }] })
     renderListaPrivada(<CarList />, '/cars')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus vehículos.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus coches.')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText('Vehículos registrados: 0')).not.toBeInTheDocument()
+    expect(screen.queryByText('Coches registrados: 0')).not.toBeInTheDocument()
     expect(localStorage.getItem('authToken')).toBe('sesion-de-prueba')
     expect(getAllCarsService).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('heading', { name: 'Ibiza' })).toBeVisible()
-    expect(screen.getByText('Vehículos registrados: 1')).toBeVisible()
+    expect(screen.getByText('Coches registrados: 1')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(window.location.pathname).toBe('/cars')
     expect(getAllCarsService).toHaveBeenCalledTimes(2)
@@ -61,11 +61,12 @@ describe('S1: carga de coches', () => {
       .mockResolvedValueOnce({ data: [{ _id: 'nuevo', modelo: 'León' }] })
     renderListaPrivada(<CarList />, '/cars')
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Cargando vehículos…')
+    // antes se ve el estado «Comprobando tu sesión…», así que se espera a este por su texto
+    expect(await screen.findByText('Cargando coches…')).toHaveAttribute('role', 'status')
     localStorage.setItem('authToken', 'sesion-nueva')
     rechazar({ response: { status: 401 } })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus vehículos.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar tus coches.')
     expect(window.location.pathname).toBe('/cars')
     expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument()
     expect(localStorage.getItem('authToken')).toBe('sesion-nueva')
@@ -84,12 +85,12 @@ it('permite añadir, editar y eliminar un coche desde controles con nombre', asy
   deleteCarsService.mockResolvedValue({})
 
   render(<CarList />)
-  await usuario.click(await screen.findByRole('button', { name: /Agregar Mi Primer Vehículo/i }))
-  const dialogo = within(screen.getByRole('dialog', { name: 'Agregar Nuevo Vehículo' }))
-  await usuario.type(dialogo.getByRole('textbox', { name: 'Modelo del Vehículo' }), coche.modelo)
+  await usuario.click(await screen.findByRole('button', { name: 'Agregar mi primer coche' }))
+  const dialogo = within(screen.getByRole('dialog', { name: 'Agregar nuevo coche' }))
+  await usuario.type(dialogo.getByRole('textbox', { name: 'Modelo del coche' }), coche.modelo)
   await usuario.type(dialogo.getByRole('textbox', { name: 'Matrícula' }), coche.matricula)
   await usuario.type(dialogo.getByRole('textbox', { name: 'Color' }), coche.color)
-  await usuario.click(dialogo.getByRole('button', { name: 'Agregar Vehículo' }))
+  await usuario.click(dialogo.getByRole('button', { name: 'Agregar coche' }))
   expect(await screen.findByRole('heading', { name: 'Ibiza' })).toBeInTheDocument()
   expect(createCarsService).toHaveBeenCalledWith({ modelo: coche.modelo, matricula: coche.matricula, color: coche.color })
   await usuario.click(dialogo.getByRole('button', { name: 'Cerrar' }))
@@ -102,8 +103,10 @@ it('permite añadir, editar y eliminar un coche desde controles con nombre', asy
   expect(await screen.findByText('Azul')).toBeVisible()
   expect(updateCarsService).toHaveBeenCalledWith(coche._id, { modelo: coche.modelo, matricula: coche.matricula, color: 'Azul' })
 
-  await usuario.click(screen.getByRole('button', { name: /Eliminar/ }))
-  expect(await screen.findByText('No tienes vehículos registrados')).toBeVisible()
+  await usuario.click(screen.getByRole('button', { name: 'Eliminar Ibiza, 1234ABC' }))
+  const confirmacion = within(screen.getByRole('dialog', { name: '¿Eliminar este coche?' }))
+  await usuario.click(confirmacion.getByRole('button', { name: 'Eliminar' }))
+  expect(await screen.findByText('No tienes coches registrados')).toBeVisible()
   expect(screen.queryByRole('heading', { name: 'Ibiza' })).not.toBeInTheDocument()
   expect(deleteCarsService).toHaveBeenCalledWith(coche._id)
 })
@@ -114,17 +117,81 @@ it('S1: un modelo vacío no llega al servicio y Escape cierra el diálogo sin cr
   createCarsService.mockClear()
 
   render(<CarList />)
-  await usuario.click(await screen.findByRole('button', { name: 'Agregar Vehículo' }))
-  const elemento = screen.getByRole('dialog', { name: 'Agregar Nuevo Vehículo' })
+  await usuario.click(await screen.findByRole('button', { name: 'Agregar coche' }))
+  const elemento = screen.getByRole('dialog', { name: 'Agregar nuevo coche' })
   const dialogo = within(elemento)
   await usuario.type(dialogo.getByRole('textbox', { name: 'Matrícula' }), '1234ABC')
-  await usuario.click(dialogo.getByRole('button', { name: 'Agregar Vehículo' }))
+  await usuario.click(dialogo.getByRole('button', { name: 'Agregar coche' }))
   expect(dialogo.getByRole('alert')).toHaveTextContent('El modelo es obligatorio')
   expect(createCarsService).not.toHaveBeenCalled()
 
   expect(fireEvent(elemento, new Event('cancel', { cancelable: true }))).toBe(false)
-  expect(screen.queryByRole('dialog', { name: 'Agregar Nuevo Vehículo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Agregar nuevo coche' })).not.toBeInTheDocument()
   expect(createCarsService).not.toHaveBeenCalled()
+})
+
+describe('S11: eliminar un coche pide confirmación', () => {
+  const ibiza = { _id: 'ibiza', modelo: 'Ibiza', matricula: '1234ABC', color: 'Rojo' }
+  const leon = { _id: 'leon', modelo: 'León', matricula: '5678DEF', color: 'Azul' }
+  const buscarDialogo = () => screen.queryByRole('dialog', { name: '¿Eliminar este coche?' })
+  const pedirEliminar = async (usuario) => {
+    render(<CarList />, { route: '/cars' })
+    const boton = await screen.findByRole('button', { name: 'Eliminar Ibiza, 1234ABC' })
+    await usuario.click(boton)
+    return { boton, dialogo: buscarDialogo() }
+  }
+  beforeEach(() => {
+    getAllCarsService.mockReset().mockResolvedValue({ data: [ibiza, leon] })
+    deleteCarsService.mockReset().mockResolvedValue({})
+  })
+
+  it('nombra el coche, empieza en Cancelar y todavía no borra nada', async () => {
+    const { dialogo } = await pedirEliminar(userEvent.setup())
+
+    expect(dialogo).toHaveAccessibleDescription('Se eliminará Ibiza, 1234ABC. Esta acción no se puede deshacer.')
+    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    expect(deleteCarsService).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Cancelar', (usuario, dialogo) => usuario.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))],
+    ['Escape', (_, dialogo) => fireEvent(dialogo, new Event('cancel', { cancelable: true }))],
+  ])('%s cierra sin borrar y devuelve el foco al botón', async (_, salir) => {
+    const usuario = userEvent.setup()
+    const { boton, dialogo } = await pedirEliminar(usuario)
+    await salir(usuario, dialogo)
+
+    expect(buscarDialogo()).not.toBeInTheDocument()
+    expect(boton).toHaveFocus()
+    expect(deleteCarsService).not.toHaveBeenCalled()
+    expect(screen.getByText('Coches registrados: 2')).toBeVisible()
+  })
+
+  it('confirmar borra solo ese coche y envía una sola petición', async () => {
+    const borrado = Promise.withResolvers()
+    deleteCarsService.mockReturnValue(borrado.promise)
+    const { dialogo } = await pedirEliminar(userEvent.setup())
+    const confirmar = within(dialogo).getByRole('button', { name: 'Eliminar' })
+
+    fireEvent.click(confirmar)
+    fireEvent.click(confirmar)
+    expect(deleteCarsService).toHaveBeenCalledExactlyOnceWith('ibiza')
+    expect(confirmar).toBeDisabled()
+
+    borrado.resolve({})
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Ibiza' })).not.toBeInTheDocument())
+    expect(buscarDialogo()).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'León' })).toBeVisible()
+  })
+
+  it('si el borrado falla se sigue abriendo /error', async () => {
+    deleteCarsService.mockRejectedValue(new Error('Sin conexión'))
+    const usuario = userEvent.setup()
+    const { dialogo } = await pedirEliminar(usuario)
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Eliminar' }))
+
+    await waitFor(() => expect(window.location.pathname).toBe('/error'))
+  })
 })
 
 describe('S4/S5: errores de matrícula al editar', () => {

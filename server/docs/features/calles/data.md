@@ -23,6 +23,7 @@ erDiagram
         number ocupadosExternos "entero >= 0, opcional"
         ObjectIdList coches FK "ref Cars"
         NumberList positionMarker
+        PointList trazado "2 a 100 puntos, opcional"
         number numOcupados "virtual, no se guarda"
         number numLibres "virtual, no se guarda"
     }
@@ -39,6 +40,7 @@ Colección MongoDB: `calles` (modelo `Calles`, `models/Calles.model.js`). `USER`
 | `Calles.ocupadosExternos` | Number | [Ajuste del admin](../../glossary.md): plazas ocupadas por coches que no usan la app | Opcional; entero `>= 0` (`min: 0` en el modelo y validación propia en la ruta); no puede superar `numAparcamientos` (regla de la ruta, issue #16) | plazas | Admin: `POST /` y `PATCH /:calleId`. Al leer calles antiguas, el hook `pre("init")` lo rellena con el `numOcupados` guardado |
 | `Calles.coches` | [ObjectId → `Cars`] | Coches de la app aparcados en la calle | Ids de coches; sin duplicados nuevos (`$addToSet`) | — | [Aparcamiento](../aparcamiento/README.md): `POST`/`DELETE /:calleId/coches/:cocheId`; `DELETE /api/car/:carId`; `scripts/clean-phantom-cars.js` |
 | `Calles.positionMarker` | [Number] | Posición de la calle en el mapa | `[latitud, longitud]` según el cliente (ver [glosario](../../glossary.md)); el servidor no valida longitud ni orden | grados (inferido del uso en el mapa) | Admin: `POST /`, `PATCH /:calleId` |
+| `Calles.trazado` | [[Number]] | Línea de la calle en el mapa, en orden | Opcional; de 2 a 100 puntos `[latitud, longitud]` con números finitos, latitud ±90 y longitud ±180; error: `TRAZADO_MSG`. Sin trazado el campo no se guarda ni se devuelve (`default: undefined`) | grados | Admin: `POST /`, `PATCH /:calleId` (`null` o `[]` lo quita con `$unset`; omitido no cambia) |
 | `Calles.numOcupados` (virtual) | Number | Plazas ocupadas | `coches.length + plazasValidas(ocupadosExternos)` | plazas | Calculado al leer (`models/Calles.model.js`) |
 | `Calles.numLibres` (virtual) | Number | Plazas libres | `max(numAparcamientos - numOcupados, 0)` | plazas | Calculado al leer |
 | `User.favoritos` | [ObjectId → `Calles`] | Calles favoritas | Definido en [auth/data.md](../auth/data.md) | — | `POST`/`DELETE /favoritos/:calleId` |
@@ -53,6 +55,7 @@ Documentos creados antes de que la ocupación se calculara pueden tener `numOcup
 |---|---|---|
 | `numOcupados` | Si no hay `ocupadosExternos` y es entero `>= 0`, se usa como `ocupadosExternos` al leer | `models/Calles.model.js:pre("init")` |
 | `numLibres` | Se ignora: el virtual lo oculta | `models/Calles.model.js:virtual numLibres` |
+| sin `trazado` | La calle no tiene línea: la clave no aparece en las respuestas y todo lo demás funciona igual | `models/Calles.model.js` (`default: undefined`) |
 | sin `coches` | Cuenta como lista vacía; aparcar crea la lista | `virtual numOcupados` (`this.coches \|\| []`); `$addToSet` al aparcar (test "parks on a legacy street stored without a coches field") |
 
 No hay migración de datos: la conversión ocurre al leer. Decisión: [ADR 0002](../../adr/0002-ocupacion-calculada-al-leer.md).

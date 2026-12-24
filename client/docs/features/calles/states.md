@@ -60,9 +60,9 @@ stateDiagram-v2
 |---|---|---|---|---|
 | Paso1 | Paso2 | «Continuar» | `nameInput.trim()` no vacío y `numAparcamientosInput > 0` | `handleSubmit` |
 | Paso2 | Paso1 | «Anterior» | — | `prevStep` |
-| Paso2 | Enviando | envío del formulario | misma guarda que en el paso 1; si falla, `alert` y sigue en Paso2 | `handleSubmit` |
+| Paso2 | Enviando | envío del formulario | misma guarda que en el paso 1; si falla, aviso en el formulario y sigue en Paso2. Con un trazado de un solo punto tampoco se envía | `handleSubmit` |
 | Enviando | Paso1 | `POST /calle` 2xx | — | `handleSubmit` (reinicia campos, `setCurrentStep(1)`) |
-| Enviando | Paso2 | error | `400` con `errorMessage`: aviso en el formulario (`role="alert"`), datos conservados; otro error: `alert` | `handleSubmit` (`isSubmitting = false`; el aviso se borra al volver a enviar) |
+| Enviando | Paso2 | error | `400` con `errorMessage`: aviso en el formulario (`role="alert"`), datos conservados; otro error: aviso genérico en el mismo sitio | `handleSubmit` (`isSubmitting = false`; el aviso se borra al volver a enviar) |
 
 ## Hallazgos
 
