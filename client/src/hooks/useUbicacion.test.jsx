@@ -10,6 +10,7 @@ const leida = (latitude, longitude) => act(() => responder.bien({ coords: { lati
 const fallida = (code) => act(() => responder.mal({ code }))
 
 afterEach(() => {
+  vi.useRealTimers()
   getCurrentPosition.mockClear()
   delete navigator.geolocation
 })
@@ -61,4 +62,48 @@ it('S8: una respuesta que llega tras salir del mapa se ignora', () => {
   unmount()
   leida(37.18, -5.78)
   expect(result.current.posicion).toBeNull()
+})
+
+it('S8: si el navegador no contesta se puede volver a pedir, y la respuesta vieja no pisa a la nueva', () => {
+  vi.useFakeTimers()
+  const { result } = montar()
+  act(() => result.current.pedir())
+  const vieja = responder
+  // Dentro del plazo sigue siendo una sola lectura por pulsación.
+  act(() => vi.advanceTimersByTime(10_000))
+  act(() => result.current.pedir())
+  expect(getCurrentPosition).toHaveBeenCalledOnce()
+  act(() => vi.advanceTimersByTime(5_000))
+  expect(result.current).toMatchObject({ estado: 'inactiva', posicion: null })
+
+  act(() => result.current.pedir())
+  expect(getCurrentPosition).toHaveBeenCalledTimes(2)
+  expect(result.current.estado).toBe('pidiendo')
+  act(() => vieja.mal({ code: 1 }))
+  expect(result.current.estado).toBe('pidiendo')
+  leida(37.18, -5.78)
+  act(() => vieja.bien({ coords: { latitude: 1, longitude: 1 } }))
+  expect(result.current).toMatchObject({ estado: 'lista', posicion: [37.18, -5.78] })
+
+  // Sin respuesta a la siguiente, la última posición sigue valiendo.
+  act(() => result.current.pedir())
+  act(() => vi.advanceTimersByTime(15_000))
+  expect(result.current).toMatchObject({ estado: 'lista', posicion: [37.18, -5.78] })
+})
+
+it('S8: quien tarda en dar el permiso y no ha vuelto a pulsar también obtiene su posición', () => {
+  vi.useFakeTimers()
+  const { result } = montar()
+  act(() => result.current.pedir())
+  act(() => vi.advanceTimersByTime(40_000))
+  leida(37.18, -5.78)
+  expect(result.current).toMatchObject({ estado: 'lista', posicion: [37.18, -5.78] })
+})
+
+it('S8: al salir del mapa no queda ningún temporizador', () => {
+  vi.useFakeTimers()
+  const { result, unmount } = montar()
+  act(() => result.current.pedir())
+  unmount()
+  expect(vi.getTimerCount()).toBe(0)
 })

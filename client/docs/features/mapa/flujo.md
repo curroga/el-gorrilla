@@ -34,6 +34,8 @@ es encontrar sitio, una lista ordenada y la ficha de la calle elegida. Es el dis
   ahora» y las tres mejores), mediana, y completa (buscador, leyenda y todas las calles).
   Si el contenido es corto hay menos paradas. Su asa es también un botón: Intro pasa a la
   siguiente parada y ↑ y ↓ suben y bajan.
+- **Móvil apaisado.** Con poco alto la ficha se abre al menos hasta «Aparcar aquí» y «Cómo
+  llegar», que van junto al estado, aunque quede poco mapa. Lo demás se lee desplazando o con la hoja completa.
 - **Desde 48rem de ancho.** Un panel de 380 px (320 px en tabletas) reúne buscador,
   leyenda y lista, y se convierte en la ficha. Las secciones pasan a la barra superior y
   no hay pestañas abajo.
@@ -75,6 +77,8 @@ con un aviso reciente, «¿Había sitio?».
   arrastrarlo a mano.
 - Si no hay ninguna calle a menos de 5 km, el mapa no se mueve y lo dice. Un permiso
   denegado o un fallo se explican con un mensaje ([textos](../../operations/errors.md)).
+- Si el navegador no contesta en 15 s (por ejemplo, porque se cerró la pregunta del permiso) se
+  puede volver a pulsar. Solo cuenta la respuesta a la última petición.
 
 ## Actualización automática
 
@@ -117,7 +121,9 @@ y la lectura en curso, y no se empieza ninguna lectura pendiente.
 
 - Si se pierde el refresco, aparece «Sin conexión · datos de hace 14 min» con
   **Reintentar**. Un solo fallo del canal en vivo no basta: puede ser un reinicio del
-  servidor, que se arregla en el primer reintento.
+  servidor, que se arregla en el primer reintento. Al segundo, o si el navegador se queda sin
+  red, se hace una lectura: el mensaje sale solo si falla o si no termina en 8 s. Así un 429 del
+  canal o un proxy que corta los eventos no parecen un corte.
 - La edad de los avisos sigue contando con el reloj del dispositivo. A los 15 minutos
   (`VENTANA_AVISOS_MIN`, igual que en el servidor) un aviso deja de valer: la calle vuelve a
   su histórico o a «sin datos», la lista se reordena y la ficha dice «El aviso de un vecino

@@ -68,3 +68,24 @@ it('con calles se añade la recogida; si apenas se distingue de la pequeña, no'
     .toEqual({ recogida: 84, minima: 272, media: 460, total: 780 })
   expect(paradasDeLista({ alto: 200, resumen: 272, todo: 900, recogible: true })).not.toHaveProperty('recogida')
 })
+
+it('en un móvil apaisado la ficha llega hasta sus acciones y se puede abrir entera', () => {
+  expect(paradasDeFicha({ alto: 311, todo: 420, resumen: 157 })).toEqual({ media: 157, total: 311 })
+  // Con 170 px de mapa quedarían 66 de hoja: ni el rótulo entero.
+  expect(paradasDeFicha({ alto: 236, todo: 420, resumen: 157 })).toEqual({ media: 157, total: 236 })
+  // Si ni las acciones caben, queda algo de mapa y se llega a ellas desplazando o a pantalla completa.
+  const { media, total } = paradasDeFicha({ alto: 236, todo: 600, resumen: 300 })
+  // El asa no se mete bajo la barra flotante, que acaba a 64 px.
+  expect(media).toBe(236 - 72)
+  expect(total).toBe(236)
+})
+
+it('ni con la pantalla más baja sale una ficha negativa, tampoco sin medir', () => {
+  for (const alto of [120, 160, 170, 200]) {
+    for (const medidas of [{ todo: 420, resumen: 157 }, { todo: 0 }]) {
+      const { media } = paradasDeFicha({ alto, ...medidas })
+      expect(media).toBeGreaterThan(alto / 2)
+      expect(media).toBeLessThan(alto)
+    }
+  }
+})

@@ -108,3 +108,13 @@ it('una calle con trazado que no cabe sigue sin símbolo: ya se ve pintada', () 
   const justa = { x: 178, y: 178, w: 44, h: 44 }
   expect([...colocar({ calles, area: justa }).keys()]).toEqual(['a'])
 })
+
+it('la elegida no pierde su sitio aunque así cupieran dos peores, y estas ceden de peor a mejor', () => {
+  const punto = (id, x, y = 200) => ({ id, estado: 'libre', puntos: [[x, y]], medidas })
+  // `primera` pisa a las otras dos, que entre ellas sí caben.
+  const calles = [punto('lejos', 340, 60), punto('b', 170), punto('c', 230), punto('primera', 200)]
+  const enteras = (opciones) => [...poner(calles, opciones)].filter(([, { punto }]) => !punto).map(([id]) => id).sort()
+  expect(enteras({ elegida: 'primera', nombradas: ['b', 'c', 'lejos'], nombrarElegida: false })).toEqual(['lejos', 'primera'])
+  expect(enteras({ nombradas: ['primera', 'b', 'c'] })).toEqual(['lejos', 'primera'])
+  expect(enteras({ elegida: 'lejos', nombradas: ['b', 'primera', 'c'] })).toEqual(['b', 'c', 'lejos'])
+})

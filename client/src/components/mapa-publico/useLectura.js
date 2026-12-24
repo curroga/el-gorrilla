@@ -3,6 +3,8 @@ import { getCallesPublicasService } from '../../services/calles.service'
 import useCambiosPublicos from '../../hooks/useCambiosPublicos'
 
 const MINUTO = 60_000
+// Lo que se espera a la lectura que comprueba un corte: sin red puede quedarse colgada.
+const COMPROBACION = 8_000
 
 // Minutos completos desde `momento`. Se cuentan aquí y no con las lecturas: sin conexión no hay
 // ninguna, y es justo cuando la edad de los datos importa.
@@ -42,6 +44,7 @@ export default function useLectura() {
   // Lectura pública en curso y si llegó algún aviso en vivo mientras tanto.
   const lectura = useRef({ actual: null, otra: false })
   const ultima = useRef(null)
+  const comprobacion = useRef(null)
 
   // Una lectura del usuario (carga inicial, Reintentar, tras aparcar o salir) sustituye
   // a la que haya en curso y muestra su error. Una en vivo nunca aborta la que está en
@@ -77,6 +80,7 @@ export default function useLectura() {
   useEffect(() => {
     const estado = lectura.current
     return () => {
+      clearTimeout(comprobacion.current)
       estado.actual?.abort()
       estado.actual = null
     }
@@ -91,9 +95,15 @@ export default function useLectura() {
     if (lectura.current.actual) lectura.current.otra = true
     else leer(false)
   }, {
-    // Si alguna lectura ha ido bien desde que empezó el corte, los datos siguen siendo buenos.
+    // Perder el canal no es perder la conexión (un 429, un proxy que corta los eventos): lo dice una
+    // lectura, y si falla pone el aviso ella misma. Si alguna ha ido bien desde que empezó el corte,
+    // los datos siguen siendo buenos.
     alPerder: (desde) => {
-      if (ultima.current !== null && ultima.current <= desde) setSinConexion(true)
+      const vieja = () => ultima.current !== null && ultima.current <= desde
+      if (!vieja()) return
+      if (!lectura.current.actual) leer(false)
+      clearTimeout(comprobacion.current)
+      comprobacion.current = setTimeout(() => { if (vieja()) setSinConexion(true) }, COMPROBACION)
     }
   })
 

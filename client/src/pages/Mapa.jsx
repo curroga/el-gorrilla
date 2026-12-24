@@ -57,6 +57,8 @@ function Mapa() {
   const [paradaLista, setParadaLista] = useState('minima')
   const [paradaFicha, setParadaFicha] = useState('media')
   const [arrastrando, setArrastrando] = useState(false)
+  // Si la hoja ocupa de verdad toda la pantalla: la parada pedida puede no existir si la ficha es corta.
+  const [llena, setLlena] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   // Píxeles del mapa que tapan los avisos (arriba en el móvil, al pie en el escritorio) y la hoja.
   const [arriba, setArriba] = useState(0)
@@ -77,7 +79,8 @@ function Mapa() {
   const pendiente = location.state?.accionPendiente
   const reanudar = calle && isLoggedIn && (pendiente === 'aparcar'
     || RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === pendiente)) ? pendiente : null
-  const tapada = !escritorio && (calle ? paradaFicha : paradaLista) === 'total'
+  // La pedida también cuenta: al cerrar, el mapa deja de estar inerte antes de devolverle el foco.
+  const tapada = !escritorio && llena && (calle ? paradaFicha : paradaLista) === 'total'
   const cerca = !calles.length || calles.some(({ metros }) => metros !== null && metros <= CERCA_M)
 
   useEffect(() => {
@@ -132,7 +135,9 @@ function Mapa() {
     campoRef.current?.focus({ preventScroll: true })
   }
   const alPulsarTecla = (e) => {
-    if (e.key !== 'Escape') return
+    // React también trae aquí las teclas de lo que se pinta fuera con un portal (el buscador de la
+    // barra, junto al menú, o un diálogo): ese Escape no es para la ficha.
+    if (e.key !== 'Escape' || !portada.current.contains(e.target)) return
     if (calle) volver()
     else if (tapada) {
       setParadaLista('minima')
@@ -231,8 +236,8 @@ function Mapa() {
       </div>
       {!escritorio && (
         <HojaCalles ficha={Boolean(calle)} parada={calle ? paradaFicha : paradaLista} alCambiar={calle ? setParadaFicha : setParadaLista}
-          alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} asaRef={controlRef}
-          franja={franja}>
+          alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} alLlenar={setLlena}
+          asaRef={controlRef} franja={franja}>
           {mensajes}
           {contenido}
         </HojaCalles>

@@ -122,6 +122,43 @@ describe('AddCalles: trazado (S13)', () => {
     expect(lineaPintada()).toEqual([[primero[0] + 20, primero[1] + 30], segundo])
   })
 
+  it('un punto se corrige también en navegadores sin `Array.prototype.with`', () => {
+    const original = Object.getOwnPropertyDescriptor(Array.prototype, 'with')
+    delete Array.prototype.with
+    try {
+      abrirMapa()
+      tocarMapa(-100)
+      tocarMapa(100)
+      const [primero, segundo] = lineaPintada()
+      arrastrar(puntos()[0], 20, 30)
+      expect(lineaPintada()).toEqual([[primero[0] + 20, primero[1] + 30], segundo])
+    } finally {
+      if (original) Object.defineProperty(Array.prototype, 'with', original)
+    }
+  })
+
+  it('el aviso de punto repetido se va al mover el mapa y al cambiar de modo', () => {
+    const REPETIDO = 'Ya hay un punto ahí. Mueve el mapa antes de añadir otro.'
+    abrirMapa()
+    const repetir = () => {
+      pulsar('Añadir punto en el centro')
+      expect(screen.getByText(REPETIDO)).toBeVisible()
+    }
+    pulsar('Añadir punto en el centro')
+    repetir()
+    pulsar('Colocar el marcador')
+    expect(screen.queryByText(REPETIDO)).not.toBeInTheDocument()
+    pulsar('Dibujar el trazado')
+    expect(screen.queryByText(REPETIDO)).not.toBeInTheDocument()
+
+    repetir()
+    const mapa = document.querySelector('.leaflet-container')
+    fireEvent.focus(mapa)
+    fireEvent.keyDown(mapa, { keyCode: 39 })
+    expect(screen.queryByText(REPETIDO)).not.toBeInTheDocument()
+    expect(puntos()).toHaveLength(1)
+  })
+
   it('un solo punto se explica junto al control y no se envía nada', async () => {
     const actualizarLista = abrirMapa()
     tocarMapa(0)

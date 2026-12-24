@@ -16,16 +16,17 @@ const RECIENTE = 100
  * Hoja inferior del móvil: sirve de marco a la lista y a la ficha, que no saben dónde están.
  * franja: lo que se lee con la lista recogida; sin ella no se puede recoger.
  * parada: la elegida ('recogida', 'minima', 'media' o 'total'); puede no existir si el contenido es corto.
- * alMedir(px): cuánto mapa tapa. `data-resumen` marca lo que debe verse con la hoja pequeña.
+ * alMedir(px): cuánto mapa tapa. alLlenar(bool): si ha quedado completa.
+ * `data-resumen` marca lo que debe verse con la hoja pequeña y, en la ficha, al abrirla.
  */
-export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastrando, alArrastrar, alMedir, asaRef, franja, children }) {
+export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastrando, alArrastrar, alMedir, alLlenar, asaRef, franja, children }) {
   const id = useId()
   const hoja = useRef(null)
   const contenido = useRef(null)
   const gesto = useRef(null)
   const movido = useRef(false)
   const [altura, setAltura] = useState(null)
-  const [medidas, setMedidas] = useState({ alto: window.innerHeight, resumen: 0, todo: 0, ficha: 0 })
+  const [medidas, setMedidas] = useState({ alto: window.innerHeight, resumen: 0, todo: 0, ficha: 0, acciones: 0 })
   const medida = useRef(medidas)
 
   const medir = useCallback(() => {
@@ -35,11 +36,14 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
     const antes = medida.current
     const ahora = { ...antes, alto: hoja.current.parentElement.clientHeight || window.innerHeight }
     const todo = caja.offsetHeight && caja.offsetHeight + cabeza
-    if (ficha) ahora.ficha = todo
+    const visible = resumen ? resumen.getBoundingClientRect().bottom - caja.getBoundingClientRect().top : 0
+    const hastaResumen = visible && Math.ceil(visible + parseFloat(getComputedStyle(caja).paddingBottom)) + cabeza
+    if (ficha) {
+      ahora.ficha = todo
+      ahora.acciones = hastaResumen
     // Con la hoja completa el contenido es otro: valen las medidas de la lista corta.
-    else if (parada !== 'total') {
-      const visible = resumen ? resumen.getBoundingClientRect().bottom - caja.getBoundingClientRect().top : 0
-      ahora.resumen = visible && Math.ceil(visible + parseFloat(getComputedStyle(caja).paddingBottom)) + cabeza
+    } else if (parada !== 'total') {
+      ahora.resumen = hastaResumen
       ahora.todo = resumen ? todo : 0
     }
     // Se compara aquí: pedir un estado igual tras cada pintado acaba en un bucle de React.
@@ -57,7 +61,8 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
     return () => observador.disconnect()
   }, [medir])
 
-  const paradas = ficha ? paradasDeFicha({ alto: medidas.alto, todo: medidas.ficha }) : paradasDeLista({ ...medidas, recogible: Boolean(franja) })
+  const paradas = ficha ? paradasDeFicha({ alto: medidas.alto, todo: medidas.ficha, resumen: medidas.acciones })
+    : paradasDeLista({ ...medidas, recogible: Boolean(franja) })
   const nombres = Object.keys(paradas)
   const base = ficha ? nombres[0] : 'minima'
   const actual = nombres.includes(parada) ? parada : base
@@ -66,6 +71,7 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
   // Completa, el mapa queda inerte detrás: no hace falta recolocar nada para lo que no se ve.
   const tapado = actual === 'total' ? paradas[base] : paradas[actual]
   useLayoutEffect(() => alMedir(tapado), [alMedir, tapado])
+  useLayoutEffect(() => alLlenar(actual === 'total'), [alLlenar, actual])
   // El crédito del mapa va pegado a la hoja también a mitad de un arrastre, sin repintar el mapa.
   const alto = altura ?? paradas[actual]
   useLayoutEffect(() => {

@@ -7,6 +7,9 @@ const RECOGIDA = 84
 const MEDIANA = 460
 // Mapa que queda siempre a la vista sobre la ficha y sobre la hoja mediana.
 export const MAPA_VISIBLE = 170
+// La barra flotante y su separación (`.mapa-flota` empieza ahí): sin estar completa, la hoja no se
+// mete debajo, que taparía el asa.
+const BARRA = 72
 // Píxeles por milisegundo a partir de los que soltar es lanzar.
 const LANZAMIENTO = 0.4
 
@@ -26,9 +29,13 @@ export function paradasDeLista({ alto, resumen, todo, recogible = false }) {
   }
 }
 
-/** La ficha se abre al alto de su contenido; solo crece si no cabe entero. */
-export function paradasDeFicha({ alto, todo }) {
-  const tope = alto - MAPA_VISIBLE
+/**
+ * La ficha se abre al alto de su contenido; solo crece si no cabe entero.
+ * resumen: alto hasta sus acciones (0 = sin medir). En un móvil apaisado ceden antes los píxeles de
+ * mapa que el rótulo y los botones; si ni así caben, asoma algo de mapa y se llega desplazando.
+ */
+export function paradasDeFicha({ alto, todo, resumen }) {
+  const tope = Math.max(alto - MAPA_VISIBLE, Math.min(resumen || RESUMEN, Math.max(alto - BARRA, Math.floor(alto * 0.6))))
   return !todo || todo <= tope ? { media: Math.min(tope, todo || MEDIANA) } : { media: tope, total: alto }
 }
 

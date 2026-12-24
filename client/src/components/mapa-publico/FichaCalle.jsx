@@ -80,7 +80,7 @@ export default function FichaCalle({
             alAparcar(cocheId)
           }} />
       ) : (
-        <div className="mapa-acciones">
+        <div className="mapa-acciones" data-resumen="">
           <button type="button" className="boton boton-primario" onClick={iniciar}>
             <IconoCoche tamano={20} /> Aparcar aquí
           </button>

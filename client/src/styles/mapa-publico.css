@@ -651,6 +651,35 @@
   }
 }
 
+/* Móvil apaisado: el rótulo se aprieta y las acciones van junto al estado, para que la ficha
+   enseñe lo principal y aún deje mapa. */
+@media not all and (min-width: 48rem) {
+  @media (min-width: 35rem) and (max-height: 30rem) {
+    .mapa-ficha {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--espacio-3);
+    }
+    .mapa-ficha > * { grid-column: 1 / -1; }
+    .mapa-ficha > .mapa-estado-ficha, .mapa-ficha > .mapa-resumen { grid-column: 1; }
+    .mapa-ficha > .mapa-acciones {
+      grid-area: 2 / 2 / span 2;
+      flex-wrap: nowrap;
+      align-self: center;
+      margin-top: 0;
+    }
+    .mapa-ficha > .mapa-acciones .boton {
+      flex: none;
+      white-space: nowrap;
+    }
+    .mapa-ficha .azulejo {
+      margin-bottom: var(--espacio-2);
+      padding-block: var(--espacio-1);
+    }
+    .mapa-ficha .azulejo small, .mapa-ficha .azulejo h2 span { display: inline; }
+  }
+}
+
 @media (min-width: 48rem) {
   /* Al pie y centrados: lejos del panel y de los controles, y por encima del crédito del mapa. */
   .mapa-flota {

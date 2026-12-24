@@ -351,6 +351,62 @@ describe('S7: ficha', () => {
     expect(fila('Calle La Corredera')).toHaveFocus()
   })
 
+
+  // Alto de la ficha en jsdom, que no calcula ninguno: `todo` hasta el final y `acciones` hasta los botones.
+  function medirFicha(alto) {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      return this.matches('.hoja-mapa-contenido') ? alto.todo : this.matches('.hoja-mapa-cabeza') ? 44 : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return new DOMRect(0, 0, 0, this.matches('.mapa-acciones') ? alto.acciones : 0)
+    })
+    document.querySelector('.hoja-mapa-contenido').style.paddingBottom = '12px'
+  }
+
+  it('si la ficha completa encoge y ya no llena la pantalla, el mapa y la barra vuelven a responder', async () => {
+    const alto = { todo: 700, acciones: 200 }
+    await montar()
+    medirFicha(alto)
+    elegir('Calle La Corredera')
+    fireEvent.click(asa())
+    expect(hoja()).toHaveStyle({ height: '780px' })
+    expect(mapa().closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('banner')).toHaveAttribute('inert')
+
+    // El aviso caduca en otra lectura y la pregunta desaparece: la ficha es más corta.
+    alto.todo = 300
+    fireEvent(document, new Event('visibilitychange'))
+    await act(async () => {})
+    expect(hoja()).toHaveStyle({ height: '344px' })
+    expect(mapa().closest('[inert]')).toBeNull()
+    expect(screen.getByRole('banner')).not.toHaveAttribute('inert')
+  })
+
+  it('en un móvil apaisado la ficha se abre hasta sus botones y se puede abrir entera', async () => {
+    HTMLElement.prototype.__lookupGetter__('clientHeight').mockReturnValue(236)
+    await montar()
+    medirFicha({ todo: 380, acciones: 101 })
+    elegir('Calle La Corredera')
+    expect(hoja()).toHaveStyle({ height: '157px' })
+    fireEvent.click(asa())
+    expect(hoja()).toHaveStyle({ height: '236px' })
+  })
+
+  it('Escape con el menú abierto y el foco en el buscador no cierra la ficha', async () => {
+    await montar()
+    elegir('Calle La Corredera')
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+    const buscar = screen.getByRole('button', { name: 'Buscar calle en Utrera' })
+    buscar.focus()
+    fireEvent.keyDown(buscar, { key: 'Escape' })
+    expect(screen.getByRole('heading', { name: 'Calle La Corredera' })).toBeVisible()
+    // Desde el propio menú, lo cierra a él.
+    screen.getByRole('link', { name: 'Crear cuenta' }).focus()
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.getByRole('button', { name: 'Menú' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('heading', { name: 'Calle La Corredera' })).toBeVisible()
+  })
+
   it('Escape en el selector de coche lo cancela sin cerrar la ficha', async () => {
     await montar({ authContext: crearAuthContext() })
     elegir('Calle La Corredera')
@@ -460,11 +516,54 @@ describe('S9: datos sin refrescar', () => {
 
   it('sin red lo dice enseguida; al volver la red lee sola', async () => {
     await montar()
+    publico.mockRejectedValueOnce(new Error('sin red'))
     fireEvent(window, new Event('offline'))
+    await avanzar(0)
     expect(aviso()).toHaveTextContent('Sin conexión · datos de hace un momento')
     fireEvent(window, new Event('online'))
     await avanzar(0)
     expect(aviso()).toBeNull()
+  })
+
+  // Un canal en vivo que nunca abre: un 429 o un proxy que corta los eventos.
+  function sinCanal() {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    vi.stubGlobal('EventSource', class {
+      constructor() { this.fallo = setTimeout(() => this.alFallar?.(), 10) }
+      addEventListener(tipo, oyente) { if (tipo === 'error') this.alFallar = () => act(oyente) }
+      close() { clearTimeout(this.fallo) }
+    })
+  }
+
+  it('perder solo el canal en vivo no es estar sin conexión: se comprueba con una lectura', async () => {
+    sinCanal()
+    await montar()
+    expect(publico).toHaveBeenCalledTimes(1)
+    await avanzar(6_000)
+    expect(publico).toHaveBeenCalledTimes(2)
+    expect(aviso()).toBeNull()
+    // Los siguientes fallos del mismo corte no leen más: ya se relee cada minuto.
+    await avanzar(30_000)
+    expect(publico).toHaveBeenCalledTimes(2)
+    expect(aviso()).toBeNull()
+  })
+
+  it('con el servidor caído el aviso sale en cuanto falla esa lectura', async () => {
+    sinCanal()
+    await montar()
+    publico.mockRejectedValue(new Error('caído'))
+    await avanzar(6_000)
+    expect(aviso()).toHaveTextContent('Sin conexión · datos de hace un momento')
+  })
+
+  it('si esa lectura se queda colgada, el aviso no la espera más de unos segundos', async () => {
+    sinCanal()
+    await montar()
+    publico.mockReturnValue(new Promise(() => {}))
+    await avanzar(6_000)
+    expect(aviso()).toBeNull()
+    await avanzar(8_000)
+    expect(aviso()).toHaveTextContent('Sin conexión')
   })
 
   it('un aviso caducado deja de contar: cambia el orden, la ficha lo explica y no pregunta', async () => {

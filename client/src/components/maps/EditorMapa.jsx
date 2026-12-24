@@ -15,7 +15,7 @@ const icono = (className) => L.divIcon({ className, iconSize: [44, 44] })
 const ICONO_PUNTO = icono('calles-punto')
 const ICONO_ULTIMO = icono('calles-punto ultimo')
 
-function CapaDibujo({ trazado, anadir, mover }) {
+function CapaDibujo({ trazado, anadir, mover, alMoverMapa }) {
   const mapa = useMap()
 
   useEffect(() => {
@@ -28,6 +28,7 @@ function CapaDibujo({ trazado, anadir, mover }) {
   }, [mapa])
 
   useMapEvents({
+    movestart: alMoverMapa,
     // Si se toca junto a un punto ya puesto, `latlng` sería la de ese punto y no la del dedo.
     click: ({ originalEvent }) => anadir(mapa.mouseEventToLatLng(originalEvent))
   })
@@ -59,7 +60,8 @@ function explicar({ trazado, repetido }) {
 export default function EditorMapa({ posicion, zoom, seleccionar, ayuda, trazado = [], cambiarTrazado, children }) {
   const ref = useRef(null)
   const [dibujando, setDibujando] = useState(false)
-  // El trazado sobre el que se repitió un punto: al cambiar, el aviso deja de valer solo.
+  // El trazado sobre el que se repitió un punto: al cambiar, el aviso deja de valer solo. También
+  // se quita al mover el mapa, que es lo que pide, y al cambiar de modo.
   const [repetidoEn, setRepetidoEn] = useState(null)
   const hayPosicion = posicion?.length === 2
   const centro = hayPosicion ? posicion : trazado.length ? puntoMedio(trazado) : CENTRO_POR_DEFECTO
@@ -82,7 +84,10 @@ export default function EditorMapa({ posicion, zoom, seleccionar, ayuda, trazado
 
   const modo = (valor, texto) => (
     <button type="button" className={`calles-boton${dibujando === valor ? ' principal' : ''}`}
-      aria-pressed={dibujando === valor} onClick={() => setDibujando(valor)}>
+      aria-pressed={dibujando === valor} onClick={() => {
+        setDibujando(valor)
+        setRepetidoEn(null)
+      }}>
       {dibujando === valor && <IconoCheck tamano={18} />}{texto}
     </button>
   )
@@ -120,8 +125,8 @@ export default function EditorMapa({ posicion, zoom, seleccionar, ayuda, trazado
           {trazado.length > 1 && <Trazo puntos={trazado} />}
           {children(dibujando)}
           {dibujando && (
-            <CapaDibujo trazado={trazado} anadir={anadir}
-              mover={(i, latlng) => cambiarTrazado(trazado.with(i, redondear(latlng)))} />
+            <CapaDibujo trazado={trazado} anadir={anadir} alMoverMapa={() => setRepetidoEn(null)}
+              mover={(i, latlng) => cambiarTrazado(trazado.map((punto, j) => j === i ? redondear(latlng) : punto))} />
           )}
         </MapaCalle>
         <span className="calles-mapa-centro" aria-hidden="true">+</span>

@@ -20,7 +20,8 @@ export const urlCambiosPublicos = () => `${service.defaults.baseURL}/calle/publi
 // El aviso no trae datos: quien lo recibe vuelve a pedir la lista pública.
 // `alPerder(desde)` avisa, una vez por corte, de que la conexión se ha perdido y desde cuándo:
 // al quedarse el navegador sin red o al segundo fallo seguido. Un solo fallo puede ser un
-// reinicio del servidor, que se arregla en el primer reintento.
+// reinicio del servidor, que se arregla en el primer reintento. Que se pierda el canal no dice si la
+// lista se puede leer: eso lo comprueba quien recibe el aviso.
 export default function useCambiosPublicos(alCambiar, { url = urlCambiosPublicos(), cada = CADA, alPerder } = {}) {
   const avisar = useRef(alCambiar)
   const perder = useRef(alPerder)

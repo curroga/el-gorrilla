@@ -19,7 +19,7 @@ const SITIOS = [0.5, 0.34, 0.66, 0.2, 0.8, 0.08, 0.92]
 const PESO = { libre: 3, pocas: 2 }
 // Quedarse sin nombre cuesta más que cualquier sitio, y quedarse sin nada, más aún.
 const SIN_NOMBRE = 1_000
-const SIN_SITIO = 10_000
+const SIN_SITIO = 100_000
 // Tope de combinaciones que se prueban: se recoloca tras cada movimiento y no puede notarse.
 const PRUEBAS = 20_000
 
@@ -138,8 +138,9 @@ export function colocar({
   const primeras = [...new Set([elegida, ...nombradas])].flatMap((id) => porId.get(id) ?? [])
   const resto = calles.filter((calle) => !primeras.includes(calle))
   const repartidas = repartir(primeras.map((calle, i) => {
-    // Si no caben todas, cede la última: la elegida y las mejores van delante.
-    const rango = primeras.length - i
+    // Si no caben todas, cede la última: la elegida y las mejores van delante. Cada una pesa más
+    // que todas las siguientes juntas, para que no salga a cuenta perderla por salvar a dos peores.
+    const rango = 2 ** (primeras.length - 1 - i)
     const callada = calle.id === elegida && !nombrarElegida
     return [
       ...(callada ? [] : conNombre(calle, ladosDe(calle.puntos))),
