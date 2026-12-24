@@ -26,7 +26,8 @@ it('la elegida coge sitio antes que las nombradas y estas antes que el resto', (
   const punto = (id) => calle(id, [[200, 200], [200, 200]])
   const calles = ['resto', 'nombrada', 'elegida'].map(punto)
   const justa = { x: 178, y: 178, w: 44, h: 44 }
-  const quien = (opciones) => [...colocar({ calles, area: justa, ...opciones }).keys()]
+  // Las que se quedan sin sitio no desaparecen: pasan a ser un punto.
+  const quien = (opciones) => [...colocar({ calles, area: justa, ...opciones })].filter(([, { punto }]) => !punto).map(([id]) => id)
   expect(quien({ elegida: 'elegida', nombradas: ['nombrada'] })).toEqual(['elegida'])
   expect(quien({ nombradas: ['nombrada'] })).toEqual(['nombrada'])
   expect(quien({})).toEqual(['resto'])
@@ -72,4 +73,28 @@ it('al acercar ganan nombre otras calles, solo si no tapan a ninguna', () => {
 it('una calle que sobresale de la pantalla lleva su símbolo en la parte visible', () => {
   const larga = calle('larga', [[300, 200], [6000, 200]])
   expect(poner([larga]).get('larga').ancla[0]).toBeLessThan(400)
+})
+
+it('una calle sin trazado que no cabe queda como un punto pequeño, sin pisar a nadie', () => {
+  const punto = (id) => ({ id, estado: 'sin-datos', puntos: [[200, 200]], medidas })
+  const juntas = colocar({ calles: [punto('a'), punto('b'), punto('c')], area })
+  expect([...juntas.values()].map(({ punto }) => Boolean(punto))).toEqual([false, true, true])
+  const cajas = [...juntas.values()].map(({ caja }) => caja)
+  expect(cajas[1]).toMatchObject({ w: 24, h: 24 })
+  cajas.forEach((a, i) => cajas.slice(i + 1).forEach((b) => expect(pisa(a, b)).toBe(false)))
+})
+
+it('el punto sigue estando junto al borde y sin ningún hueco libre, pero no fuera del área', () => {
+  const punto = (x, y) => [{ id: 'a', estado: 'libre', puntos: [[x, y]], medidas }]
+  const { caja, punto: pequeno } = colocar({ calles: punto(398, 100), area }).get('a')
+  expect(pequeno).toBe(true)
+  expect(caja.x + caja.w).toBeLessThanOrEqual(400)
+  expect(colocar({ calles: punto(200, 200), area, ocupado: [area] }).get('a').punto).toBe(true)
+  expect(colocar({ calles: punto(200, 460), area }).has('a')).toBe(false)
+})
+
+it('una calle con trazado que no cabe sigue sin símbolo: ya se ve pintada', () => {
+  const calles = [horizontal('a', 200), horizontal('b', 200)]
+  const justa = { x: 178, y: 178, w: 44, h: 44 }
+  expect([...colocar({ calles, area: justa }).keys()]).toEqual(['a'])
 })

@@ -121,6 +121,26 @@ export const IconoMas = (p) => (
   </Icono>
 )
 
+export const IconoMenos = (p) => (
+  <Icono {...p}>
+    <path d="M5 12h14" />
+  </Icono>
+)
+
+export const IconoUbicacion = (p) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="1.5" />
+    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+  </Icono>
+)
+
+export const IconoLlegar = (p) => (
+  <Icono {...p}>
+    <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.500Z" />
+  </Icono>
+)
+
 export const IconoCerrar = (p) => (
   <Icono {...p}>
     <path d="m6 6 12 12M18 6 6 18" />

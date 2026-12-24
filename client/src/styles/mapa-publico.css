@@ -10,37 +10,65 @@
   font-family: var(--fuente-texto);
 }
 
-/* El plano base se apaga para que manden las calles pintadas, y sus parques
-   pierden el verde para no parecer «libre». */
+/* El plano base se apaga para que manden las calles pintadas: papel crema de día, tinta de
+   noche. Se queda en gris (un parque verde parecería «libre»), casi sin edificios ni iconos y con
+   los nombres justos para orientarse; el tono lo pone el fondo, que asoma por las teselas. */
 .mapa-superficie .mapa-teselas {
-  filter: saturate(0.25) contrast(0.6) brightness(1.27);
+  filter: saturate(0) contrast(0.8) brightness(1.12) sepia(0.06);
+  opacity: 0.5 !important; /* Leaflet escribe `opacity: 1` en el propio elemento */
 }
 
+[data-theme='dark'] .mapa-superficie .leaflet-container { background: var(--color-fondo); }
 [data-theme='dark'] .mapa-superficie .mapa-teselas {
-  filter: invert(1) hue-rotate(180deg) saturate(0.2) contrast(0.75) brightness(0.62);
+  filter: saturate(0) invert(1) contrast(0.8) brightness(1.1) sepia(0.6) hue-rotate(195deg);
+  opacity: 0.36 !important;
 }
 
-.mapa-superficie .leaflet-bar a,
+/* Lo único que Leaflet deja abajo es el crédito de OpenStreetMap: sube con la hoja. */
+.mapa-superficie .leaflet-bottom { bottom: var(--mapa-abajo, 0px); }
+
 .mapa-superficie .leaflet-control-attribution {
+  margin: 0;
+  padding: 0 var(--espacio-2);
+  border-top-right-radius: var(--radio-sm);
   background: var(--color-superficie);
-  color: var(--color-texto);
-  border-color: var(--color-borde);
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  line-height: 1.6;
 }
+.mapa-superficie .leaflet-control-attribution a { color: inherit; }
 
-.mapa-superficie .leaflet-bar a {
+.mapa-controles {
+  position: absolute;
+  z-index: 1000;
+  top: var(--mapa-arriba, 0px);
+  right: calc(var(--espacio-3) + env(safe-area-inset-right, 0px));
+  /* En columna; si la hoja deja poco mapa, siguen en otra a la izquierda y no debajo de ella. */
+  bottom: calc(var(--mapa-abajo, 0px) + var(--espacio-2));
+  display: grid;
+  grid-template-rows: repeat(auto-fill, var(--objetivo-minimo));
+  grid-auto-flow: column;
+  gap: var(--espacio-2);
+  direction: rtl;
+  pointer-events: none;
+}
+.mapa-controles button {
   display: grid;
   place-items: center;
   width: var(--objetivo-minimo);
   height: var(--objetivo-minimo);
+  padding: 0;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 50%;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-md);
+  cursor: pointer;
+  pointer-events: auto;
 }
-
-.mapa-superficie .leaflet-bar a:hover {
-  background: var(--color-superficie-hundida);
-}
-
-.mapa-superficie .leaflet-control-attribution a {
-  color: var(--color-enlace);
-}
+.mapa-controles button:hover { background: var(--color-fondo); }
+.mapa-controles [aria-busy='true'] { cursor: progress; }
+.mapa-controles [aria-busy='true'] svg { opacity: 0.4; }
 
 .mapa-superficie .mapa-sobre-calle { cursor: pointer; }
 
@@ -96,7 +124,9 @@
 }
 .mapa-trazo-atenuado { opacity: 0.3; }
 
-/* ---------- Símbolos y nombres ---------- */
+/* ---------- Símbolos y nombres ----------
+   El lado de `--objetivo-minimo` (44 px) y el del punto (24 px) también están en
+   mapa/colocar.js, que reparte los sitios con ellos: si cambia uno, cambia el otro. */
 .mapa-pin {
   position: absolute;
   top: 0;
@@ -170,6 +200,41 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
+/* Calle sin trazado que no cabe entera: mejor pequeña que desaparecida. */
+.mapa-pin.mapa-pin-punto {
+  min-width: 24px;
+  min-height: 24px;
+}
+.mapa-pin-punto i {
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+}
+.mapa-pin-punto .mapa-simbolo {
+  width: 10px;
+  height: 10px;
+}
+
+/* Ubicación de la persona */
+.mapa-yo {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-texto) 18%, transparent);
+  pointer-events: none;
+}
+.mapa-yo::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid var(--color-superficie);
+  border-radius: 50%;
+  background: var(--color-texto);
+}
+
 /* La elegida se marca sin cambiar de tamaño: el reparto de sitios ya la ha medido. */
 .mapa-pin.mapa-pin-elegido { z-index: 2; }
 .mapa-pin-elegido.con-nombre,
@@ -190,83 +255,52 @@
   stroke-linecap: round;
 }
 
-.mapa-hoja {
-  z-index: 1;
-  width: min(100%, 42rem);
-  margin: 0 auto;
-  padding: 0 var(--espacio-4) var(--espacio-3);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+/* ---------- Avisos sobre el mapa ---------- */
+.mapa-flota { display: grid; }
+
+.mapa-aviso, .mapa-aparcado {
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-sm);
   background: var(--color-superficie);
   color: var(--color-texto);
-  box-shadow: var(--sombra-md);
-}
-
-.mapa-asa {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--espacio-1);
-  width: 100%;
-  min-height: var(--objetivo-minimo);
-  border: 0;
-  background: none;
-  color: var(--color-texto);
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.mapa-asa > span {
-  width: 40px;
-  height: 5px;
-  border-radius: var(--radio-pildora);
-  background: var(--color-borde-fuerte);
-}
-
-.mapa-leyenda, .mapa-lista {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mapa-leyenda-titulo {
-  margin: 0 0 var(--espacio-1);
-  text-align: center;
   font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-
-.mapa-leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espacio-1) var(--espacio-2);
-  color: var(--color-texto-secundario);
-  font-size: 0.8rem;
-}
-
-.mapa-leyenda li, .mapa-estado-ficha {
+.mapa-aviso {
   display: flex;
   align-items: center;
-  gap: var(--espacio-1);
+  gap: var(--espacio-2);
+  padding: var(--espacio-1) var(--espacio-1) var(--espacio-1) var(--espacio-3);
 }
+.mapa-aviso > div, .mapa-aviso > p { flex: 1; }
+.mapa-aviso p { margin: 0; }
+.mapa-aviso strong + p { color: var(--color-texto-secundario); }
 
-.mapa-lista-contenido {
-  max-height: 44dvh;
-  overflow: auto;
-  padding: var(--espacio-1);
-}
+.mapa-aviso.mapa-sin-conexion { border-left: 4px solid var(--estado-pocas); }
+.mapa-sin-conexion svg { flex: none; color: var(--estado-pocas); }
+.mapa-sin-conexion .boton { padding-inline: var(--espacio-2); }
 
-.mapa-hoja h2 {
+.mapa-aparcado { padding: var(--espacio-2) var(--espacio-3); }
+.mapa-aparcado h2, .mapa-aparcado p { margin: 0; }
+.mapa-aparcado h2 { font-size: 1rem; }
+.mapa-aparcado .mapa-pregunta-acciones { margin-block-start: var(--espacio-1); }
+
+/* ---------- Lista ---------- */
+.mapa-calles h2 {
   margin: 0;
-  font: 700 clamp(1.3rem, 5vw, 1.65rem)/1.2 var(--fuente-titulos);
+  font: 700 1.3rem/1.2 var(--fuente-titulos);
 }
-
-.mapa-lista-contenido p, .mapa-ficha p, .mapa-mensaje p {
+.mapa-calles p {
   margin: var(--espacio-1) 0 var(--espacio-3);
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
 }
-
-.mapa-lista-contenido input, .mapa-selector select {
+.mapa-calles input {
+  display: block;
+  margin-bottom: var(--espacio-3);
+}
+.mapa-calles input, .mapa-selector select {
   width: 100%;
   min-height: var(--objetivo-minimo);
   padding: var(--espacio-2) var(--espacio-3);
@@ -275,71 +309,308 @@
   background: var(--color-campo-fondo);
   color: var(--color-texto);
 }
+.mapa-calles input::placeholder { color: var(--color-placeholder); }
+
+.mapa-leyenda, .mapa-lista, .mapa-fuentes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mapa-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1) var(--espacio-3);
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+.mapa-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+.mapa-leyenda .mapa-simbolo {
+  width: 16px;
+  height: 16px;
+}
 
 .mapa-lista li + li { border-top: 1px solid var(--color-borde); }
-
+/* Las que sobran en la hoja pequeña no se van hasta que ha terminado de bajar. */
+.mapa-lista li { transition: visibility 0.25s; }
 .mapa-lista button {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--espacio-3);
   width: 100%;
-  padding: var(--espacio-3) var(--espacio-1);
+  min-height: 60px;
+  padding: var(--espacio-2) var(--espacio-1);
   border: 0;
   background: none;
   color: var(--color-texto);
+  line-height: 1.3;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-
 .mapa-lista button:hover { background: var(--color-fondo); }
 .mapa-lista button:hover strong { text-decoration: underline; }
 .mapa-lista button:focus-visible { outline-offset: -3px; }
-.mapa-lista button > span > * { display: block; }
-.mapa-lista small, .mapa-fuentes { color: var(--color-texto-secundario); }
-
-.mapa-ficha, .mapa-mensaje { overflow-wrap: anywhere; }
-.mapa-ficha .mapa-volver { padding-inline: 0; }
-.mapa-ficha .mapa-barrio {
+.mapa-lista strong, .mapa-lista strong + span { display: block; }
+.mapa-lista strong + span { font-size: 0.875rem; }
+.mapa-distancia {
   color: var(--color-texto-secundario);
-  font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
-.mapa-ficha .mapa-estado-ficha { font-weight: 700; }
-.mapa-ficha h3 { margin: 0; font-size: 1rem; }
-.mapa-fuentes { margin: var(--espacio-1) 0 var(--espacio-3); padding-inline-start: var(--espacio-5); }
-.mapa-ficha > .boton-primario, .mapa-selector { width: 100%; }
-.mapa-ficha [role='status']:empty { margin: 0; }
-.mapa-selector { display: grid; gap: var(--espacio-2); }
-.mapa-selector a { color: var(--color-enlace); }
 
-.mapa-pregunta {
-  margin-block-start: var(--espacio-3);
-  padding: var(--espacio-3);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-  background: var(--color-superficie-hundida);
-  color: var(--color-texto);
+.mapa-mensaje {
+  margin: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-superficie);
+  text-align: center;
   overflow-wrap: anywhere;
 }
+.mapa-mensaje p { margin: 0 0 var(--espacio-3); }
 
-.mapa-pregunta-apertura {
-  width: min(100%, 42rem);
-  margin: var(--espacio-2) auto;
+/* ---------- Ficha ---------- */
+.mapa-ficha { overflow-wrap: anywhere; }
+.mapa-ficha > p { margin: 0; }
+.mapa-ficha > [role='status']:not(:empty) {
+  margin-top: var(--espacio-3);
+  font-weight: 600;
 }
+.mapa-ficha h3 {
+  margin: var(--espacio-3) 0 0;
+  font-size: 1rem;
+}
+.mapa-estado-ficha {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  font-weight: 700;
+}
+.mapa-ficha > .mapa-resumen {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+.mapa-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+}
+.mapa-acciones .boton {
+  flex: 1 1 140px;
+  padding-inline: var(--espacio-3);
+  text-decoration: none;
+}
+.mapa-fuentes li {
+  padding: var(--espacio-1) 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.mapa-fuentes b {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+.mapa-selector {
+  display: grid;
+  gap: var(--espacio-2);
+}
+.mapa-selector a { color: var(--color-enlace); }
+.mapa-selector p { margin: 0; }
 
-.mapa-pregunta-apertura h2, .mapa-pregunta-apertura p { margin: 0 0 var(--espacio-2); }
-.mapa-pregunta-apertura h2 { font-size: 1rem; }
+.mapa-pregunta {
+  margin-top: var(--espacio-3);
+  padding-top: var(--espacio-3);
+  border-top: 1px solid var(--color-borde);
+}
+.mapa-pregunta h3, .mapa-pregunta p { margin: 0; }
 .mapa-pregunta-acciones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espacio-2);
   margin-block-start: var(--espacio-2);
 }
+.mapa-pregunta-acciones .boton {
+  flex: 1;
+  padding-inline: var(--espacio-3);
+}
 
-.mapa-mensaje {
-  padding: var(--espacio-3) var(--espacio-4);
-  background: var(--color-superficie);
+/* Rótulo cerámico: usa la paleta y no los tokens de tema porque es claro también de noche. */
+.azulejo {
+  position: relative;
+  margin: 0 0 var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-6);
+  border: 2px solid var(--paleta-tinta);
+  border-radius: var(--radio-sm);
+  background: var(--paleta-crema);
+  color: var(--paleta-tinta);
   text-align: center;
+  box-shadow: var(--sombra-sm);
+}
+.azulejo::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--paleta-tinta);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.azulejo svg {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  color: var(--paleta-terracota-fuerte);
+}
+.azulejo svg:nth-of-type(even) {
+  right: 6px;
+  left: auto;
+}
+.azulejo svg:nth-of-type(n + 3) {
+  top: auto;
+  bottom: 6px;
+}
+.azulejo svg:nth-of-type(2) { transform: scaleX(-1); }
+.azulejo svg:nth-of-type(3) { transform: scaleY(-1); }
+.azulejo svg:nth-of-type(4) { transform: scale(-1); }
+.azulejo h2 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  text-wrap: balance;
+}
+.azulejo h2:focus { outline: none; }
+.azulejo:has(h2:focus-visible) {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+.azulejo small, .azulejo h2 span { display: block; }
+.azulejo small {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.azulejo h2 span {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+/* ---------- Marcos: hoja del móvil y bloque del escritorio ---------- */
+.mapa-volver { text-decoration: none; }
+
+.hoja-mapa {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-borde);
+  border-bottom: 0;
+  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-lg);
+  /* El orden de capas espera a que termine de bajar: si no, la barra asomaría a medio camino. */
+  transition: height 0.25s ease, z-index 0s 0.25s;
+}
+.hoja-mapa-arrastrando, .hoja-mapa-total {
+  z-index: calc(var(--capa-barras) + 1);
+  transition: height 0.25s ease;
+}
+.hoja-mapa-arrastrando { transition: none; }
+
+.hoja-mapa-cabeza {
+  position: relative;
+  flex: none;
+}
+.hoja-mapa-asa {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--objetivo-minimo);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.hoja-mapa-asa span {
+  width: 40px;
+  height: 5px;
+  border-radius: var(--radio-pildora);
+  background: var(--color-borde-fuerte);
+}
+.hoja-mapa-asa:focus-visible { outline-offset: -3px; }
+.hoja-mapa .mapa-volver {
+  position: absolute;
+  top: 0;
+  left: var(--espacio-2);
+  z-index: 1;
+  padding-inline: var(--espacio-2);
+  gap: var(--espacio-1);
+}
+.hoja-mapa-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hoja-mapa-fija { overflow: hidden; }
+/* Los 6 px de arriba son para el contorno del foco, que si no recortaría el desplazamiento. */
+.hoja-mapa-contenido { padding: 6px var(--espacio-4) var(--espacio-3); }
+.hoja-mapa .mapa-leyenda { margin-bottom: var(--espacio-2); }
+
+.mapa-bloque {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  padding: var(--espacio-1) var(--espacio-4) var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-md);
+}
+.mapa-alternar { width: 100%; }
+.mapa-bloque > .mapa-leyenda { justify-content: center; }
+.mapa-bloque-contenido {
+  max-height: 44dvh;
+  overflow: auto;
+  padding: 6px;
+}
+
+@media not all and (min-width: 48rem) {
+  .mapa-flota {
+    position: absolute;
+    /* 12 + 52 px de la barra flotante, más su separación. */
+    top: calc(72px + env(safe-area-inset-top, 0px));
+    left: calc(var(--espacio-3) + env(safe-area-inset-left, 0px));
+    right: calc(var(--espacio-3) + env(safe-area-inset-right, 0px));
+    z-index: 1;
+    gap: var(--espacio-2);
+    /* Por muchos avisos que haya dejan libres dos tercios del mapa, y en una pantalla baja
+       tampoco se meten bajo la hoja ni tapan el crédito: el resto se desplaza dentro. */
+    max-height: min(33%, calc(100% - var(--mapa-abajo, 0px) - 100px));
+    overflow-y: auto;
+    border-radius: var(--radio-sm);
+  }
+
+  .hoja-mapa-total { padding-top: env(safe-area-inset-top, 0px); }
+}
+
+@media (min-width: 48rem) {
+  .mapa-aparcado {
+    width: min(100%, 42rem);
+    margin: var(--espacio-2) auto;
+  }
+  .mapa-aviso { border-width: 0 0 1px; border-radius: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja-mapa, .mapa-lista li { transition: none; }
 }

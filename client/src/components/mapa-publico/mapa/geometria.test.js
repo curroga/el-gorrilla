@@ -41,3 +41,9 @@ it('el área libre descuenta lo que tapan la hoja o el panel', () => {
   expect(areaLibre({ x: 390, y: 800 }, { top: 70, right: 10, bottom: 300, left: 0 }))
     .toEqual({ x: 0, y: 70, w: 380, h: 430 })
 })
+
+it('la última muestra es el final del trazo aunque el redondeo se pase de largo', () => {
+  // Con estas longitudes, total * n / n sale mayor que el total acumulado.
+  const puntos = [[0, 0], [187, 0], [187, 33.3]]
+  expect(muestrear(puntos, 10).at(-1)).toEqual(puntos.at(-1))
+})

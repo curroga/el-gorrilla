@@ -51,7 +51,9 @@ it('encuadra las tres mejores sin pisar sus símbolos y se pueden elegir', () =>
   expect(screen.queryByRole('button', { name: /^Calle Lejos/ })).not.toBeInTheDocument()
   fireEvent.click(boton('Calle Oeste'))
   expect(alElegir).toHaveBeenCalledExactlyOnceWith('oeste')
-  expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  const credito = screen.getByRole('link', { name: 'OpenStreetMap' })
+  expect(credito).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
+  expect(credito.closest('.leaflet-control-attribution').textContent).toBe('© OpenStreetMap')
 })
 
 it('se puede tocar la calle entera, no el resto del mapa ni los controles', () => {
@@ -59,7 +61,7 @@ it('se puede tocar la calle entera, no el resto del mapa ni los controles', () =
   render(<MapaCalles calles={[horizontal]} alElegir={alElegir} />)
   const [x, y] = centro('Calle Recta')
   fireEvent.click(mapa(), { clientX: x + 80, clientY: y + 40 })
-  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }), { clientX: x + 80, clientY: y })
+  fireEvent.click(screen.getByRole('button', { name: 'Acercar' }), { clientX: x + 80, clientY: y })
   expect(alElegir).not.toHaveBeenCalled()
   fireEvent.click(mapa(), { clientX: x + 80, clientY: y + 15 })
   expect(alElegir).toHaveBeenCalledExactlyOnceWith('recta')
@@ -104,4 +106,58 @@ it('un refresco en vivo no mueve la cámara, tampoco con una calle elegida', asy
   await waitFor(() => expect(centro('Calle Recta')).toEqual(movida))
   rerender(<MapaCalles calles={[...otras]} elegida="recta" nombrarElegida={false} alElegir={vi.fn()} />)
   expect(centro('Calle Recta')).toEqual(movida)
+})
+
+it('arrastrar el mapa desde un símbolo no elige su calle; un clic después, sí', () => {
+  const alElegir = vi.fn()
+  render(<MapaCalles calles={[horizontal]} alElegir={alElegir} />)
+  const simbolo = boton('Calle Recta')
+  fireEvent.mouseDown(simbolo, { button: 0, which: 1, clientX: 100, clientY: 100 })
+  fireEvent.mouseMove(simbolo, { clientX: 160, clientY: 130 })
+  fireEvent.mouseUp(simbolo, { clientX: 160, clientY: 130 })
+  fireEvent.click(simbolo, { detail: 1 })
+  expect(alElegir).not.toHaveBeenCalled()
+  fireEvent.mouseDown(simbolo, { button: 0, which: 1, clientX: 100, clientY: 100 })
+  fireEvent.mouseUp(simbolo, { clientX: 100, clientY: 100 })
+  fireEvent.click(simbolo, { detail: 1 })
+  expect(alElegir).toHaveBeenCalledExactlyOnceWith('recta')
+})
+
+it('una calle sin trazado que no cabe queda como un punto que también se puede tocar', () => {
+  const alElegir = vi.fn()
+  const juntas = [calle('una', 'Calle Una', [37.4, -5.99]), calle('dos', 'Calle Dos', [37.4, -5.99])]
+  render(<MapaCalles calles={juntas} alElegir={alElegir} />)
+  expect(boton('Calle Una')).not.toHaveClass('mapa-pin-punto')
+  expect(boton('Calle Dos')).toHaveClass('mapa-pin-punto')
+  fireEvent.click(boton('Calle Dos'))
+  expect(alElegir).toHaveBeenCalledExactlyOnceWith('dos')
+})
+
+it('cambiar lo que tapa el mapa no deshace la vista de la persona; solo la mueve el alto de la ficha', async () => {
+  const props = { calles: [horizontal], nombrarElegida: false, alElegir: vi.fn() }
+  const margen = { top: 60, right: 8, bottom: 270, left: 8 }
+  const { rerender } = render(<MapaCalles {...props} margen={margen} />)
+  const mover = async () => {
+    const [x, y] = centro('Calle Recta')
+    fireEvent.focus(mapa())
+    fireEvent.keyDown(mapa(), { keyCode: 39 })
+    await waitFor(() => expect(centro('Calle Recta')).toEqual([x - 80, y]))
+    return [x - 80, y]
+  }
+  let vista = await mover()
+  rerender(<MapaCalles {...props} margen={{ ...margen, bottom: 330 }} />)
+  expect(centro('Calle Recta')).toEqual(vista)
+
+  rerender(<MapaCalles {...props} margen={margen} elegida="recta" />)
+  vista = await mover()
+  rerender(<MapaCalles {...props} margen={{ ...margen, top: 120 }} elegida="recta" />)
+  expect(centro('Calle Recta')).toEqual(vista)
+  rerender(<MapaCalles {...props} margen={{ ...margen, bottom: 200 }} elegida="recta" />)
+  await waitFor(() => expect(Math.abs(centro('Calle Recta')[0] - 195)).toBeLessThanOrEqual(1))
+})
+
+it('una pantalla casi tapada no rompe el encuadre', () => {
+  render(<MapaCalles calles={[horizontal]} margen={{ top: 200, right: 8, bottom: 320, left: 8 }} alElegir={vi.fn()} />)
+  expect(document.querySelector('.leaflet-tile').src).toMatch(/\/1\d\/\d+\/\d+\.png$/)
+  expect(document.querySelector('.leaflet-map-pane').style.transform).not.toContain('NaN')
 })

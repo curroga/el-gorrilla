@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { DomUtil } from 'leaflet'
 import { useMap } from 'react-leaflet'
 import { SimboloEstado } from '../SimboloEstado'
-import { colocar } from './colocar'
+import { colocar, OBJETIVO } from './colocar'
 import { areaLibre, calleCercana, muestrear, recortar } from './geometria'
 
 const CORTE = 7
@@ -23,7 +23,7 @@ function medir(capa, nombre) {
     capa.append(caja)
     const { offsetWidth: w, offsetHeight: h } = caja
     caja.remove()
-    return { w: Math.max(44, w), h: Math.max(44, h) }
+    return { w: Math.max(OBJETIVO, w), h: Math.max(OBJETIVO, h) }
   }
   return { lado: tamano('r'), apilado: tamano('b') }
 }
@@ -39,12 +39,13 @@ function obstaculos(contenedor) {
 
 const camino = (puntos) => `M${puntos.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`
 
-export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida, margen, alElegir }) {
+export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida, margen, ubicacion, alElegir }) {
   const mapa = useMap()
   const [vista, actualizar] = useReducer((n) => n + 1, 0)
   const [colocadas, setColocadas] = useState([])
   const raiz = useRef(null)
   const grupo = useRef(null)
+  const yo = useRef(null)
   const botones = useRef(new Map())
   const medidas = useRef(new Map())
   // Desde dónde se pintó, para escalar lo pintado mientras dura un zoom.
@@ -69,6 +70,12 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
     pintado.current = { origen: mapa.unproject(mapa.getPixelOrigin()), zoom: mapa.getZoom() }
     grupo.current.style.transform = ''
   }, [mapa, trazos])
+
+  const situarYo = (enCapa) => {
+    if (ubicacion) DomUtil.setPosition(yo.current, enCapa(ubicacion).round())
+  }
+  // Antes del reparto, que lo mide como un obstáculo más.
+  useLayoutEffect(() => situarYo((punto) => mapa.latLngToLayerPoint(punto)), [mapa, ubicacion, vista])
 
   const { top, right, bottom, left } = margen
   const claveNombradas = nombradas.join()
@@ -105,16 +112,17 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
       // Sin tamaño (mapa aún oculto) no hay sitio que repartir: no se descarta ninguna calle.
       puestas = new Map(conSitio.map(({ id }) => {
         const [x, y] = enMapa(posiciones.get(id))
-        return [id, { lado: null, ancla: [x, y], caja: { x: x - 22, y: y - 22 } }]
+        return [id, { lado: null, ancla: [x, y], caja: { x: x - OBJETIVO / 2, y: y - OBJETIVO / 2 } }]
       }))
     }
-    setColocadas([...puestas].map(([id, { lado, ancla: [x, y], caja }]) => ({
-      id, lado, ancla: mapa.containerPointToLatLng([x, y]), desvio: [caja.x - x, caja.y - y]
+    setColocadas([...puestas].map(([id, { lado, punto, ancla: [x, y], caja }]) => ({
+      id, lado, punto, ancla: mapa.containerPointToLatLng([x, y]), desvio: [caja.x - x, caja.y - y]
     })))
   // `nombradas` llega como lista nueva en cada render: cuenta su contenido.
-  }, [mapa, calles, trazos, posiciones, elegida, claveNombradas, nombrarElegida, top, right, bottom, left])
+  }, [mapa, calles, trazos, posiciones, elegida, claveNombradas, nombrarElegida, ubicacion, top, right, bottom, left])
 
   const situar = (enCapa) => {
+    situarYo(enCapa)
     for (const { id, ancla, desvio } of colocadas) {
       const boton = botones.current.get(id)
       if (boton) DomUtil.setPosition(boton, enCapa(ancla).add(desvio).round())
@@ -188,9 +196,10 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
         if (!sitio) return null
         const clases = ['mapa-pin', 'leaflet-zoom-animated']
         if (sitio.lado) clases.push('con-nombre', `lado-${sitio.lado}`)
+        if (sitio.punto) clases.push('mapa-pin-punto')
         if (id === elegida) clases.push('mapa-pin-elegido')
         return (
-          <button key={id} type="button" className={clases.join(' ')}
+          <button key={id} type="button" className={clases.join(' ')} data-calle={id}
             ref={(nodo) => { if (nodo) botones.current.set(id, nodo); else botones.current.delete(id) }}
             aria-label={`${nombre}: ${frase}`} aria-pressed={id === elegida}
             onClick={(e) => {
@@ -202,6 +211,8 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
           </button>
         )
       })}
+      {ubicacion && <span ref={yo} className="mapa-yo leaflet-zoom-animated" role="img" aria-label="Tu ubicación"
+        data-obstaculo="" />}
     </div>
   )
 }

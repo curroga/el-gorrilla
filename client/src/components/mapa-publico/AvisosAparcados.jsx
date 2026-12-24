@@ -27,7 +27,7 @@ function AvisoAparcado({ aparcado, nombre, sesionVigente, alCerrar, alSalir }) {
   }
 
   return (
-    <section className="mapa-pregunta mapa-pregunta-apertura" aria-labelledby={id}>
+    <section className="mapa-aparcado" aria-labelledby={id}>
       <h2 id={id}>{antiguo ? `¿Sigues aparcado en ${nombre}?` : `¿Te vas de ${nombre}?`}</h2>
       {(modelo || matricula) && <p>{[modelo, matricula].filter(Boolean).join(' · ')}</p>}
       {error && <p role="alert">{error}</p>}

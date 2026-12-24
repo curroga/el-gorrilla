@@ -1,37 +1,49 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthContext } from '../context/auth.context'
-import { getCallesPublicasService } from '../services/calles.service'
-import useCambiosPublicos from '../hooks/useCambiosPublicos'
+import useUbicacion from '../hooks/useUbicacion'
 import { callesParaElMapa } from '../utils/disponibilidad'
 import { rutaActual } from '../utils/volverA'
+import { conZona } from '../utils/zona'
 import { avisoDelDato, minutosDelAviso, RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
+import { BarraContext } from '../components/shell/barra.context'
 import AvisosAparcados from '../components/mapa-publico/AvisosAparcados'
-import MapaCalles from '../components/mapa-publico/MapaCalles'
-import HojaCalles from '../components/mapa-publico/HojaCalles'
+import BloqueCalles from '../components/mapa-publico/BloqueCalles'
 import FichaCalle from '../components/mapa-publico/FichaCalle'
+import Flota, { AvisoFlotante, SinConexion } from '../components/mapa-publico/Flota'
+import HojaCalles from '../components/mapa-publico/HojaCalles'
+import ListaCalles, { MEJORES } from '../components/mapa-publico/ListaCalles'
+import MapaCalles from '../components/mapa-publico/MapaCalles'
+import useEscritorio from '../components/mapa-publico/useEscritorio'
+import useLectura from '../components/mapa-publico/useLectura'
+import '../styles/formulario.css'
 import '../styles/portada.css'
 import '../styles/mapa-publico.css'
 
 const AVISO_CERRADO = 'mapa-aviso-cerrado'
-// Nada tapa todavía el mapa: la hoja y la ficha van debajo.
-const MARGEN_MAPA = { top: 0, right: 0, bottom: 0, left: 0 }
+// Más lejos que esto de todas las calles, llevar allí el mapa solo enseñaría un sitio sin datos.
+const CERCA_M = 5_000
+const MENSAJES_UBICACION = {
+  denegada: 'No tenemos permiso para ver dónde estás. Puedes darlo en los ajustes del navegador.',
+  fallida: 'No hemos podido saber dónde estás. Prueba otra vez en un momento.'
+}
+const LADO = 8
+const MARGEN_ESCRITORIO = { top: 12, right: LADO, bottom: 0, left: LADO }
+const VISTAS = { minima: 'mejores', media: 'todas', total: 'completa' }
 
 function Mapa() {
   const { isLoggedIn, user } = useContext(AuthContext)
+  const { hueco, tapar } = useContext(BarraContext)
   const usuarioId = isLoggedIn ? user?._id : undefined
   const location = useLocation()
   const navigate = useNavigate()
-  const [{ calles, minutos, avisos, recibidaEn }, setLectura] = useState({
-    calles: [], minutos: new Map(), avisos: new Map(), recibidaEn: 0
-  })
+  const escritorio = useEscritorio()
+  const { datos, recibidaEn, minutos, estado, sinConexion, consulta, refrescar, reintentar, releer } = useLectura()
+  const { estado: estadoUbicacion, posicion, pedir } = useUbicacion()
   const [cochesMovidos, setCochesMovidos] = useState([])
-  const [estado, setEstado] = useState('cargando')
-  const [consulta, setConsulta] = useState(0)
-  // Lectura pública en curso y si llegó algún aviso en vivo mientras tanto.
-  const lectura = useRef({ actual: null, otra: false })
-  const hayLectura = useRef(false)
-  const [abierta, setAbierta] = useState(false)
+  const [mensajeCerrado, setMensajeCerrado] = useState(false)
+  const [recuperada, setRecuperada] = useState(false)
   const [aviso, setAviso] = useState(() => {
     try {
       return localStorage.getItem(AVISO_CERRADO) !== '1'
@@ -39,62 +51,30 @@ function Mapa() {
       return true
     }
   })
+  // La lista guarda su parada mientras hay una ficha abierta: al cerrarla vuelve a donde estaba.
+  const [paradaLista, setParadaLista] = useState('minima')
+  const [paradaFicha, setParadaFicha] = useState('media')
+  const [arrastrando, setArrastrando] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  // Píxeles del mapa que tapan los avisos por arriba y la hoja por abajo.
+  const [arriba, setArriba] = useState(0)
+  const [abajo, setAbajo] = useState(0)
+  const portada = useRef(null)
   const controlRef = useRef(null)
-  const devolverFoco = useRef(false)
+  const campoRef = useRef(null)
+  // Quién abrió la ficha, para devolverle el foco al cerrarla.
+  const origen = useRef(null)
+  const reintentado = useRef(false)
+
+  const calles = useMemo(() => callesParaElMapa(datos, { minutos, ubicacion: posicion }), [datos, minutos, posicion])
   const calleId = new URLSearchParams(location.search).get('calle')
   const calle = calles.find(({ id }) => id === calleId)
+  const disponibilidad = calle && datos.find((dato) => dato?._id === calleId)?.disponibilidad
   const pendiente = location.state?.accionPendiente
   const reanudar = calle && isLoggedIn && (pendiente === 'aparcar'
     || RESPUESTAS_LLEGADA.some(({ evento }) => evento.tipo === pendiente)) ? pendiente : null
-
-  // Una lectura del usuario (carga inicial, Reintentar, tras aparcar o salir) sustituye
-  // a la que haya en curso y muestra su error. Una en vivo nunca aborta la que está en
-  // curso: los avisos que llegan mientras tanto se juntan en una sola lectura más,
-  // que empieza cuando termine la actual (con éxito o con error).
-  const leer = useCallback((delUsuario) => {
-    const estado = lectura.current
-    estado.actual?.abort()
-    estado.otra = false
-    const peticion = new AbortController()
-    estado.actual = peticion
-    // Sin una lectura previa no hay marcadores que conservar: el fallo se muestra.
-    const enSegundoPlano = !delUsuario && hayLectura.current
-    getCallesPublicasService(peticion.signal).then(({ data }) => {
-      if (peticion.signal.aborted) return
-      const recibidaEn = Date.now()
-      const lista = callesParaElMapa(data)
-      const minutos = new Map(data.map((dato) => [dato?._id, minutosDelAviso(dato?.disponibilidad)]))
-      const avisos = new Map(data.map((dato) => [dato?._id, avisoDelDato(dato?.disponibilidad, recibidaEn)]))
-      hayLectura.current = true
-      setLectura({ calles: lista, minutos, avisos, recibidaEn })
-      setEstado('listo')
-    }).catch(() => {
-      // Un fallo en segundo plano conserva los últimos marcadores y el estado.
-      if (!peticion.signal.aborted && !enSegundoPlano) setEstado('error')
-    }).finally(() => {
-      if (estado.actual !== peticion) return
-      estado.actual = null
-      if (estado.otra) leer(false)
-    })
-  }, [])
-
-  useEffect(() => {
-    const estado = lectura.current
-    return () => {
-      estado.actual?.abort()
-      estado.actual = null
-    }
-  }, [])
-
-  useEffect(() => {
-    leer(true)
-  }, [consulta, leer])
-
-  // Las lecturas en vivo no cambian `consulta`, para no reactivar AvisosAparcados.
-  useCambiosPublicos(() => {
-    if (lectura.current.actual) lectura.current.otra = true
-    else leer(false)
-  })
+  const tapada = !escritorio && (calle ? paradaFicha : paradaLista) === 'total'
+  const cerca = !calles.length || calles.some(({ metros }) => metros !== null && metros <= CERCA_M)
 
   useEffect(() => {
     // Solo se retoma la selección, nunca se envía la acción desde la navegación.
@@ -102,73 +82,144 @@ function Mapa() {
   }, [reanudar, location, navigate])
 
   useEffect(() => {
-    if (!calle && devolverFoco.current) {
-      controlRef.current?.focus()
-      devolverFoco.current = false
-    }
-  }, [calle])
+    tapar(tapada)
+    return () => tapar(false)
+  }, [tapar, tapada])
 
-  const elegirCalle = (id) => {
-    if (id !== calleId) navigate(`/?${new URLSearchParams({ calle: id })}#ficha`, { replace: Boolean(calle) })
+  // Al desaparecer lo que tenía el foco, este cae en `body`; si está en otro sitio, no se toca.
+  const enfocarSiSePerdio = (nodo) => {
+    if (document.activeElement === document.body) nodo?.focus()
+  }
+
+  const fichaAbierta = calle?.id
+  useEffect(() => {
+    if (fichaAbierta) {
+      origen.current = { ...origen.current, id: fichaAbierta }
+      return
+    }
+    if (!origen.current) return
+    const { id, enMapa } = origen.current
+    origen.current = null
+    const botones = [...portada.current.querySelectorAll('[data-calle]')].filter((boton) => boton.dataset.calle === id
+      && boton.parentElement.style.visibility !== 'hidden')
+    enfocarSiSePerdio(botones.find((boton) => boton.matches('.mapa-pin') === Boolean(enMapa)) ?? controlRef.current)
+  }, [fichaAbierta])
+
+  useEffect(() => {
+    if (sinConexion || !reintentado.current) return
+    reintentado.current = false
+    setRecuperada(true)
+    enfocarSiSePerdio(portada.current.querySelector('#ficha') ?? controlRef.current)
+  }, [sinConexion])
+
+  const elegirCalle = (id, enMapa) => {
+    if (id === calleId) return
+    if (!calle) origen.current = { id, enMapa }
+    setParadaFicha('media')
+    navigate(`/?${new URLSearchParams({ calle: id })}#ficha`, { replace: Boolean(calle) })
   }
   const volver = () => {
-    setAbierta(true)
-    devolverFoco.current = true
+    if (escritorio) setParadaLista('total')
     navigate('/', { replace: true })
   }
-  const refrescar = () => {
-    setConsulta((valor) => valor + 1)
+  const buscar = () => {
+    // De una vez y sin esperar: el teclado del móvil solo se abre si el foco llega con la pulsación.
+    flushSync(() => {
+      if (calleId) navigate('/', { replace: true })
+      setParadaLista('total')
+    })
+    campoRef.current?.focus({ preventScroll: true })
+  }
+  const alPulsarTecla = (e) => {
+    if (e.key !== 'Escape') return
+    if (calle) volver()
+    else if (tapada) {
+      setParadaLista('minima')
+      controlRef.current.focus()
+    }
   }
   const aparcar = (cocheId) => {
     setCochesMovidos((coches) => coches.includes(cocheId) ? coches : [...coches, cocheId])
     refrescar()
   }
+  const cerrarAviso = () => {
+    setAviso(false)
+    try {
+      localStorage.setItem(AVISO_CERRADO, '1')
+    } catch {
+      // El aviso se cierra, aunque no se pueda recordar para la próxima visita.
+    }
+  }
 
-  // En el móvil la ficha ya dice el nombre; con más ancho cabe también sobre la calle.
-  const nombrarElegida = window.matchMedia?.('(min-width: 48rem)').matches ?? false
+  // Sin calles que enseñar, la hoja pequeña mide lo que ocupa el mensaje.
+  const resumen = calles.length ? undefined : ''
+  const mensajes = (
+    <>
+      {estado === 'cargando' && <p className="mapa-mensaje" role="status">Cargando calles…</p>}
+      {estado === 'error' && <div className="mapa-mensaje" data-resumen={resumen}>
+        <p role="alert">No se han podido cargar las calles.</p>
+        <button type="button" className="boton boton-secundario" onClick={reintentar}>Reintentar</button>
+      </div>}
+      {estado === 'listo' && calleId && !calle && <p className="mapa-mensaje" role="status"
+        data-resumen={resumen}>Esta calle ya no está disponible.</p>}
+      {estado === 'listo' && !calles.length && <p className="mapa-mensaje" role="status"
+        data-resumen="">Todavía no hay calles disponibles.</p>}
+    </>
+  )
+  // El mismo contenido va en la hoja del móvil y en el bloque del escritorio.
+  const contenido = calle ? (
+    <FichaCalle key={`${calle.id}:${usuarioId ?? (isLoggedIn ? 'sesion' : 'invitado')}`} calle={calle} autenticado={isLoggedIn}
+      usuarioId={usuarioId} reanudar={reanudar} minutosAviso={minutosDelAviso(disponibilidad)}
+      aviso={avisoDelDato(disponibilidad, recibidaEn)} recibidaEn={recibidaEn} alAparcar={aparcar} refrescar={refrescar} />
+  ) : calles.length > 0 && (
+    <ListaCalles ref={campoRef} calles={calles} busqueda={busqueda} alBuscar={setBusqueda} alElegir={(id) => elegirCalle(id, false)}
+      vista={escritorio ? 'completa' : arrastrando && paradaLista === 'minima' ? 'todas' : VISTAS[paradaLista]} />
+  )
+
+  const lejos = estadoUbicacion === 'lista' && !cerca ? 'No hay ninguna calle cerca de ti.' : null
+  const mensajeUbicacion = mensajeCerrado ? null : MENSAJES_UBICACION[estadoUbicacion] ?? lejos
+  const margen = escritorio ? MARGEN_ESCRITORIO : { top: arriba + LADO, right: LADO, bottom: abajo, left: LADO }
 
   return (
-    <section className="portada" aria-labelledby="portada-titulo">
-      <h1 id="portada-titulo" className="solo-lector">Calles de tu barrio</h1>
-      {aviso && <aside className="portada-aviso" aria-label="Qué es El Gorrilla">
-        <div>
-          <strong>Más barrio, menos vueltas</strong>
-          <p>Consulta avisos de aparcamiento en tu barrio.</p>
-        </div>
-        <button type="button" className="boton-icono" aria-label="Cerrar aviso" onClick={() => {
-          setAviso(false)
-          try {
-            localStorage.setItem(AVISO_CERRADO, '1')
-          } catch {
-            // El aviso se cierra, aunque no se pueda recordar para la próxima visita.
-          }
-        }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-        </button>
-      </aside>}
-      {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos}
-        consulta={consulta} alSalir={refrescar} />}
-      <MapaCalles calles={calles} elegida={calle?.id ?? null} nombradas={calles.slice(0, 3).map(({ id }) => id)}
-        nombrarElegida={nombrarElegida} margen={MARGEN_MAPA} alElegir={elegirCalle} />
-      {estado === 'cargando' && <p className="mapa-mensaje" role="status">Cargando calles…</p>}
-      {estado === 'error' && <div className="mapa-mensaje">
-        <p role="alert">No se han podido cargar las calles.</p>
-        <button type="button" className="boton boton-secundario" onClick={() => {
-          setEstado('cargando')
-          refrescar()
-        }}>Reintentar</button>
-      </div>}
-      {estado === 'listo' && calleId && !calle && <p className="mapa-mensaje" role="status">Esta calle ya no está disponible.</p>}
-      {estado === 'listo' && !calles.length && <p className="mapa-mensaje" role="status">Todavía no hay calles disponibles.</p>}
-      {calle ? (
-        <FichaCalle key={`${calle.id}:${usuarioId ?? (isLoggedIn ? 'sesion' : 'invitado')}`} calle={calle} autenticado={isLoggedIn}
-          usuarioId={usuarioId} reanudar={reanudar} minutosAviso={minutos.get(calle.id) ?? null}
-          aviso={avisos.get(calle.id) ?? null}
-          recibidaEn={recibidaEn} alVolver={volver} alAparcar={aparcar} refrescar={refrescar} />
-      ) : calles.length > 0 && (
-        <HojaCalles calles={calles} abierta={abierta} alternar={() => setAbierta((valor) => !valor)}
-          alElegir={elegirCalle} controlRef={controlRef} />
+    <section ref={portada} className="portada" aria-labelledby="portada-titulo" onKeyDown={alPulsarTecla}>
+      <h1 id="portada-titulo" className="solo-lector">{conZona('Calles', 'de')}</h1>
+      <p className="solo-lector" role="status">{recuperada && !sinConexion ? 'Conexión recuperada. Datos al día.' : ''}</p>
+      {hueco && !escritorio && createPortal(
+        <button type="button" className="barra-buscar" onClick={buscar}>{conZona('Buscar calle', 'en')}</button>, hueco)}
+      <div className="portada-mapa" inert={tapada ? '' : undefined} style={{ '--mapa-abajo': `${margen.bottom}px` }}>
+        <Flota alMedir={setArriba}>
+          {sinConexion && <SinConexion minutos={minutos} alReintentar={() => {
+            reintentado.current = true
+            releer()
+          }} />}
+          {mensajeUbicacion && <AvisoFlotante cerrar="Cerrar mensaje" alCerrar={() => setMensajeCerrado(true)}>
+            <p role="status">{mensajeUbicacion}</p>
+          </AvisoFlotante>}
+          {usuarioId && <AvisosAparcados key={usuarioId} calles={calles} cochesMovidos={cochesMovidos}
+            consulta={consulta} alSalir={refrescar} />}
+          {aviso && <AvisoFlotante role="complementary" aria-label="Qué es El Gorrilla" cerrar="Cerrar aviso" alCerrar={cerrarAviso}>
+            <strong>Más barrio, menos vueltas</strong>
+            <p>Consulta avisos de aparcamiento de tus vecinos.</p>
+          </AvisoFlotante>}
+        </Flota>
+        {/* En el móvil la ficha ya dice el nombre; con más ancho cabe también sobre la calle. */}
+        <MapaCalles calles={calles} elegida={calle?.id ?? null} nombradas={calles.slice(0, MEJORES).map(({ id }) => id)}
+          nombrarElegida={escritorio} margen={margen} alElegir={(id) => elegirCalle(id, true)}
+          ubicacion={posicion} irA={cerca ? posicion : null} ubicando={estadoUbicacion === 'pidiendo'} alUbicar={() => {
+            setMensajeCerrado(false)
+            pedir()
+          }} />
+      </div>
+      {escritorio ? <>
+        {mensajes}
+        {contenido && <BloqueCalles ficha={Boolean(calle)} abierta={paradaLista === 'total'} controlRef={controlRef} alCerrar={volver}
+          alternar={() => setParadaLista((parada) => parada === 'total' ? 'minima' : 'total')}>{contenido}</BloqueCalles>}
+      </> : (
+        <HojaCalles ficha={Boolean(calle)} parada={calle ? paradaFicha : paradaLista} alCambiar={calle ? setParadaFicha : setParadaLista}
+          alCerrar={volver} arrastrando={arrastrando} alArrastrar={setArrastrando} alMedir={setAbajo} asaRef={controlRef}>
+          {mensajes}
+          {contenido}
+        </HojaCalles>
       )}
     </section>
   )

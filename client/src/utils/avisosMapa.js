@@ -1,15 +1,32 @@
 const MINUTO = 60_000
 const DOCE_HORAS = 12 * 60 * MINUTO
 
+// Minutos que cuenta un aviso: es `ventanaAvisosMin` de server/services/disponibilidad.js.
+// Se repite aquí para que caduque también sin conexión, cuando el servidor no puede decirlo.
+export const VENTANA_AVISOS_MIN = 15
+
 export const RESPUESTAS_LLEGADA = [
-  { texto: 'Había sitio', evento: { tipo: 'habia_sitio' } },
-  { texto: 'No había sitio', evento: { tipo: 'no_habia_sitio' } }
+  { texto: 'Sí, había', evento: { tipo: 'habia_sitio' } },
+  { texto: 'No había', evento: { tipo: 'no_habia_sitio' } }
 ]
 
 export function minutosDelAviso(dato) {
   const reciente = (dato?.nivel === '1' && dato.tipo === 'hueco_avisado')
     || (dato?.nivel === '1b' && dato.tipo === 'huecos_vistos')
   return reciente && Number.isInteger(dato.minutos) && dato.minutos >= 0 ? dato.minutos : null
+}
+
+// Edad de un aviso `transcurridos` minutos después de leerlo, o null si el dato no es un aviso.
+export function edadDelAviso(dato, transcurridos) {
+  const leidos = minutosDelAviso(dato)
+  if (leidos === null) return null
+  const minutos = leidos + transcurridos
+  return { minutos, caducado: minutos >= VENTANA_AVISOS_MIN }
+}
+
+export function haceCuanto(minutos) {
+  if (minutos < 1) return 'hace un momento'
+  return minutos < 60 ? `hace ${minutos} min` : `hace ${Math.floor(minutos / 60)} h`
 }
 
 // Identifica un aviso reciente por su clase y su momento estimado (la API da minutos redondeados).

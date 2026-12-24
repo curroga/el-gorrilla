@@ -42,6 +42,34 @@ describe('AppShell (S2, S13)', () => {
       expect(within(nav).getByRole('link', { name: /^Mapa/ })).toHaveAttribute('aria-current', 'page')
     })
 
+    const marcadas = () => within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
+      .filter((a) => a.hasAttribute('aria-current')).map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')])
+
+    it.each([
+      ['/cars', '/cars'], ['/profile', '/profile'], ['/profile/apariencia?x=1#tema', '/profile'], ['/?calle=feria#ficha', '/']
+    ])('en /login y /signup marca la pestaña a la que se volverá: %s', (volverA, href) => {
+      const { unmount } = montar({ authContext: authAnonimo(), initialEntries: [{ pathname: '/login', state: { volverA } }] })
+      expect(marcadas()).toEqual([[href, 'true']])
+      // Pasar de Entrar a Crear cuenta la conserva.
+      abrirMenu()
+      fireEvent.click(within(panel()).getByRole('link', { name: 'Crear cuenta' }))
+      expect(marcadas()).toEqual([[href, 'true']])
+      unmount()
+      montar({ authContext: authAnonimo(), initialEntries: [{ pathname: '/signup', state: { volverA } }] })
+      expect(marcadas()).toEqual([[href, 'true']])
+    })
+
+    it.each(['/calles', '//otra.example/cars', '/carsharing', undefined])('en /login no marca ninguna si se vuelve a %s', (volverA) => {
+      montar({ authContext: authAnonimo(), initialEntries: [{ pathname: '/login', state: { volverA } }] })
+      expect(marcadas()).toEqual([])
+    })
+
+    it.each([['/cars', '/cars'], ['/profile', '/profile'], ['/profile/apariencia', '/profile'], ['/', '/']])(
+      'con sesión %s marca la suya como página', (route, href) => {
+        montar({ route })
+        expect(marcadas()).toEqual([[href, 'page']])
+      })
+
     it('sin sesión avisa a lectores de pantalla de que Mis coches y Perfil piden cuenta', () => {
       montar({ authContext: authAnonimo() })
       const nav = screen.getByRole('navigation', { name: 'Principal' })
@@ -147,6 +175,15 @@ describe('AppShell (S2, S13)', () => {
       expect(authContext.authenticaUser).toHaveBeenCalledTimes(1)
       expect(window.location.pathname).toBe('/')
     })
+  })
+
+  it('la barra solo flota y hace sitio al buscador en el mapa', () => {
+    const { unmount } = montar({ route: '/' })
+    expect(screen.getByRole('banner')).toHaveClass('barra-flotante')
+    unmount()
+    montar({ route: '/cars' })
+    expect(screen.getByRole('banner')).not.toHaveClass('barra-flotante')
+    expect(screen.getByRole('banner').querySelector('.barra-hueco')).toBeNull()
   })
 
   it('pinta el contenido dentro de main', () => {

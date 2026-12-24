@@ -62,6 +62,72 @@
   border-bottom: 1px solid var(--color-borde);
 }
 
+/* Sobre el mapa del móvil la barra flota y deja ver las calles por detrás. El corte es el
+   mismo que useEscritorio.js. */
+@media not all and (min-width: 48rem) {
+  .barra-flotante {
+    position: fixed;
+    top: calc(var(--espacio-3) + env(safe-area-inset-top, 0px));
+    left: calc(var(--espacio-3) + env(safe-area-inset-left, 0px));
+    right: calc(var(--espacio-3) + env(safe-area-inset-right, 0px));
+    height: 52px;
+    gap: 0;
+    padding: 0 var(--espacio-1);
+    border: 1px solid var(--color-borde-fuerte);
+    border-radius: var(--radio-md);
+    background-color: var(--color-superficie);
+    box-shadow: var(--sombra-md);
+  }
+
+  /* La marca se queda en la gorra; su nombre sigue ahí para quien la oye. */
+  .barra-flotante .marca {
+    flex: none;
+    justify-content: center;
+    width: var(--objetivo-minimo);
+  }
+
+  .barra-flotante .marca span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .barra-flotante .boton-enlace {
+    padding: 0 var(--espacio-2);
+  }
+
+  .barra-flotante .menu-panel {
+    top: calc(100% + var(--espacio-1));
+    right: 0;
+  }
+}
+
+.barra-hueco {
+  flex: 1;
+  min-width: 0;
+}
+
+.barra-buscar {
+  width: 100%;
+  min-height: var(--objetivo-minimo);
+  padding: 0 var(--espacio-1);
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: none;
+  color: var(--color-placeholder);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.barra-buscar:focus-visible {
+  outline-offset: -3px;
+}
+
 .marca {
   display: inline-flex;
   align-items: center;
@@ -356,12 +422,12 @@
 }
 
 /* Activa: color, negrita y la marca superior (no solo color) */
-.pestana[aria-current='page'] {
+.pestana[aria-current] {
   color: var(--color-pestana-activa);
   font-weight: 800;
 }
 
-.pestana[aria-current='page']::before {
+.pestana[aria-current]::before {
   content: '';
   position: absolute;
   top: 0;

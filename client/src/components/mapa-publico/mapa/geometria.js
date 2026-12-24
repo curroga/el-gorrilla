@@ -11,7 +11,9 @@ function acumulada(puntos) {
   return largos
 }
 
-function puntoA(puntos, largos, d) {
+// `distancia` se limita al trazo: al repartir muestras, total * n / n puede pasarse por redondeo.
+function puntoA(puntos, largos, distancia) {
+  const d = Math.min(distancia, largos.at(-1))
   const i = Math.max(1, largos.findIndex((largo) => largo >= d))
   const tramo = largos[i] - largos[i - 1]
   const t = tramo ? (d - largos[i - 1]) / tramo : 0
@@ -52,7 +54,7 @@ export function muestrear(puntos, paso) {
   return Array.from({ length: n + 1 }, (_, i) => puntoA(puntos, largos, total * i / n))
 }
 
-function distanciaATramo([x, y], [ax, ay], [bx, by]) {
+export function distanciaATramo([x, y], [ax, ay], [bx, by]) {
   const vx = bx - ax
   const vy = by - ay
   const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)))

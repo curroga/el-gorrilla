@@ -48,7 +48,7 @@ function montar(isLoggedIn = false, user = isLoggedIn ? { _id: 'ana' } : null, e
   </MemoryRouter></ThemeWrapper>)
 }
 
-const abrirLista = async () => fireEvent.click(await screen.findByRole('button', { name: 'Ver calles' }))
+const abrirLista = async () => fireEvent.click(await screen.findByRole('button', { name: /^Cambiar tamaño de la lista/ }))
 const abrirFeria = async () => {
   await abrirLista()
   const lista = screen.getByRole('list', { name: 'Calles por disponibilidad' })
@@ -58,7 +58,9 @@ const abrirFeria = async () => {
 it('explica la posibilidad de aparcar con los cuatro estados del mapa', async () => {
   publico.mockResolvedValue({ data: [feria] })
   montar()
-  await screen.findByRole('button', { name: 'Ver calles' })
+  // La leyenda va en la hoja completa.
+  await abrirLista()
+  await abrirLista()
   const leyenda = screen.getByRole('list', { name: 'Posibilidad de encontrar aparcamiento' })
   expect(within(leyenda).getAllByRole('listitem').map((item) => item.textContent))
     .toEqual(['Más probable', 'Posible', 'Difícil', 'Sin datos'])
@@ -91,14 +93,13 @@ it('S6/S7: pide solo el endpoint público, ordena las señales y no muestra dato
 
 it('S2/S6/S13: abre la misma ficha desde el marcador, muestra su histórico y vuelve a la lista', async () => {
   montar()
-  const mapa = screen.getByRole('region', { name: 'Mapa de tu barrio' })
+  const mapa = screen.getByRole('region', { name: 'Mapa de calles' })
   const marcador = await within(mapa).findByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })
   expect(marcador).toHaveAttribute('aria-pressed', 'false')
   fireEvent.click(marcador)
   expect(marcador).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('heading', { name: 'Calle Feria' })).toHaveFocus()
   const ficha = within(screen.getByRole('region', { name: 'Calle Feria' }))
-  expect(ficha.getByText('Tu barrio')).toBeVisible()
   expect(ficha.getByText('Hueco avisado ahora mismo')).toBeVisible()
   expect(ficha.queryByText(/0 min/)).not.toBeInTheDocument()
   expect(ficha.getByText('Avisado por un vecino')).toBeVisible()
@@ -126,7 +127,7 @@ it.each([
   expect(ficha.getByText(frase)).toBeVisible()
   expect(ficha.queryByText(/0 min/)).not.toBeInTheDocument()
   expect(ficha.getByText('Respuesta de un vecino al aparcar')).toBeVisible()
-  expect(ficha.getByRole('region', { name: '¿Fuiste?' })).toBeVisible()
+  expect(ficha.getByRole('region', { name: '¿Había sitio?' })).toBeVisible()
 })
 
 it('demo S2 / S13: la bienvenida orienta y se puede cerrar; la hoja se puede deslizar y buscar', async () => {
@@ -134,24 +135,24 @@ it('demo S2 / S13: la bienvenida orienta y se puede cerrar; la hoja se puede des
   const { unmount } = montar()
   const aviso = screen.getByRole('complementary', { name: 'Qué es El Gorrilla' })
   expect(within(aviso).getByText('Más barrio, menos vueltas')).toBeVisible()
-  expect(within(aviso).getByText('Consulta avisos de aparcamiento en tu barrio.')).toBeVisible()
+  expect(within(aviso).getByText('Consulta avisos de aparcamiento de tus vecinos.')).toBeVisible()
   fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
   expect(aviso).not.toBeInTheDocument()
-  const asa = await screen.findByRole('button', { name: 'Ver calles' })
-  fireEvent.touchStart(asa, { touches: [{ clientY: 400 }] })
-  fireEvent.touchEnd(asa, { changedTouches: [{ clientY: 335 }] })
-  expect(screen.getByRole('heading', { level: 2, name: 'Calles de tu barrio' })).toBeVisible()
+  // Arrastrar el asa se prueba en MapaMovil.test.jsx.
+  await abrirLista()
+  await abrirLista()
+  expect(screen.getByRole('heading', { level: 2, name: 'Calles' })).toBeVisible()
   const buscar = screen.getByRole('searchbox', { name: 'Buscar calle' })
   fireEvent.change(buscar, { target: { value: 'parras' } })
   expect(within(screen.getByRole('list', { name: 'Calles por disponibilidad' }))
     .getAllByRole('button')).toHaveLength(1)
   expect(screen.getByRole('button', { name: /^Calle Parras/ })).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Ocultar calles' }))
-  expect(buscar).not.toBeVisible()
+  await abrirLista()
+  expect(buscar).not.toBeInTheDocument()
   unmount()
   montar()
   expect(screen.queryByRole('button', { name: 'Cerrar aviso' })).not.toBeInTheDocument()
-  await screen.findByRole('button', { name: 'Ver calles' })
+  await screen.findByRole('button', { name: /^Cambiar tamaño de la lista/ })
 })
 
 it('S2/S10: si no hay acceso a localStorage, la portada arranca como invitado sin verificar la sesión', async () => {
@@ -179,7 +180,7 @@ it('S2: se puede cerrar el aviso aunque no se pueda guardar la preferencia', asy
   })
   vi.stubGlobal('localStorage', { getItem: almacen.getItem.bind(almacen), setItem: guardar })
   montar()
-  await screen.findByRole('button', { name: 'Ver calles' })
+  await screen.findByRole('button', { name: /^Cambiar tamaño de la lista/ })
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
   expect(guardar).toHaveBeenCalledExactlyOnceWith('mapa-aviso-cerrado', '1')
   expect(almacen.getItem('mapa-aviso-cerrado')).toBeNull()
@@ -239,7 +240,7 @@ it('S2/S5: un rechazo no registra, no pregunta ni refresca y permite confirmar d
   fireEvent.click(confirmar)
   expect(await screen.findByText('Aparcamiento registrado.')).toBeVisible()
   expect(await screen.findByText('Normalmente hay sitio a esta hora')).toBeVisible()
-  expect(screen.getByText('Histórico de esta franja · basado en 12 llegadas')).toBeVisible()
+  expect(screen.getByText('Normalmente hay sitio a esta hora · basado en 12 llegadas')).toBeVisible()
   expect(screen.queryByText('Hueco avisado ahora mismo')).not.toBeInTheDocument()
   expect(postPrivado.mock.calls).toEqual([
     ['/calle/feria/coches/ibiza'], ['/calle/feria/coches/ibiza']
@@ -484,16 +485,16 @@ it('S9: una respuesta privada que llega tras el cambio de sesión no recupera el
   expect(deletePrivado).not.toHaveBeenCalled()
 })
 
-it.each([['Había sitio', 'habia_sitio', feria], [
-  'No había sitio', 'no_habia_sitio', { ...feria, disponibilidad: vistos('pocos', 2) }
+it.each([['Sí, había', 'habia_sitio', feria], [
+  'No había', 'no_habia_sitio', { ...feria, disponibilidad: vistos('pocos', 2) }
 ]])('S8/S9: ¿Fuiste? en nivel reciente envía %s tras un error recuperable', async (opcion, tipo, calle) => {
   publico.mockResolvedValue({ data: [calle] })
   postPrivado.mockRejectedValueOnce({ response: { status: 404, data: { errorMessage: 'Calle no encontrada' } } })
   montar(true)
   await abrirFeria()
-  const aviso = within(screen.getByRole('region', { name: '¿Fuiste?' }))
-  expect(aviso.getByRole('button', { name: 'Había sitio' })).toBeVisible()
-  expect(aviso.getByRole('button', { name: 'No había sitio' })).toBeVisible()
+  const aviso = within(screen.getByRole('region', { name: '¿Había sitio?' }))
+  expect(aviso.getByRole('button', { name: 'Sí, había' })).toBeVisible()
+  expect(aviso.getByRole('button', { name: 'No había' })).toBeVisible()
   fireEvent.click(aviso.getByRole('button', { name: opcion }))
   expect(await aviso.findByRole('alert')).toHaveTextContent('Calle no encontrada')
   expect(aviso.queryByText('Respuesta registrada.')).not.toBeInTheDocument()
@@ -508,7 +509,7 @@ it.each([sinSenal, { ...feria, disponibilidad: habitual('normalmente', 12).dispo
     publico.mockResolvedValue({ data: [calle] })
     montar(true)
     await abrirFeria()
-    expect(screen.queryByText('¿Fuiste?')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Había sitio?')).not.toBeInTheDocument()
     expect(postPrivado).not.toHaveBeenCalled()
   }
 )
@@ -520,7 +521,7 @@ it.each([['2', habitual('normalmente', 12).disponibilidad], ['3', sinSenal.dispo
       pathname: '/', search: '?calle=feria', hash: '#ficha', state: { accionPendiente: 'habia_sitio' }
     })
     expect(await screen.findByRole('heading', { name: 'Calle Feria' })).toBeVisible()
-    expect(screen.queryByText('¿Fuiste?')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Había sitio?')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmar respuesta' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Aparcar aquí' })).toBeVisible()
     expect(postPrivado).not.toHaveBeenCalled()
@@ -536,12 +537,12 @@ it.each([
     .mockResolvedValue({ data: [{ ...feria, disponibilidad: siguiente }] })
   montar(true)
   await abrirFeria()
-  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Había sitio?' })).getByRole('button', { name: 'Sí, había' }))
   await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
-  const aviso = within(await screen.findByRole('region', { name: '¿Fuiste?' }))
-  expect(await aviso.findByRole('button', { name: 'No había sitio' })).toBeVisible()
+  const aviso = within(await screen.findByRole('region', { name: '¿Había sitio?' }))
+  expect(await aviso.findByRole('button', { name: 'No había' })).toBeVisible()
   expect(aviso.queryByText('Respuesta registrada.')).not.toBeInTheDocument()
-  fireEvent.click(aviso.getByRole('button', { name: 'No había sitio' }))
+  fireEvent.click(aviso.getByRole('button', { name: 'No había' }))
   expect(await screen.findByText('Respuesta registrada.')).toBeVisible()
   expect(postPrivado.mock.calls).toEqual([[eventosUrl, { tipo: 'habia_sitio' }], [eventosUrl, { tipo: 'no_habia_sitio' }]])
 })
@@ -550,7 +551,7 @@ it('S2: tras responder ¿Fuiste?, un refresco con la misma señal mantiene el ag
   publico.mockResolvedValue({ data: [feria] })
   montar(true)
   await abrirFeria()
-  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Había sitio?' })).getByRole('button', { name: 'Sí, había' }))
   await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
   await act(async () => {})
   expect(screen.getByText('Respuesta registrada.')).toBeVisible()
@@ -587,7 +588,7 @@ it('S3: si falla la lectura de calles, no avisa con una sola lectura y reintenta
   await abrirFeria()
   await waitFor(() => expect(getPrivado.mock.calls).toEqual([['/car'], ['/calle']]))
   expect(screen.queryByRole('region', { name: '¿Te vas de Calle Feria?' })).not.toBeInTheDocument()
-  fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+  fireEvent.click(within(screen.getByRole('region', { name: '¿Había sitio?' })).getByRole('button', { name: 'Sí, había' }))
   expect(await screen.findByRole('region', { name: '¿Te vas de Calle Feria?' })).toBeVisible()
   expect(getPrivado.mock.calls).toEqual([['/car'], ['/calle'], ['/car'], ['/calle']])
   expect(publico).toHaveBeenCalledTimes(2)
@@ -635,7 +636,7 @@ it.each(['SI', 'maybe'])('S6: una cabecera desconocida (%s) usa la estimación l
 })
 
 it.each([[4, minuto], [9, 6 * minuto]])(
-  'S2: el mismo aviso que envejece de 3 a %i min mantiene el agradecimiento de ¿Fuiste?', async (minutos, transcurrido) => {
+  'S2: el mismo aviso que envejece de 3 a %i min mantiene el agradecimiento de ¿Había sitio?', async (minutos, transcurrido) => {
     const reloj = vi.spyOn(Date, 'now').mockReturnValue(lunes)
     publico.mockResolvedValueOnce({ data: [{ ...feria, disponibilidad: { ...feria.disponibilidad, minutos: 3 } }] })
       .mockImplementation(async () => {
@@ -644,7 +645,7 @@ it.each([[4, minuto], [9, 6 * minuto]])(
       })
     montar(true)
     await abrirFeria()
-    fireEvent.click(within(screen.getByRole('region', { name: '¿Fuiste?' })).getByRole('button', { name: 'Había sitio' }))
+    fireEvent.click(within(screen.getByRole('region', { name: '¿Había sitio?' })).getByRole('button', { name: 'Sí, había' }))
     await waitFor(() => expect(publico).toHaveBeenCalledTimes(2))
     const ficha = within(screen.getByRole('region', { name: 'Calle Feria' }))
     expect(await ficha.findByText(`Hueco avisado hace ${minutos} min`)).toBeVisible()
@@ -695,7 +696,7 @@ function reabrirTrasError() {
   vi.useRealTimers()
   fuenteCambios().emitir('open')
 }
-const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de tu barrio' }))
+const marcadorFeria = (texto) => within(screen.getByRole('region', { name: 'Mapa de calles' }))
   .findByRole('button', { name: `Calle Feria: ${texto}` })
 const pocosFeria = { ...feria, disponibilidad: vistos('pocos', 1) }
 
@@ -767,7 +768,7 @@ it('S7: vuelve a leer cada 60 s mientras la pestaña está visible', async () =>
   }
 })
 
-it('S7: si falla una lectura en segundo plano conserva los marcadores sin mostrar error', async () => {
+it('S7/S9: si falla una lectura en segundo plano conserva los marcadores y avisa sin mostrar error', async () => {
   conCambios()
   publico.mockResolvedValueOnce({ data: [feria] }).mockRejectedValueOnce(new Error('sin conexión'))
     .mockResolvedValue({ data: [pocosFeria] })
@@ -778,9 +779,10 @@ it('S7: si falla una lectura en segundo plano conserva los marcadores sin mostra
   await act(async () => {})
   expect(screen.getByRole('button', { name: 'Calle Feria: Hueco avisado hace 0 min' })).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  expect(screen.getByText('Sin conexión')).toBeVisible()
   fuenteCambios().emitir('cambio', '{}')
   expect(await marcadorFeria('Un vecino vio 1-2 huecos hace 1 min')).toBeVisible()
+  expect(screen.queryByText('Sin conexión')).not.toBeInTheDocument()
 })
 
 it('S7: un cambio no vuelve a montar la ficha abierta', async () => {

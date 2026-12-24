@@ -1,0 +1,42 @@
+// Paradas de la hoja del móvil, en píxeles. Puro: entran las medidas, sale dónde se queda.
+// Siempre van de menor a mayor, y solo están las que se distinguen entre sí.
+
+const RESUMEN = 272
+const MEDIANA = 460
+// Mapa que queda siempre a la vista sobre la ficha y sobre la hoja mediana.
+export const MAPA_VISIBLE = 170
+// Píxeles por milisegundo a partir de los que soltar es lanzar.
+const LANZAMIENTO = 0.4
+
+/** resumen: alto de la hoja con las tres mejores; todo: alto con todas las calles (0 = sin medir). */
+export function paradasDeLista({ alto, resumen, todo }) {
+  const minima = Math.min(resumen || RESUMEN, Math.floor(alto * 0.6))
+  const tope = Math.max(Math.min(MEDIANA, alto - MAPA_VISIBLE), Math.round(minima + (alto - minima) / 4))
+  const media = Math.min(tope, todo || MEDIANA)
+  return { minima, ...(media > minima && { media }), total: alto }
+}
+
+/** La ficha se abre al alto de su contenido; solo crece si no cabe entero. */
+export function paradasDeFicha({ alto, todo }) {
+  const tope = alto - MAPA_VISIBLE
+  return !todo || todo <= tope ? { media: Math.min(tope, todo || MEDIANA) } : { media: tope, total: alto }
+}
+
+/**
+ * Parada al soltar el asa; velocidad en px/ms, positiva al crecer.
+ * Devuelve null cuando el gesto cierra la hoja (solo si es `cerrable`).
+ */
+export function alSoltar({ paradas, altura, velocidad, cerrable = false }) {
+  const nombres = Object.keys(paradas)
+  if (velocidad > LANZAMIENTO) return nombres.find((nombre) => paradas[nombre] > altura) ?? nombres.at(-1)
+  if (velocidad < -LANZAMIENTO) {
+    return nombres.findLast((nombre) => paradas[nombre] < altura) ?? (cerrable ? null : nombres[0])
+  }
+  if (cerrable && altura < paradas[nombres[0]] / 2) return null
+  return nombres.reduce((a, b) => Math.abs(paradas[b] - altura) < Math.abs(paradas[a] - altura) ? b : a)
+}
+
+export function contigua(paradas, actual, paso) {
+  const nombres = Object.keys(paradas)
+  return nombres[Math.max(0, Math.min(nombres.length - 1, nombres.indexOf(actual) + paso))]
+}

@@ -5,19 +5,24 @@
   min-height: calc(100dvh - var(--altura-barra-superior) - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
 }
 
-.portada-aviso {
+.portada-mapa {
+  flex: 1;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--espacio-2);
-  padding: var(--espacio-3) var(--espacio-2) var(--espacio-3) var(--espacio-4);
-  background: var(--color-superficie-hundida);
-  color: var(--color-texto);
-  border-bottom: 1px solid var(--color-borde);
+  flex-direction: column;
 }
 
-.portada-aviso p {
-  margin: var(--espacio-1) 0 0;
-  color: var(--color-texto-secundario);
-  font-size: 0.875rem;
+/* En el móvil el mapa llena todo el hueco sobre las pestañas y lo demás flota encima. */
+@media not all and (min-width: 48rem) {
+  .portada {
+    flex: none;
+    height: calc(100dvh - var(--altura-barra-pestanas) - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    /* `clip` y no `hidden`: enfocar algo de la hoja no puede desplazar el mapa. */
+    overflow: clip;
+  }
+
+  .portada-mapa {
+    position: absolute;
+    inset: 0;
+  }
 }

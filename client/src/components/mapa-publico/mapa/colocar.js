@@ -1,7 +1,16 @@
 // Reparto de símbolos y nombres sobre el mapa. Puro: entran calles en píxeles y rectángulos
 // ocupados, sale dónde va cada botón. Así se prueba sin navegador.
 
-const SIMBOLO = { w: 44, h: 44 }
+// Lado de lo que se toca sobre el mapa. Es el mismo `--objetivo-minimo` con el que
+// styles/mapa-publico.css dibuja `.mapa-pin`: si cambia uno, cambia el otro.
+export const OBJETIVO = 44
+const MEDIO = OBJETIVO / 2
+// La calle sin trazado que no cabe queda en un punto pequeño (`.mapa-pin-punto`, 24 px).
+const PUNTO = 24
+// Hasta dónde se aparta ese punto, en píxeles, para no quedar debajo de otro botón.
+const DESVIOS = [0, 12, 24, 36, 48]
+const DIRECCIONES = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, -1], [-1, 1]]
+const SIMBOLO = { w: OBJETIVO, h: OBJETIVO }
 const COLA = 10
 const AIRE = 3
 // Fracciones del trazo donde puede ir el símbolo: primero el centro y luego hacia los extremos.
@@ -18,12 +27,12 @@ const bajo = (r, puntos, holgura) => puntos.filter(([x, y]) => x > r.x - holgura
 // Lados del nombre respecto al símbolo: 'r' y 'l' al lado, 'b' y 't' debajo y encima,
 // 'p' flotando encima con una punta que señala la calle.
 function rectangulo(lado, [x, y], medidas) {
-  if (!lado) return { ...SIMBOLO, x: x - 22, y: y - 22 }
+  if (!lado) return { ...SIMBOLO, x: x - MEDIO, y: y - MEDIO }
   const { w, h } = lado === 'b' || lado === 't' ? medidas.apilado : medidas.lado
-  if (lado === 'r') return { w, h, x: x - 22, y: y - h / 2 }
-  if (lado === 'l') return { w, h, x: x + 22 - w, y: y - h / 2 }
-  if (lado === 'b') return { w, h, x: x - w / 2, y: y - 22 }
-  if (lado === 't') return { w, h, x: x - w / 2, y: y + 22 - h }
+  if (lado === 'r') return { w, h, x: x - MEDIO, y: y - h / 2 }
+  if (lado === 'l') return { w, h, x: x + MEDIO - w, y: y - h / 2 }
+  if (lado === 'b') return { w, h, x: x - w / 2, y: y - MEDIO }
+  if (lado === 't') return { w, h, x: x - w / 2, y: y + MEDIO - h }
   return { w, h, x: x - w / 2, y: y - h - COLA }
 }
 
@@ -44,8 +53,8 @@ const ladosDe = (puntos) => {
 /**
  * calles: [{ id, estado, puntos: muestras uniformes del trazo (o un solo punto), medidas: { lado, apilado } }]
  *   de mejor a peor; `ocupado` son los controles y todo lo que ya está sobre el mapa.
- * Devuelve Map id → { lado (null = solo símbolo), ancla: [x, y], caja: { x, y, w, h } }.
- * La calle que no cabe no aparece.
+ * Devuelve Map id → { lado (null = solo símbolo), punto (símbolo encogido), ancla: [x, y], caja: { x, y, w, h } }.
+ * La calle pintada que no cabe no lleva símbolo; la que no tiene trazado, al menos un punto.
  */
 export function colocar({
   calles, area, ocupado = [], elegida = null, nombradas = [], nombrarElegida = true, acercado = false
@@ -68,6 +77,17 @@ export function colocar({
     return null
   }
 
+  // Sin trazo pintado, quedarse sin símbolo sería desaparecer del mapa.
+  const punto = ({ id, puntos: [ancla, ...mas] }) => {
+    if (mas.length || !dentro({ x: ancla[0], y: ancla[1], w: 0, h: 0 }, area)) return null
+    const en = (dx, dy) => {
+      const caja = { w: PUNTO, h: PUNTO, x: ancla[0] + dx - PUNTO / 2, y: ancla[1] + dy - PUNTO / 2 }
+      return { lado: null, punto: true, ancla, caja, rect: caja }
+    }
+    const huecos = DESVIOS.flatMap((d) => DIRECCIONES.map(([dx, dy]) => en(dx * d, dy * d)))
+    return huecos.find(({ rect }) => cabe(rect, id)) ?? en(0, 0)
+  }
+
   const conNombre = ({ id, puntos, medidas }, lados) => {
     const propia = pintadas.find((calle) => calle.id === id)?.puntos ?? []
     let mejor = null
@@ -88,11 +108,11 @@ export function colocar({
   const resto = calles.filter((calle) => !primeras.includes(calle))
   for (const calle of primeras) {
     const callada = calle.id === elegida && !nombrarElegida
-    const sitio = (callada ? null : conNombre(calle, ladosDe(calle.puntos))) ?? simbolo(calle)
+    const sitio = (callada ? null : conNombre(calle, ladosDe(calle.puntos))) ?? simbolo(calle) ?? punto(calle)
     if (sitio) puestas.set(calle.id, sitio)
   }
   for (const calle of resto) {
-    const sitio = simbolo(calle)
+    const sitio = simbolo(calle) ?? punto(calle)
     if (sitio) puestas.set(calle.id, sitio)
   }
   // Al acercar hay sitio: más calles ganan su nombre, siempre que no tape a ninguna otra.
@@ -102,5 +122,5 @@ export function colocar({
       if (sitio && !sitio.ajenas) puestas.set(calle.id, sitio)
     }
   }
-  return new Map([...puestas].map(([id, { lado, ancla, caja }]) => [id, { lado, ancla, caja }]))
+  return new Map([...puestas].map(([id, { lado, punto, ancla, caja }]) => [id, { lado, punto, ancla, caja }]))
 }

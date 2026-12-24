@@ -5,6 +5,9 @@ const trazos = {
   'sin-datos': 'M5.2 6a2.8 2.8 0 1 1 4.4 2.3C8.5 9 8 9.5 8 10.5M8 13v.1'
 }
 
+// La palabra acompaña siempre al símbolo y al color.
+export const PALABRAS = { libre: 'Más probable', pocas: 'Posible', dificil: 'Difícil', 'sin-datos': 'Sin datos' }
+
 export function SimboloEstado({ estado }) {
   return (
     <svg className="mapa-simbolo" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
