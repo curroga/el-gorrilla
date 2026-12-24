@@ -70,7 +70,7 @@ Limitan el daño si alguien logra colar código en la web. Solo las añade Netli
 |---|---|---|
 | `default-src`, `base-uri`, `form-action` | `'self'` | todo lo que no se indique aparte |
 | `script-src` | `'self'` y la huella `sha256` del script de tema | sin `'unsafe-inline'` ni `'unsafe-eval'` |
-| `style-src` | `'self' 'unsafe-inline'` | `react-spinners` crea etiquetas `<style>` al cargar |
+| `style-src` | `'self' 'unsafe-inline'` | Leaflet aplica estilos en línea al mapa y `react-spinners` inserta etiquetas `<style>` para sus animaciones |
 | `img-src` | `'self' data:` y `tile.openstreetmap.org` con y sin subdominio | los dos mapas usan formas distintas de la dirección |
 | `connect-src` | `'self' https:` | provisional: al conocer la URL de la API, dejar solo `'self'` y su origen |
 | `object-src`, `frame-ancestors` | `'none'` | no se usan |

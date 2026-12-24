@@ -60,6 +60,15 @@ En **Perfil › Tu cuenta** puedes cambiar la contraseña o borrar la cuenta.
 
 [Componentes y rutas](docs/architecture/components.md) · [Mapa público](docs/features/mapa/flujo.md) · [Sesión y retorno](docs/features/sesion/flows.md) · [Perfil](docs/features/perfil/README.md) · [Mis coches](docs/features/coches/README.md) · [Temas](docs/architecture/estilos-y-temas.md)
 
+## Instalar en el móvil
+
+- **iPhone (Safari):** toca **Compartir › Añadir a pantalla de inicio**.
+- **Android (Chrome):** abre el menú y toca **Instalar aplicación** o
+  **Añadir a pantalla de inicio**, según la versión.
+
+El icono abre el mapa en una ventana independiente del navegador. La aplicación
+necesita conexión; no incluye un modo sin conexión.
+
 ## Deployment
 
 Deployed on Netlify (`netlify.toml`): runs `npm run build`, publishes `build/`,

@@ -89,6 +89,7 @@ Las respuestas de éxito y el resto del contrato están en [Readme.md, "Endpoint
 | Sale con código 1 y `No se puede crear el índice único: hay usuarios duplicados (mismo username o email)...` | Base de datos con usuarios repetidos | [Runbook](runbooks/usuarios-duplicados.md) | `db/index.js` (error `11000`), `server.js` |
 | Sale con código 1 tras `Error connecting to mongo:` | No se puede conectar a `MONGODB_URI` o crear los índices | Comprobar MongoDB ([local-setup.md](local-setup.md)) | `db/index.js`, `server.js` |
 | `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.` | `TOKEN_SECRET` falta o está vacía | [config.md](config.md) | `server.js` |
+| `No se puede iniciar el servidor: TOKEN_SECRET debe tener al menos 32 bytes en UTF-8.` | `TOKEN_SECRET` no está vacía pero es demasiado corta | [config.md](config.md) | `server.js` |
 
 ## Open questions
 

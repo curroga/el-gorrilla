@@ -4,6 +4,12 @@ if (!process.env.TOKEN_SECRET) {
   return;
 }
 
+if (Buffer.byteLength(process.env.TOKEN_SECRET, "utf8") < 32) {
+  console.error("No se puede iniciar el servidor: TOKEN_SECRET debe tener al menos 32 bytes en UTF-8.");
+  process.exitCode = 1;
+  return;
+}
+
 const { saltosDeProxy, PROXY_INVALIDO } = require("./config/proxy");
 if (saltosDeProxy() === null) {
   console.error(PROXY_INVALIDO);

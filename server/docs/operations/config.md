@@ -26,7 +26,7 @@ La API se configura solo con variables de entorno; no hay *feature flags*. Los s
 | `npm run clean:phantom-cars` | `node --env-file-if-exists=env/.env scripts/clean-phantom-cars.js` | Opcional: usa los valores por defecto |
 | `npm test`, `npm run test:run` | Ninguno: `tests/setup.mjs` fija `MONGODB_URI` (MongoDB en memoria) y `TOKEN_SECRET` | — |
 
-Si falta `env/.env`, Node avisa `env/.env not found. Continuing without it.` y sigue con las variables del entorno: así se configura en un hosting. Si el archivo existe, sus valores no sustituyen a las variables que ya estén definidas en el entorno. Si `TOKEN_SECRET` no está definida o está vacía, el servidor sale con código 1 antes de cargar la aplicación o conectarse a MongoDB: `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.`
+Si falta `env/.env`, Node avisa `env/.env not found. Continuing without it.` y sigue con las variables del entorno: así se configura en un hosting. Si el archivo existe, sus valores no sustituyen a las variables que ya estén definidas en el entorno. El servidor sale con código 1 antes de cargar la aplicación o conectarse a MongoDB si `TOKEN_SECRET` falta, está vacía o tiene menos de 32 bytes en UTF-8. El [catálogo de errores](errors.md#errores-de-arranque) recoge los mensajes.
 
 ## Ejemplo sin secretos
 
@@ -39,13 +39,13 @@ PORT=5005
 ORIGIN=http://localhost:3000
 ```
 
-Configura `TOKEN_SECRET` de forma privada antes de arrancar: dejarla vacía no sirve. Si `MONGODB_URI` queda vacía, se usa la conexión local por defecto.
+Configura en privado una `TOKEN_SECRET` aleatoria de al menos 32 bytes en UTF-8 antes de arrancar. Si `MONGODB_URI` queda vacía, se usa la conexión local por defecto.
 
 ## Variables
 
 | Variable | Por defecto | Efecto | Necesaria en | ¿Secreta? | Se lee en |
 |---|---|---|---|---|---|
-| `TOKEN_SECRET` | — (ninguno) | Secreto HS256 con que se firman y verifican los JWT. La API no arranca si falta o está vacía. Cambiarla invalida todos los tokens emitidos. | Todos los entornos | Sí | `server.js`, `middlewares/auth.middlewares.js:isAuthenticated`, `routes/auth.routes.js` (`POST /login`) |
+| `TOKEN_SECRET` | — (ninguno) | Secreto HS256 con que se firman y verifican los JWT. Para arrancar debe tener al menos 32 bytes en UTF-8. Cambiarla invalida todos los tokens emitidos. | Todos los entornos | Sí | `server.js`, `middlewares/auth.middlewares.js:isAuthenticated`, `routes/auth.routes.js` (`POST /login`) |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/el-gorrilla-server?directConnection=true` (la réplica local de `docker-compose.yml`) | Base de datos. Tiene que ser una réplica (*replica set*) porque la API usa transacciones ([ADR 0001](../adr/0001-replica-set-y-transacciones.md)). | Fuera de local | Sí, si incluye usuario y contraseña | `db/uri.js` (lo usan `db/index.js` y `scripts/clean-phantom-cars.js`) |
 | `PORT` | `5005` | Puerto HTTP de la API. | Opcional | No | `server.js` |
 | `ORIGIN` | `http://localhost:3000` | Orígenes aceptados por CORS (las URL del cliente), separados por comas; se ignoran los espacios y la barra final. Ejemplo: `https://el-gorrilla.netlify.app,https://deploy-preview-7--el-gorrilla.netlify.app`. Al definirla, deja de aceptarse `http://localhost:3000` salvo que esté en la lista. Coincide con el puerto de Vite del cliente (`server.port: 3000` en [`vite.config.js`](../../../client/vite.config.js)). | Fuera de local | No | `config/index.js` (`ORIGENES`) |

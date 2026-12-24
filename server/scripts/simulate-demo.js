@@ -2,7 +2,7 @@
 // Macarena o Utrera y resume la disponibilidad que mostrará la API.
 const crypto = require("node:crypto");
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
 const MONGO_URI = require("../db/uri");
 const { generarEscenario, resumirEscenario } = require("./lib/escenario-demo");
 

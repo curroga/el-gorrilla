@@ -61,6 +61,7 @@ Para usar el cliente ([`client/`](../../../client/)), arráncalo con `npm run de
 |---|---|
 | El cliente no llega a la API | Si cambias `PORT`, ajusta `VITE_SERVER_URL` en el cliente al mismo puerto y conserva el sufijo `/api` ([config.md](config.md)). |
 | `No se puede iniciar el servidor: define la variable de entorno TOKEN_SECRET.` | Define `TOKEN_SECRET`: falta o está vacía ([config.md](config.md)). |
+| `No se puede iniciar el servidor: TOKEN_SECRET debe tener al menos 32 bytes en UTF-8.` | Configura una clave aleatoria de al menos 32 bytes en UTF-8 ([config.md](config.md)). |
 | Node indica que no encuentra `env/.env` con `npm start` o `npm run dev` | Ambos scripts requieren el archivo (`--env-file`). Si falta, Node se detiene antes de ejecutar el servidor. Consulta el [ejemplo de configuración](config.md#ejemplo-sin-secretos). |
 | Error de CORS en el navegador | El cliente no se sirve desde `ORIGIN` (por defecto `http://localhost:3000`, `config/index.js`). |
 | La API sale con código 1 y `No se puede crear el índice único: hay usuarios duplicados` | Base de datos antigua con usuarios repetidos: [runbook](runbooks/usuarios-duplicados.md). |

@@ -40,7 +40,7 @@ flowchart TB
         isAdmin["isAdmin"]
         errh["error-handling/index.js"]
         user["User model (Mongoose)"]
-        bcrypt["bcryptjs"]
+        bcrypt["bcrypt"]
         jwt["jsonwebtoken"]
         other["calle.routes.js / cars.routes.js"]
     end
@@ -81,7 +81,7 @@ flowchart TB
 
 ## Depende de / lo usan
 
-- Usa: MongoDB (colección `users`), `bcryptjs`, `jsonwebtoken`, `express-jwt`, la variable de entorno `TOKEN_SECRET` (ver [configuración](../../operations/config.md)).
+- Usa: MongoDB (colección `users`), `bcrypt`, `jsonwebtoken`, `express-jwt`, la variable de entorno `TOKEN_SECRET` (ver [configuración](../../operations/config.md)).
 - Lo usan: [calles](../calles/README.md), [coches](../coches/README.md) y [aparcamiento](../aparcamiento/README.md) a través de `isAuthenticated` / `isAdmin` y `req.payload._id`.
 - Visión de seguridad del sistema: [security/auth.md](../../security/auth.md).
 

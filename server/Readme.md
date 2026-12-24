@@ -28,7 +28,7 @@
     Si ya tenías el volumen `mongo-data` del setup anterior (con usuario `root`), los datos se conservan; la réplica arranca sin autenticación.
 
 3.  **Ejecutar en Modo Desarrollo:**
-    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` no vacío.
+    Antes de arrancar, consulta el [ejemplo de configuración sin secretos](docs/operations/config.md#ejemplo-sin-secretos). `npm run dev` y `npm start` cargan `env/.env` si existe (si no, usan las variables del entorno) y necesitan un `TOKEN_SECRET` aleatorio de al menos 32 bytes en UTF-8.
     ```bash
     npm run dev
     ```
@@ -259,7 +259,8 @@ Con la API arrancada sobre la **misma** base `-demo` (misma `MONGODB_URI`) y el 
 # terminal 1
 export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
 npm run simulate:demo -- --semilla 42
-TOKEN_SECRET=solo-demo-local node server.js
+# Clave temporal de 32 bytes aleatorios; cada reinicio invalida las sesiones.
+TOKEN_SECRET="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')" node server.js
 
 # terminal 2 (misma base)
 export MONGODB_URI='mongodb://127.0.0.1:27017/macarena-sim-demo?directConnection=true'
@@ -297,6 +298,6 @@ Cambia el `username` de todas las cuentas repetidas menos una (por ejemplo `db.u
 Tests de integración de la API con **Vitest** y **Supertest**. Cada archivo de tests levanta un MongoDB temporal en memoria (`mongodb-memory-server`) como réplica de un nodo, para que funcionen las transacciones, así que no hace falta Docker ni se tocan los datos reales. La primera ejecución descarga el binario de MongoDB.
 
 -   `npm test`: Vitest en modo watch.
--   `npm run test:run`: ejecuta la suite una vez.
+-   `npm run test:run`: ejecuta la suite una vez. Vitest procesa los archivos de uno en uno para que las réplicas de MongoDB y los cálculos de bcrypt no compitan por CPU. Las peticiones simultáneas dentro de cada prueba siguen siendo concurrentes.
 
 Los tests están en `tests/` y fijan el comportamiento actual de la API. Los casos marcados como `Current behavior (pinned)` documentan comportamientos que probablemente sean bugs y se corregirán aparte.
