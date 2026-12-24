@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Browser, DomUtil } from 'leaflet'
+import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import MapaCalles from './MapaCalles'
 
@@ -65,6 +67,35 @@ it('se puede tocar la calle entera, no el resto del mapa ni los controles', () =
   expect(alElegir).not.toHaveBeenCalled()
   fireEvent.click(mapa(), { clientX: x + 80, clientY: y + 15 })
   expect(alElegir).toHaveBeenCalledExactlyOnceWith('recta')
+})
+
+it('tocar un nombre que se borra al elegirlo no elige además la calle pintada de debajo', () => {
+  const calles = [horizontal, calle('vecina', 'Calle Vecina', [37.4001, -5.99])]
+  const alElegir = vi.fn()
+  // Como en el móvil: la elegida pierde su nombre, y el navegador repinta antes de que Leaflet oiga el mismo clic.
+  function Portada() {
+    const [elegida, setElegida] = useState(null)
+    return <MapaCalles calles={calles} elegida={elegida} nombradas={['vecina']} nombrarElegida={false}
+      alElegir={(id) => {
+        alElegir(id)
+        flushSync(() => setElegida(id))
+      }} />
+  }
+  render(<Portada />)
+  const [x, y] = centro('Calle Recta')
+  const nombre = boton('Calle Vecina').querySelector('span')
+  fireEvent.click(nombre, { clientX: x + 80, clientY: y, detail: 1 })
+  expect(nombre).not.toBeInTheDocument()
+  expect(alElegir).toHaveBeenCalledExactlyOnceWith('vecina')
+})
+
+it('el cursor de mano sale sobre la calle pintada, no sobre los controles', () => {
+  render(<MapaCalles calles={[horizontal]} alElegir={vi.fn()} />)
+  const [x, y] = centro('Calle Recta')
+  fireEvent.mouseMove(mapa(), { clientX: x + 80, clientY: y + 15 })
+  expect(mapa()).toHaveClass('mapa-sobre-calle')
+  fireEvent.mouseMove(screen.getByRole('button', { name: 'Acercar' }), { clientX: x + 80, clientY: y })
+  expect(mapa()).not.toHaveClass('mapa-sobre-calle')
 })
 
 it('solo llevan nombre las nombradas; el nombre del servidor entra como texto', () => {
