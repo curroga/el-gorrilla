@@ -140,8 +140,9 @@ export default function CapaCalles({ calles, elegida, nombradas, nombrarElegida,
   // Sin dependencias de `situar`: solo hay que recolocar cuando cambia el reparto.
   useLayoutEffect(() => situar((punto) => mapa.latLngToLayerPoint(punto)), [mapa, colocadas])
 
+  // El recorrido del evento y no `closest`: React atiende antes el clic y al repintar puede soltar lo que se tocó.
   const calleEn = ({ layerPoint: { x, y }, originalEvent }) =>
-    originalEvent.target.closest?.(NO_ES_MAPA) ? null : calleCercana([x, y], trazos)
+    originalEvent.composedPath().some((nodo) => nodo.matches?.(NO_ES_MAPA)) ? null : calleCercana([x, y], trazos)
 
   const oyentes = useRef(null)
   useLayoutEffect(() => {
