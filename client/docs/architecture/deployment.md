@@ -36,6 +36,7 @@ flowchart LR
 | Redirecciones SPA | `/*` → `/index.html` con estado `200` | `netlify.toml:[[redirects]]` |
 | Cabeceras de seguridad | en todas las rutas (`/*`), ver [abajo](#cabeceras-de-seguridad) | `netlify.toml:[[headers]]` |
 | `VITE_SERVER_URL` en producción | `https://<api>/api` cuando la API esté desplegada (URL TBD, owner: curroga) | variables de build de Netlify, no está en el repositorio |
+| `VITE_ZONA` en producción | opcional: el sitio que cubre la app (`Utrera`). Sin ella los textos no nombran ninguno | variables de build de Netlify |
 
 La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
 
@@ -44,7 +45,8 @@ La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/
 - Tiene que incluir `/api` al final: `https://<api>/api`.
 - Se define en las variables de build de Netlify, no en el navegador ni en el servidor.
 - Cambiarla exige un build nuevo (volver a desplegar el sitio); el bundle ya publicado conserva el valor anterior.
-- Hasta entonces, el bundle de producción llama a `http://localhost:5005/api`, que en el navegador de un visitante no existe.
+- Lo mismo vale para `VITE_ZONA` ([configuración](../operations/config.md)): cambiarla exige otro build.
+- Hasta que se defina `VITE_SERVER_URL`, el bundle de producción llama a `http://localhost:5005/api`, que en el navegador de un visitante no existe.
 
 El orden de despliegue (API, verificación con `GET /api/salud` y después la variable en Netlify) está en [despliegue y vuelta atrás del servidor](../../../server/docs/operations/deploy-and-rollback.md).
 
@@ -70,8 +72,8 @@ Limitan el daño si alguien logra colar código en la web. Solo las añade Netli
 |---|---|---|
 | `default-src`, `base-uri`, `form-action` | `'self'` | todo lo que no se indique aparte |
 | `script-src` | `'self'` y la huella `sha256` del script de tema | sin `'unsafe-inline'` ni `'unsafe-eval'` |
-| `style-src` | `'self' 'unsafe-inline'` | Leaflet aplica estilos en línea al mapa y `react-spinners` inserta etiquetas `<style>` para sus animaciones |
-| `img-src` | `'self' data:` y `tile.openstreetmap.org` con y sin subdominio | los dos mapas usan formas distintas de la dirección |
+| `style-src` | `'self' 'unsafe-inline'` | Se puso por los estilos en línea de Leaflet y por `react-spinners`, que ya no se usa: queda pendiente comprobar si aún hace falta |
+| `img-src` | `'self' data:` y `tile.openstreetmap.org` con y sin subdominio | la portada usa la dirección sin subdominio y los mapas de gestión, la que lo lleva |
 | `connect-src` | `'self' https:` | provisional: al conocer la URL de la API, dejar solo `'self'` y su origen |
 | `object-src`, `frame-ancestors` | `'none'` | no se usan |
 

@@ -1,8 +1,8 @@
 # El Gorrilla
 
 **Tu gorrilla digital:** mira dónde hay sitio en tu barrio antes de dar vueltas, y ayuda
-a tus vecinos avisando cuando dejas tu plaza. La portada es el mapa público de calles
-de la Macarena: no hace falta una cuenta para consultar las calles; sí para registrar
+a tus vecinos avisando cuando dejas tu plaza. La portada es el mapa público, con
+cada calle pintada según lo fácil que es encontrar sitio: no hace falta una cuenta para consultar las calles; sí para registrar
 coches y aparcar. Más detalle en la [propuesta de producto](client/docs/producto/propuesta.md).
 
 ## Estructura del repositorio
@@ -38,7 +38,8 @@ Pruebas de cada app, desde su carpeta: `npm run test:run`.
 
 - [client/docs](client/docs/README.md): documentación del cliente.
 - [server/docs](server/docs/README.md): documentación del servidor (arquitectura, ADR, seguridad, operaciones).
-- [client/design](client/design/): diseños e identidad visual.
+- [design/system.md](design/system.md): sistema de diseño actual; las propuestas del mapa están en `design/mapa-principal/` y la elegida es la 04.
+- [client/design](client/design/): el diseño anterior, solo como referencia.
 
 ## Integración continua
 

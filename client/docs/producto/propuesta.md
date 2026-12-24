@@ -1,8 +1,8 @@
 # El Gorrilla — Propuesta de producto
 
-> **Estado:** propuesta acordada en debate, pendiente de implementar.
+> **Estado:** propuesta acordada en debate. La fase 1 está en marcha: ver [qué está hecho](#qué-está-hecho).
 > **Fecha:** diciembre de 2026.
-> **Diseños:** `design/` en la raíz de este repo (`design/movil-primero/` es la dirección elegida).
+> **Diseños:** el actual es [`design/system.md`](../../../design/system.md) y `design/mapa-principal/04-calles-con-azulejo.html`, en la raíz del repositorio. Los `design/movil-primero/` que cita esta propuesta están en [`client/design/`](../../design/), el diseño anterior.
 > **Para qué sirve:** fijar la visión, el modelo de datos de aparcamiento, los roles y las fases antes de rediseñar el frontend y cambiar el servidor. Es la referencia para las tareas de implementación.
 
 ## En una frase
@@ -22,6 +22,21 @@
 | D7 | Empezar por **pocas calles con muchos vecinos activos** | La densidad por calle importa más que el total de usuarios |
 | D8 | Nunca se **reservan ni se venden** plazas | Son vía pública |
 | D9 | Tema **claro y oscuro** a elección del usuario; por defecto, **Automático** (sigue al sistema) | Cada tono funciona mejor en un momento: claro a pleno sol, oscuro de noche |
+
+## Qué está hecho
+
+Las decisiones no cambian; esto solo dice por dónde va el mapa rediseñado (detalle en [mapa público](../features/mapa/flujo.md)).
+
+| De la propuesta | Estado |
+|---|---|
+| D1, D2 · Mapa público de portada, móvil primero, cuenta solo al hacer algo | Hecho, también para escritorio, con un panel lateral |
+| D3, D4 · Avisos con hora y frases por niveles | Hecho (niveles 1, 1b, 2 y 3). Sin conexión, los avisos también caducan a los 15 min |
+| D9 · Tema claro, oscuro y automático | Hecho. El mapa usa las mismas teselas de OpenStreetMap en los dos temas y las filtra |
+| §2 · Hoja deslizable, ficha, volver a la misma calle tras crear la cuenta | Hecho. La hoja tiene tres paradas y la ficha, el rótulo de la calle |
+| §2 · «El Gorrilla funciona de momento en estas calles de [barrio]» | En parte: el sitio se nombra solo si se define `VITE_ZONA`; no hay un aviso con esa frase |
+| §3 · Preguntas a los usuarios | Hecho |
+| Añadido en el rediseño | Calles pintadas en todo su trazado, distancia si se da la ubicación y aviso de datos sin conexión |
+| D6, §5, §8 · Gorrilla y recuento, traspaso, cámara | Pendiente (fases 2, 3 y 5) |
 
 ## 1. Situación actual y problema
 

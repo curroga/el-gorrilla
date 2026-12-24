@@ -169,7 +169,7 @@ Lo usan `.boton` (fondo y color, `client/src/styles/formulario.css`) y `.segment
 
 ### Barra de pestañas (`client/src/styles/shell.css`)
 
-`.pestana`: alto 64px, icono sobre texto, 0.8rem 600, `--color-texto-secundario`. Activa (`aria-current="page"`): `--color-pestana-activa`, peso 800 y marca superior de 36×3px. Pestañas: Mapa, Mis coches, Perfil.
+`.pestana`: alto 64px, icono sobre texto, 0.8rem 600, `--color-texto-secundario`. Activa (`aria-current="page"`): `--color-pestana-activa`, peso 800 y marca superior de 36×3px. Pestañas: Mapa, Mis coches, Perfil. Desde 48rem pasan a la barra superior. Al entrar o crear cuenta se marca la que se había pulsado.
 
 ### Barra superior (`client/src/styles/shell.css`)
 
@@ -177,7 +177,7 @@ Lo usan `.boton` (fondo y color, `client/src/styles/formulario.css`) y `.segment
 
 ### Hoja del mapa (`client/src/styles/mapa-publico.css`)
 
-`.mapa-hoja`: `--color-superficie`, borde `--color-borde`, radio `--radio-lg` arriba, `--sombra-md`, ancho máximo 42rem. `.mapa-asa`: alto mínimo 44px, tirador de 40×5px en `--color-borde-fuerte`.
+`.hoja-mapa` (móvil, menos de 48rem): `--color-superficie`, borde `--color-borde`, radio `--radio-lg` arriba. Se arrastra entre tres paradas desde `.hoja-mapa-asa`, tirador de 40×5px en `--color-borde-fuerte` con 44px de alto. Desde 48rem la sustituye un panel lateral de 380px (320px por debajo de 64rem). El rótulo de azulejo de la ficha es crema también en el tema oscuro.
 
 ### Campos (`client/src/styles/formulario.css`)
 
