@@ -42,7 +42,7 @@ describe("server.js start-up failures", () => {
     const port = await freePort();
     return new Promise((resolve) => {
       const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], {
-        env: { ...process.env, MONGODB_URI: uri, PORT: String(port), TOKEN_SECRET: "t" },
+        env: { ...process.env, MONGODB_URI: uri, PORT: String(port) },
       });
       let output = "";
       child.stdout.on("data", (d) => (output += d));

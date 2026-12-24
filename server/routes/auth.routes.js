@@ -4,7 +4,7 @@ const User = require("../models/User.model.js");
 const Cars = require("../models/Cars.models.js");
 const Calles = require("../models/Calles.model.js");
 const Eventos = require("../models/Eventos.model.js");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const {isAuthenticated, sesionRevocada, usarCuenta} = require("../middlewares/auth.middlewares.js");
 const { limitLogin, rejectInvalidCredentials } = require("../middlewares/loginThrottle.js");
@@ -34,7 +34,29 @@ function errorDePasswordNueva(password) {
   return null
 }
 
-const hashDePassword = async (password) => bcrypt.hash(password, await bcrypt.genSalt(12))
+const COSTE_BCRYPT = 12;
+const hashDePassword = async (password) => bcrypt.hash(password, await bcrypt.genSalt(COSTE_BCRYPT))
+
+// El registro y el cambio de contraseña usan coste 12; el simulador, 10; las pruebas, 4.
+// En un fallo se recorren los tres en el mismo orden, usando un hash ficticio
+// para cada coste que no corresponda al de la cuenta.
+// bcrypt.compare necesita el formato completo (sal y 31 caracteres de resultado).
+// Nunca se acepta el resultado ficticio, así que no hace falta calcularlo al arrancar.
+const hashesFicticios = [4, COSTE_BCRYPT, 10].map((coste) => [coste, bcrypt.genSaltSync(coste) + ".".repeat(31)]);
+
+async function passwordDeLoginValida(password, hash) {
+  const costeReal = hash ? bcrypt.getRounds(hash) : null;
+  // Las cuentas con otros costes conservan su verificación anterior.
+  if (hash && !hashesFicticios.some(([coste]) => coste === costeReal)
+      && await bcrypt.compare(password, hash)) return true;
+
+  for (const [coste, ficticio] of hashesFicticios) {
+    const esReal = coste === costeReal;
+    const coincide = await bcrypt.compare(password, esReal ? hash : ficticio);
+    if (esReal && coincide) return true;
+  }
+  return false;
+}
 
 // bcrypt no distingue lo que pasa de 72 bytes: para él son la misma contraseña
 const bytesDeBcrypt = (password) => Buffer.from(password).subarray(0, MAX_PASSWORD_BYTES)
@@ -192,7 +214,7 @@ router.post("/login", limitLogin(async (req, res) => {
   // el esquema tiene trim: Mongoose también recorta el username al buscar,
   // así que " pepe" encuentra a "pepe" (#12, probado en auth.test.mjs)
   const foundUser = await User.findOne({ username: username }, "+sessionVersion")
-  if (foundUser === null || !(await bcrypt.compare(password, foundUser.password))) {
+  if (!(await passwordDeLoginValida(password, foundUser?.password))) {
     return rejectInvalidCredentials(req, res); // Mismo mensaje para no dar pistas
   }
 

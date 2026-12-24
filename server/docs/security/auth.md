@@ -64,7 +64,7 @@ Código del flujo: `routes/auth.routes.js` (`POST /signup`, `POST /login`, `GET 
 | Cambiar la contraseña exige la actual (`403` si no es correcta, nunca `401`: el cliente cierra la sesión con un `401`) y que la nueva sea distinta. | `routes/auth.routes.js` (`PATCH /password`) |
 | Borrar la cuenta exige la contraseña y que quede otro administrador (`409`). | `routes/auth.routes.js` (`DELETE /me`) |
 | 10 contraseñas incorrectas por usuario en 15 minutos, sumando cambio de contraseña y borrado de la cuenta; después `429`. | `routes/auth.routes.js` (`conPasswordActual`), `middlewares/limitador.js` |
-| El login responde lo mismo si el usuario no existe o la contraseña es incorrecta. | `routes/auth.routes.js` (`POST /login`) |
+| Si el usuario no existe o la contraseña es incorrecta, el login devuelve el mismo `401`. Para los costes que genera el proyecto (12 en registro y cambio; 10 en el simulador; 4 en las pruebas), hace las mismas comparaciones bcrypt por coste, sustituyendo el hash real por hashes ficticios donde corresponda. | `routes/auth.routes.js` (`POST /login`) |
 
 ## Token
 

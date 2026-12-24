@@ -352,7 +352,7 @@ describe("npm run simulate:demo", { timeout: 60000 }, () => {
     try {
       const usuarios = await client.db().collection("users").find().toArray();
       expect(usuarios).toHaveLength(40);
-      const bcrypt = require("bcryptjs");
+      const bcrypt = require("bcrypt");
       for (const { password } of usuarios) {
         expect(password).toMatch(/^\$2[aby]\$10\$/);
         expect(bcrypt.compareSync("Demo1234", password)).toBe(false);

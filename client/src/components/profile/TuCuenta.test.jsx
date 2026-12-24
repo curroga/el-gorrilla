@@ -23,9 +23,12 @@ const CLAVE_PREGUNTA = `mapa-pregunta-huecos:${mockUser._id}`
 const rechazo = (status, errorMessage) =>
   Object.assign(new Error('fallo'), { response: { status, data: { errorMessage } } })
 const pendiente = () => {
-  let resolver
-  const promesa = new Promise((r) => { resolver = r })
-  return { promesa, resolver }
+  let resolver, rechazar
+  const promesa = new Promise((resolve, reject) => {
+    resolver = resolve
+    rechazar = reject
+  })
+  return { promesa, resolver, rechazar }
 }
 
 beforeEach(() => {
@@ -158,6 +161,20 @@ describe('Cambiar contraseña', () => {
     await usuario.click(enviar)
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeVisible()
     expect(localStorage.getItem('authToken')).toBeNull()
+  })
+
+  it('un 401 tardío conserva la sesión si el token cambió tras el envío', async () => {
+    const { promesa, rechazar } = pendiente()
+    cambiarContrasenaService.mockReturnValue(promesa)
+    const { usuario, enviar } = await rellenarContrasena()
+    await usuario.click(enviar)
+    expect(cambiarContrasenaService).toHaveBeenCalledExactlyOnceWith({ passwordActual: ACTUAL, passwordNueva: NUEVA })
+    localStorage.setItem('authToken', 'token-de-otra-cuenta')
+    await act(async () => rechazar(rechazo(401, 'Token no válido')))
+    expect(localStorage.getItem('authToken')).toBe('token-de-otra-cuenta')
+    expect(screen.getByRole('heading', { name: 'Perfil' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(verifyService).toHaveBeenCalledTimes(1)
   })
 
   it('mientras se envía no se puede repetir, cancelar ni cerrar con Escape', async () => {

@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 
 const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
 process.env.MONGODB_URI = mongo.getUri("el-gorrilla-test");
-process.env.TOKEN_SECRET = "test-secret";
+process.env.TOKEN_SECRET = "x".repeat(32);
 
 const mongoose = require("mongoose");
 

@@ -69,8 +69,6 @@
 
 .boton-primario:disabled {
   background: var(--color-accion);
-  opacity: 0.7;
-  cursor: progress;
 }
 
 /* Acciones que no se pueden deshacer */
@@ -84,7 +82,9 @@
   color: var(--color-fondo);
 }
 
-.boton-peligro:disabled {
+.boton-primario:disabled,
+.boton-peligro:disabled,
+.perfil-tu-cuenta .boton:disabled {
   opacity: 0.7;
   cursor: progress;
 }
