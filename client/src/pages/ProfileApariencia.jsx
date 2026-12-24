@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { IconoCheck, IconoDispositivo, IconoVolver } from '../components/iconos'
 import VistaTema from '../components/profile/VistaTema'
 import { useTheme } from '../context/theme.context'

@@ -38,7 +38,7 @@ flowchart LR
 | `VITE_SERVER_URL` en producción | `https://<api>/api` cuando la API esté desplegada (URL TBD, owner: curroga) | variables de build de Netlify, no está en el repositorio |
 | `VITE_ZONA` en producción | opcional: el sitio que cubre la app (`Utrera`). Sin ella los textos no nombran ninguno | variables de build de Netlify |
 
-La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router-dom` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
+La regla de redirección hace que cualquier ruta (`/calles/:calleId/details`, `/profile`…) sirva `index.html` y que `react-router` resuelva la ruta en el navegador (`src/App.js:App`). La regla vive solo en `netlify.toml`; `public/_redirects` se eliminó para no mantenerla en dos sitios (#10).
 
 `VITE_SERVER_URL` se sustituye en tiempo de build (`import.meta.env`, `src/services/config.service.js`):
 

@@ -4,14 +4,15 @@ import './styles/tokens.css';
 import './index.css';
 import App from './App';
 
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router';
 import { AuthWrapper } from './context/auth.context';
 import { ThemeWrapper } from './context/theme.context';
+import { OPCIONES_ROUTER } from './utils/router';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <ThemeWrapper>
-    <BrowserRouter>
+    <BrowserRouter {...OPCIONES_ROUTER}>
       <AuthWrapper>
         <App />
       </AuthWrapper>

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { AuthContext, cerrarSesion } from '../../context/auth.context'
 import { borrarCuentaService, cambiarContrasenaService } from '../../services/auth.service'
 import { olvidarPreguntaHuecos } from '../../utils/avisosMapa'

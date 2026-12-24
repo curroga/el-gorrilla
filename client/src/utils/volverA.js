@@ -1,4 +1,4 @@
-import { matchRoutes } from 'react-router-dom'
+import { matchRoutes } from 'react-router'
 
 // Ruta de vuelta tras entrar o crear cuenta (S2). Viaja en el `state` de la navegación:
 // `{ volverA, accionPendiente }`. Solo se aceptan rutas internas de la app.

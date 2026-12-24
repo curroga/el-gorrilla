@@ -9,7 +9,7 @@ coches y aparcar. Más detalle en la [propuesta de producto](client/docs/product
 
 | Carpeta              | Qué contiene                                                                 |
 | -------------------- | ---------------------------------------------------------------------------- |
-| [`client/`](client/) | Frontend: React 18 + Vite, React Router 6, Leaflet y Axios. Pruebas con Vitest. |
+| [`client/`](client/) | Frontend: React 18 + Vite, React Router 7, Leaflet y Axios. Pruebas con Vitest. |
 | [`server/`](server/) | API: Node.js, Express y MongoDB con Mongoose; autenticación con JWT. Pruebas con Vitest. |
 
 Cada app es un proyecto npm independiente, con su propio `package.json` y `package-lock.json`.

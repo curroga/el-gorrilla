@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { render, authAnonimo } from '../test/utils'
 import Login from './Login'

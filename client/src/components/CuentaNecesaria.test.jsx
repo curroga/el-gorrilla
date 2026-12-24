@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { useState } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router'
 import { screen, fireEvent } from '@testing-library/react'
 import { render, authAnonimo } from '../test/utils'
 import CuentaNecesaria from './CuentaNecesaria'

@@ -2,13 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useState } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { MemoryRouter, useLocation } from 'react-router-dom'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { AuthContext, AuthWrapper } from './context/auth.context'
 import { ThemeWrapper } from './context/theme.context'
 import { mockUser } from './test/mocks/handlers'
 import { mockSistemaOscuro } from './test/matchMedia'
 import App from './App'
+import { OPCIONES_ROUTER } from './utils/router'
 
 vi.mock('./services/auth.service', () => ({
   loginService: vi.fn(),
@@ -63,7 +64,7 @@ const montar = (ruta, { conSesion = false, sesionReal = false } = {}) => {
   const Sesion = sesionReal ? AuthWrapper : AuthFalso
   return render(
     <ThemeWrapper>
-      <MemoryRouter initialEntries={[ruta]}>
+      <MemoryRouter {...OPCIONES_ROUTER} initialEntries={[ruta]}>
         <Sesion inicial={conSesion}>
           <App />
           <Ruta />
@@ -119,6 +120,16 @@ describe('Rutas (S2)', () => {
     expect(rutaActual()).toBe('/login')
     expect(nav.getAllByRole('link').filter((a) => a.hasAttribute('aria-current'))
       .map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([[href, 'true']])
+  })
+
+  it.each(['/cars', '/profile'])('Salir desde %s lleva al mapa y no a Entrar', async (ruta) => {
+    montar(ruta, { conSesion: true })
+    await act(async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Menú' })).getByRole('button', { name: 'Salir' }))
+    expect(rutaActual()).toBe('/')
+    expect(screen.getByTestId('estado-ruta').textContent).toBe('null')
+    expect(screen.getByRole('heading', { level: 1, name: 'Calles' })).toBeInTheDocument()
   })
 
   it('tras entrar vuelve a la ruta privada que pedía', async () => {

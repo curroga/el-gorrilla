@@ -1,7 +1,8 @@
 import axios from 'axios'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
+import { OPCIONES_ROUTER } from '../utils/router'
 import Mapa from './Mapa'
 import CarListNombre from '../components/cars/CarListNombre'
 import { AuthContext, AuthWrapper } from '../context/auth.context'
@@ -43,7 +44,7 @@ afterEach(() => {
 })
 
 function montar(isLoggedIn = false, user = isLoggedIn ? { _id: 'ana' } : null, entrada = '/') {
-  return render(<ThemeWrapper><MemoryRouter initialEntries={[entrada]}>
+  return render(<ThemeWrapper><MemoryRouter {...OPCIONES_ROUTER} initialEntries={[entrada]}>
     <AuthContext.Provider value={{ isLoggedIn, user }}><Mapa /></AuthContext.Provider>
   </MemoryRouter></ThemeWrapper>)
 }
@@ -159,7 +160,7 @@ it('S2/S10: si no hay acceso a localStorage, la portada arranca como invitado si
   vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
     throw new DOMException('Almacenamiento denegado', 'SecurityError')
   })
-  render(<ThemeWrapper><MemoryRouter>
+  render(<ThemeWrapper><MemoryRouter {...OPCIONES_ROUTER}>
     <AuthWrapper><Mapa /></AuthWrapper>
   </MemoryRouter></ThemeWrapper>)
 
@@ -431,7 +432,7 @@ it('con dos coches aparcados pregunta por uno; al responder aparece el otro', as
 it('Retirar desde la lista privada conserva la URL sin el parámetro del mapa', async () => {
   datosPropios([coche])
   const actualizar = vi.fn()
-  render(<MemoryRouter><CarListNombre calleId="feria" cochesAparcados={[coche]} actualizar={actualizar} /></MemoryRouter>)
+  render(<MemoryRouter {...OPCIONES_ROUTER}><CarListNombre calleId="feria" cochesAparcados={[coche]} actualizar={actualizar} /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: /Retirar/ }))
   await waitFor(() => expect(actualizar).toHaveBeenCalledOnce())
   expect(deletePrivado).toHaveBeenCalledExactlyOnceWith(parkUrl)

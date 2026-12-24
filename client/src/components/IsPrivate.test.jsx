@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router'
 import { screen } from '@testing-library/react'
 import { render, authAnonimo, crearAuthContext } from '../test/utils'
 import IsPrivate from './IsPrivate'

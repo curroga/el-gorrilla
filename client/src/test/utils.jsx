@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react'
-import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router'
 import { AuthContext, AuthWrapper } from '../context/auth.context'
 import IsPrivate from '../components/IsPrivate'
 import Login from '../components/Login'
 import { ThemeWrapper } from '../context/theme.context'
+import { OPCIONES_ROUTER } from '../utils/router'
 import { mockUser } from './mocks/handlers'
 
 // Mismos campos que expone el AuthContext real (src/context/auth.context.js:passedContext)
@@ -40,7 +41,7 @@ export function renderWithProviders(
     return (
       <ThemeWrapper>
         <AuthContext.Provider value={authContext}>
-          <Router {...routerProps}>
+          <Router {...OPCIONES_ROUTER} {...routerProps}>
             {children}
           </Router>
         </AuthContext.Provider>
