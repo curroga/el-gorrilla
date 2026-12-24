@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { forwardRef } from 'react'
 import L from 'leaflet'
 import { MapContainer, TileLayer } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -10,35 +10,24 @@ export const iconoCalle = L.icon({
   popupAnchor: [0, -36]
 })
 
-export default function MapaCalle({ center, zoom, seleccionar, children }) {
-  const ref = useRef(null)
-  const mapa = (
-    <MapContainer ref={ref} center={center} zoom={zoom} scrollWheelZoom className="calles-mapa">
+// maxZoom: una calle muy corta no debe abrirse tan cerca que no se reconozca.
+export const ENCUADRE = { padding: [32, 32], maxZoom: 18 }
+
+// El crédito obligatorio es el de OpenStreetMap; el de Leaflet y su bandera sobran.
+const sinPrefijo = ({ target }) => target.attributionControl.setPrefix(false)
+
+// Sin `center`, el mapa se abre encuadrando `limites` (una lista de puntos).
+const MapaCalle = forwardRef(function MapaCalle({ center, zoom, limites, children }, ref) {
+  return (
+    <MapContainer ref={ref} center={center} zoom={zoom} bounds={limites} boundsOptions={ENCUADRE}
+      whenReady={sinPrefijo} scrollWheelZoom className="calles-mapa">
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {children}
     </MapContainer>
   )
+})
 
-  if (!seleccionar) return mapa
-
-  function seleccionarCentro() {
-    if (!ref.current) return
-    const { lat, lng } = ref.current.getCenter()
-    seleccionar([lat, lng])
-  }
-
-  return (
-    <div className="calles-selector-mapa">
-      <p>Con el mapa enfocado, usa las flechas y el zoom para colocar la cruz.</p>
-      <div className="calles-mapa-con-centro">
-        {mapa}
-        <span className="calles-mapa-centro" aria-hidden="true">+</span>
-      </div>
-      <button type="button" className="calles-boton" onClick={seleccionarCentro}>Usar el centro del mapa</button>
-      <p className="calles-secundario" role="status">Coordenadas: {center.map((valor) => Number(valor).toFixed(6)).join(', ')}</p>
-    </div>
-  )
-}
+export default MapaCalle

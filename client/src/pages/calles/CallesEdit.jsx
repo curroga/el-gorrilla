@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AuthContext } from '../../context/auth.context'
 import { getCallesDetailsService, updateCallesService } from '../../services/calles.service'
 import MapWithDrag from '../../components/maps/MapWithDrag'
+import { cambioDeTrazado, UN_SOLO_PUNTO_MSG } from '../../components/maps/trazado'
 import '../../styles/calles.css'
 
 function CallesEdit() {
@@ -15,6 +16,8 @@ function CallesEdit() {
   const [ocupadosExternosInput, setOcupadosExternosInput] = useState(0)
   const [isFetching, setIsFetching] = useState(true)
   const [coordinates, setCoordinates] = useState([0, 0])
+  const [trazado, setTrazado] = useState([])
+  const [trazadoGuardado, setTrazadoGuardado] = useState([])
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitting = useRef(false)
@@ -30,6 +33,8 @@ function CallesEdit() {
       setNumAparcamientosInput(data.numAparcamientos)
       setOcupadosExternosInput(data.ocupadosExternos ?? 0)
       setCoordinates(data.positionMarker)
+      setTrazado(data.trazado ?? [])
+      setTrazadoGuardado(data.trazado ?? [])
       setIsFetching(false)
     } catch (error) {
       console.log(error)
@@ -37,9 +42,18 @@ function CallesEdit() {
     }
   }
 
+  function cambiarTrazado(puntos) {
+    setTrazado(puntos)
+    setErrorMessage(null)
+  }
+
   async function handleUpdate(event) {
     event.preventDefault()
     if (submitting.current) return
+    if (trazado.length === 1) {
+      setErrorMessage(UN_SOLO_PUNTO_MSG)
+      return
+    }
 
     submitting.current = true
     setIsSubmitting(true)
@@ -49,7 +63,8 @@ function CallesEdit() {
         name: nameInput,
         numAparcamientos: numAparcamientosInput,
         ocupadosExternos: ocupadosExternosInput,
-        positionMarker: coordinates
+        positionMarker: coordinates,
+        ...cambioDeTrazado(trazado, trazadoGuardado)
       })
       navigate(`/calles/${calleId}/details`)
     } catch (error) {
@@ -101,8 +116,8 @@ function CallesEdit() {
           </section>
           <section className="calles-tarjeta">
             <h2>Ubicación</h2>
-            <p>Arrastra el marcador para cambiar la ubicación de la calle.</p>
-            <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates} />
+            <MapWithDrag coordinates={coordinates} setCoordinates={setCoordinates}
+              trazado={trazado} cambiarTrazado={cambiarTrazado} />
           </section>
         </div>
         {errorMessage && <p className="calles-aviso" role="alert">{errorMessage}</p>}
