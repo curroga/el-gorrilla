@@ -46,6 +46,16 @@ it('sin sitio para el nombre queda el símbolo', () => {
   expect(colocar({ calles: [calle('a', [[0, 30], [60, 30]])], area: estrecha, nombradas: ['a'] }).get('a').lado).toBeNull()
 })
 
+it('las nombradas se reparten el sitio: la primera cede el suyo si hay otro y así caben todas', () => {
+  const primera = horizontal('primera', 200)
+  const encajada = calle('encajada', [[100, 125], [100, 165]], 'pocas')
+  const control = { x: 0, y: 0, w: 400, h: 100 }
+  const puestas = poner([primera, encajada], { nombradas: ['primera', 'encajada'], ocupado: [control] })
+  expect(puestas.get('primera').lado).not.toBeNull()
+  expect(puestas.get('encajada')?.lado).toBeTruthy()
+  expect(pisa(puestas.get('primera').caja, puestas.get('encajada').caja)).toBe(false)
+})
+
 it('un nombre nunca sepulta su propia calle', () => {
   const corta = calle('a', [[170, 200], [230, 200]])
   const puesta = poner([corta], { nombradas: ['a'] }).get('a')

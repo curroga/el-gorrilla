@@ -17,6 +17,11 @@ const AIRE = 3
 const SITIOS = [0.5, 0.34, 0.66, 0.2, 0.8, 0.08, 0.92]
 // Tapar una calle con sitio sale más caro que tapar una sin datos.
 const PESO = { libre: 3, pocas: 2 }
+// Quedarse sin nombre cuesta más que cualquier sitio, y quedarse sin nada, más aún.
+const SIN_NOMBRE = 1_000
+const SIN_SITIO = 10_000
+// Tope de combinaciones que se prueban: se recoloca tras cada movimiento y no puede notarse.
+const PRUEBAS = 20_000
 
 const chocan = (a, b) => a.x < b.x + b.w + AIRE && b.x < a.x + a.w + AIRE
   && a.y < b.y + b.h + AIRE && b.y < a.y + a.h + AIRE
@@ -45,6 +50,35 @@ function anclas(puntos, area) {
     ? [...enSitios(puntos), ...enSitios(visibles)] : enSitios(puntos)
 }
 
+/**
+ * Elige un sitio para cada calle a la vez. De una en una, la primera puede coger el único hueco
+ * de la segunda teniendo ella otros. opciones: por calle, sitios ordenados por `coste`; el último
+ * es siempre `{ coste }`, quedarse sin sitio.
+ */
+function repartir(opciones) {
+  const minimos = opciones.map(([mejor]) => mejor.coste)
+  let total = Infinity
+  let elegidas = []
+  let pruebas = 0
+  const probar = (i, llevo, coste) => {
+    if (i === opciones.length) {
+      total = coste
+      elegidas = llevo
+      return
+    }
+    const resto = minimos.slice(i + 1).reduce((a, b) => a + b, 0)
+    for (const opcion of opciones[i]) {
+      // Van de menor a mayor coste: las siguientes tampoco mejorarían.
+      if (coste + opcion.coste + resto >= total || (total < Infinity && pruebas > PRUEBAS)) return
+      pruebas++
+      if (opcion.rect && llevo.some(({ rect }) => rect && chocan(opcion.rect, rect))) continue
+      probar(i + 1, [...llevo, opcion], coste + opcion.coste)
+    }
+  }
+  probar(0, [], 0)
+  return elegidas
+}
+
 const ladosDe = (puntos) => {
   const [[ax, ay], [bx, by]] = [puntos[0], puntos.at(-1)]
   return Math.abs(bx - ax) >= Math.abs(by - ay) ? ['p', 'r', 'l', 'b', 't'] : ['r', 'l', 'p', 'b', 't']
@@ -69,13 +103,11 @@ export function colocar({
   const cabe = (caja, id) => dentro(caja, area) && !ocupado.some((otro) => chocan(caja, otro))
     && ![...puestas].some(([otra, { rect }]) => otra !== id && chocan(caja, rect))
 
-  const simbolo = ({ id, puntos }) => {
-    for (const ancla of anclas(puntos, area)) {
-      const caja = rectangulo(null, ancla)
-      if (cabe(caja, id)) return { lado: null, ancla, caja, rect: caja }
-    }
-    return null
-  }
+  const simbolos = ({ id, puntos }) => anclas(puntos, area).flatMap((ancla, i) => {
+    const caja = rectangulo(null, ancla)
+    return cabe(caja, id) ? [{ lado: null, ancla, caja, rect: caja, coste: i * 0.3 }] : []
+  })
+  const simbolo = (calle) => simbolos(calle)[0]
 
   // Sin trazo pintado, quedarse sin símbolo sería desaparecer del mapa.
   const punto = ({ id, puntos: [ancla, ...mas] }) => {
@@ -88,27 +120,36 @@ export function colocar({
     return huecos.find(({ rect }) => cabe(rect, id)) ?? en(0, 0)
   }
 
+  // Sitios para el nombre, del mejor al peor.
   const conNombre = ({ id, puntos, medidas }, lados) => {
     const propia = pintadas.find((calle) => calle.id === id)?.puntos ?? []
-    let mejor = null
-    lados.forEach((lado, i) => anclas(puntos, area).forEach((ancla, j) => {
+    return lados.flatMap((lado, i) => anclas(puntos, area).flatMap((ancla, j) => {
       const caja = rectangulo(lado, ancla, medidas)
       // La punta también ocupa sitio, aunque no forme parte del botón.
       const rect = lado === 'p' ? { ...caja, h: caja.h + COLA } : caja
-      if (!cabe(rect, id)) return
-      if (bajo(caja, propia, AIRE) > propia.length * 0.6) return
+      if (!cabe(rect, id)) return []
+      if (bajo(caja, propia, AIRE) > propia.length * 0.6) return []
       const ajenas = pintadas.reduce((n, calle) => calle.id === id ? n : n + calle.peso * bajo(caja, calle.puntos, AIRE), 0)
       const coste = ajenas + 1.5 * bajo(caja, propia, AIRE) + i * 0.5 + j * 0.3
-      if (!mejor || coste < mejor.coste) mejor = { lado, ancla, caja, rect, ajenas, coste }
-    }))
-    return mejor
+      return [{ lado, ancla, caja, rect, ajenas, coste }]
+    })).sort((a, b) => a.coste - b.coste)
   }
 
   const primeras = [...new Set([elegida, ...nombradas])].flatMap((id) => porId.get(id) ?? [])
   const resto = calles.filter((calle) => !primeras.includes(calle))
-  for (const calle of primeras) {
+  const repartidas = repartir(primeras.map((calle, i) => {
+    // Si no caben todas, cede la última: la elegida y las mejores van delante.
+    const rango = primeras.length - i
     const callada = calle.id === elegida && !nombrarElegida
-    const sitio = (callada ? null : conNombre(calle, ladosDe(calle.puntos))) ?? simbolo(calle) ?? punto(calle)
+    return [
+      ...(callada ? [] : conNombre(calle, ladosDe(calle.puntos))),
+      ...simbolos(calle).map((sitio) => ({ ...sitio, coste: sitio.coste + (callada ? 0 : SIN_NOMBRE * rango) })),
+      { coste: SIN_SITIO * rango }
+    ]
+  }))
+  primeras.forEach((calle, i) => { if (repartidas[i].rect) puestas.set(calle.id, repartidas[i]) })
+  for (const calle of primeras) {
+    const sitio = puestas.has(calle.id) ? null : punto(calle)
     if (sitio) puestas.set(calle.id, sitio)
   }
   for (const calle of resto) {
@@ -118,7 +159,7 @@ export function colocar({
   // Al acercar hay sitio: más calles ganan su nombre, siempre que no tape a ninguna otra.
   if (acercado) {
     for (const calle of resto) {
-      const sitio = puestas.has(calle.id) ? conNombre(calle, ['r', 'l', 'p']) : null
+      const sitio = puestas.has(calle.id) ? conNombre(calle, ['r', 'l', 'p'])[0] : null
       if (sitio && !sitio.ajenas) puestas.set(calle.id, sitio)
     }
   }
