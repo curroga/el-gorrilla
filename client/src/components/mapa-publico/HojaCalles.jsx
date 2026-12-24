@@ -6,6 +6,9 @@ const NOMBRES = { minima: 'pequeña', media: 'mediana', total: 'completa' }
 // Menos que esto es una pulsación con el dedo inquieto.
 const INICIO = 6
 const ALTO_MINIMO = 60
+// La lista no se cierra: por debajo de su parada pequeña solo cede el aire que hay bajo la última
+// calle, con resistencia. Más abajo el título quedaría cortado.
+const CEDE = 12
 // Solo cuenta la velocidad del final del gesto: quien frena y suelta no está lanzando.
 const RECIENTE = 100
 
@@ -61,6 +64,13 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
   // Completa, el mapa queda inerte detrás: no hace falta recolocar nada para lo que no se ve.
   const tapado = actual === 'total' ? paradas[nombres[0]] : paradas[actual]
   useLayoutEffect(() => alMedir(tapado), [alMedir, tapado])
+  // El crédito del mapa va pegado a la hoja también a mitad de un arrastre, sin repintar el mapa.
+  const alto = altura ?? paradas[actual]
+  useLayoutEffect(() => {
+    const marco = hoja.current.parentElement
+    marco.style.setProperty('--hoja-alto', `${alto}px`)
+    return () => marco.style.removeProperty('--hoja-alto')
+  }, [alto])
   useLayoutEffect(() => { contenido.current.parentElement.scrollTop = 0 }, [ficha, actual])
 
   const alTocar = (e) => {
@@ -79,7 +89,10 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
       movido.current = true
       alArrastrar(true)
     }
-    inicio.actual = Math.max(ALTO_MINIMO, Math.min(medidas.alto, inicio.altura + subido))
+    const pedida = inicio.altura + subido
+    const suelo = paradas[nombres[0]]
+    const minimo = ficha ? ALTO_MINIMO : suelo - Math.min(CEDE, Math.max(0, suelo - pedida) / 6)
+    inicio.actual = Math.max(minimo, Math.min(medidas.alto, pedida))
     inicio.muestras.push([performance.now(), e.clientY])
     setAltura(inicio.actual)
   }
@@ -117,7 +130,7 @@ export default function HojaCalles({ ficha, parada, alCambiar, alCerrar, arrastr
   // Pequeña no se desplaza (debajo solo hay filas escondidas), salvo que ni las tres quepan.
   const fija = actual === 'minima' && !arrastrando && medidas.resumen <= paradas.minima
   return (
-    <div ref={hoja} className={clases.join(' ')} style={{ height: `${altura ?? paradas[actual]}px` }}>
+    <div ref={hoja} className={clases.join(' ')} style={{ height: `${alto}px` }}>
       <div className="hoja-mapa-cabeza">
         {ficha && <button type="button" className="boton boton-texto mapa-volver" aria-label="Volver a la lista de calles"
           onClick={alCerrar}><IconoVolver tamano={20} />Calles</button>}

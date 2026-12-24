@@ -24,7 +24,7 @@
 }
 
 /* Lo único que Leaflet deja abajo es el crédito de OpenStreetMap: sube con la hoja. */
-.mapa-superficie .leaflet-bottom { bottom: var(--mapa-abajo, 0px); }
+.mapa-superficie .leaflet-bottom { bottom: var(--hoja-alto, 0px); }
 
 .mapa-superficie .leaflet-control-attribution {
   margin: 0;

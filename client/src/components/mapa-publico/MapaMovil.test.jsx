@@ -129,6 +129,33 @@ describe('S6: hoja con tres paradas', () => {
     expect(asa()).toHaveAccessibleName(/completa/)
   })
 
+  it('la lista pequeña no baja más: cede lo justo para no cortar el título ni las calles', async () => {
+    await montar()
+    arrastrar(200, 2_000, false)
+    const alto = parseFloat(hoja().style.height)
+    // 12 px es el aire que queda bajo la última calle.
+    expect(alto).toBeGreaterThanOrEqual(272 - 12)
+    expect(alto).toBeLessThan(272)
+    fireEvent.pointerUp(asa(), { clientY: 700, pointerId: 1 })
+    expect(hoja()).toHaveStyle({ height: '272px' })
+    expect(asa()).toHaveAccessibleName(/pequeña/)
+  })
+
+  it('el crédito del mapa acompaña a la hoja mientras se arrastra', async () => {
+    await montar()
+    const credito = () => hoja().parentElement.style.getPropertyValue('--hoja-alto')
+    expect(credito()).toBe('272px')
+    arrastrar(-150, 2_000, false)
+    expect(credito()).toBe('422px')
+    fireEvent.pointerUp(asa(), { clientY: 350, pointerId: 1 })
+    expect(credito()).toBe('460px')
+
+    elegir('Calle La Corredera')
+    const abierta = parseFloat(credito())
+    arrastrar(100, 2_000, false)
+    expect(credito()).toBe(`${abierta - 100}px`)
+  })
+
   it('un lanzamiento corto pasa a la parada siguiente', async () => {
     await montar()
     arrastrar(-40, 50)
