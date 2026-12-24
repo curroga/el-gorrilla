@@ -5,7 +5,7 @@ import { getAllCarsService } from '../../services/cars.service'
 import { IconoCoche, IconoSalir } from '../iconos'
 import { updateCochesEnCallesService, deleteCochesEnCallesService } from '../../services/calles.service'
 
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import '../../styles/calles.css'
 import '../../styles/cars.css'

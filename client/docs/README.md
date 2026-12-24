@@ -12,7 +12,7 @@ status: current
 
 # El Gorrilla Client — documentación
 
-SPA en React 18 + Vite (React Router 6, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver en un mapa en qué calles es más fácil encontrar sitio, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [`server/`](../../server/) y se publica como sitio estático en Netlify (`netlify.toml`).
+SPA en React 18 + Vite (React Router 7, Leaflet, Axios; CSS propio sobre tokens semánticos con tema claro y oscuro, sin Bootstrap) para buscar aparcamiento: ver en un mapa en qué calles es más fácil encontrar sitio, registrar tus coches y aparcarlos (`package.json`, `src/App.js`). Habla con la API REST de [`server/`](../../server/) y se publica como sitio estático en Netlify (`netlify.toml`).
 
 La documentación del sistema completo (contexto, contenedores, decisiones, seguridad y la API) vive en la documentación del servidor (`server/docs`); aquí solo está lo propio del cliente.
 

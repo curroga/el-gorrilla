@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router'
 import { forwardRef } from 'react'
 import { simularDialogoNativo } from './simularDialogoNativo.test-utils'
 import { fireEvent, render, renderListaPrivada, screen, within } from '../../test/utils'

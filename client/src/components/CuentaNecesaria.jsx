@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { RESPUESTAS_LLEGADA } from '../utils/avisosMapa'
 import { estadoDeVuelta, rutaActual, rutaDeVuelta } from '../utils/volverA'
 import '../styles/formulario.css'

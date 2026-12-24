@@ -1,5 +1,5 @@
 import { useContext, useId, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { loginService, signupService } from "../services/auth.service";
 import { AuthContext } from "../context/auth.context";
 import { destinoTrasEntrar } from "../utils/volverA";

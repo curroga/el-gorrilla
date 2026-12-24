@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import AddCars from './AddCars'
 import InfoCard from './InfoCard'
 import { IconoCerrar, IconoCoche, IconoMas } from '../iconos'

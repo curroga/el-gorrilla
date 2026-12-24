@@ -5,7 +5,7 @@ Cliente de El Gorrilla para consultar calles, registrar coches y aparcar. La por
 sitio. No hace falta una cuenta para consultar las
 calles; sí para registrar un aparcamiento. La ruta privada `/calles` sigue disponible.
 
-Usa **React 18 + Vite**, React Router 6, CSS con temas claro y oscuro, Leaflet
+Usa **React 18 + Vite**, React Router 7, CSS con temas claro y oscuro, Leaflet
 (`react-leaflet`) y Axios. Pruebas con **Vitest** y Testing Library.
 
 ## Requirements

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { AuthContext } from '../context/auth.context'
 import useUbicacion from '../hooks/useUbicacion'
 import { callesParaElMapa } from '../utils/disponibilidad'

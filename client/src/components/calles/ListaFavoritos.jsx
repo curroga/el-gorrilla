@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { getCallesFavoritas } from '../../services/calles.service'
 import useCargaLista from '../../hooks/useCargaLista'
 import EstadoCargaLista from '../EstadoCargaLista'

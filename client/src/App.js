@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import './App.css';
 import IsPrivate from './components/IsPrivate';
 import AppShell from './components/shell/AppShell';

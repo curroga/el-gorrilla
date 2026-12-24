@@ -7,9 +7,9 @@ import { mockCalle, mockCalleWithCars, mockCars, mockUser } from '../../test/moc
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 
-// Mock react-router-dom hooks
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom')
+// Mock react-router hooks
+vi.mock('react-router', async () => {
+  const actual = await vi.importActual('react-router')
   return {
     ...actual,
     useParams: () => ({ calleId: 'calle123' }),

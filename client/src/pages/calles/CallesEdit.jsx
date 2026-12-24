@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { AuthContext } from '../../context/auth.context'
 import { getCallesDetailsService, updateCallesService } from '../../services/calles.service'
 import MapWithDrag from '../../components/maps/MapWithDrag'

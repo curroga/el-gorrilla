@@ -4,8 +4,8 @@ import { render } from '../../test/utils'
 import { arrastrar, lineaPintada, simularLeaflet, tocarMapa } from '../../components/maps/leafletEnJsdom.test-utils'
 import CallesEdit from './CallesEdit'
 
-vi.mock('react-router-dom', async () => ({
-  ...await vi.importActual('react-router-dom'),
+vi.mock('react-router', async () => ({
+  ...await vi.importActual('react-router'),
   useParams: () => ({ calleId: 'calle123' }),
   useNavigate: () => vi.fn()
 }))
