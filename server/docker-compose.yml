@@ -4,7 +4,9 @@
 # La primera vez, el healthcheck ejecuta rs.initiate(); queda "healthy" cuando es primario.
 services:
   mongodb:
-    image: mongo:latest
+    # Versión fija: con latest, una descarga podría saltar a otra versión mayor
+    # y convertir los datos. Para subirla, haz antes una copia (mongodump).
+    image: mongo:9.0.9
     container_name: mongodb
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ports:
